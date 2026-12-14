@@ -1,0 +1,199 @@
+{
+  "manifest_type": "model2_rubric_manifest",
+  "codebook_version": "demo-full-catalogue-v1",
+  "catalogue_version": "1.0",
+  "catalogue_sha256": "1aef651e7cb9a8dbfda0fc32f5ee17f6677a81199de22e6c4629981a23b286d1",
+  "catalogue_review_status": "pending_facilitator_review",
+  "data_status": "Illustrative example: categories, signals, rankings and scores are not research findings.",
+  "demo_only": true,
+  "selection": {
+    "cap": null,
+    "per_category_cap": null,
+    "minimum_per_category": 1,
+    "mandatory": [],
+    "excluded": [],
+    "tie_break": "signal_id ascending; ties require review",
+    "ties_across_selection": [],
+    "selected_ids": [
+      "SIG-010",
+      "SIG-001",
+      "SIG-007",
+      "SIG-011",
+      "SIG-004",
+      "SIG-005",
+      "SIG-002",
+      "SIG-008",
+      "SIG-012",
+      "SIG-003",
+      "SIG-009",
+      "SIG-006"
+    ],
+    "not_selected_ids": []
+  },
+  "categories": {
+    "CAT-01": "Understanding the Customer",
+    "CAT-02": "Listening and Responding",
+    "CAT-03": "Explaining and Guiding",
+    "CAT-04": "Supporting the Customer's Decision"
+  },
+  "signals": {
+    "SIG-010": {
+      "signal_id": "SIG-010",
+      "signal": "Allows the customer time to consider the recommendation when requested.",
+      "rank": 1,
+      "importance_score": 4.9,
+      "category_id": "CAT-04",
+      "category": "Supporting the Customer's Decision"
+    },
+    "SIG-001": {
+      "signal_id": "SIG-001",
+      "signal": "Asks the customer about their main goal before making a recommendation.",
+      "rank": 1,
+      "importance_score": 4.8,
+      "category_id": "CAT-01",
+      "category": "Understanding the Customer"
+    },
+    "SIG-007": {
+      "signal_id": "SIG-007",
+      "signal": "Explains how the recommendation relates to a need stated by the customer.",
+      "rank": 1,
+      "importance_score": 4.8,
+      "category_id": "CAT-03",
+      "category": "Explaining and Guiding"
+    },
+    "SIG-011": {
+      "signal_id": "SIG-011",
+      "signal": "Accepts the customer's refusal without urging them to commit immediately.",
+      "rank": 2,
+      "importance_score": 4.8,
+      "category_id": "CAT-04",
+      "category": "Supporting the Customer's Decision"
+    },
+    "SIG-004": {
+      "signal_id": "SIG-004",
+      "signal": "Restates the customer's main concern and asks whether the summary is correct.",
+      "rank": 1,
+      "importance_score": 4.7,
+      "category_id": "CAT-02",
+      "category": "Listening and Responding"
+    },
+    "SIG-005": {
+      "signal_id": "SIG-005",
+      "signal": "Responds directly to a concern raised by the customer.",
+      "rank": 2,
+      "importance_score": 4.6,
+      "category_id": "CAT-02",
+      "category": "Listening and Responding"
+    },
+    "SIG-002": {
+      "signal_id": "SIG-002",
+      "signal": "Asks the customer about a constraint that may affect their decision.",
+      "rank": 2,
+      "importance_score": 4.5,
+      "category_id": "CAT-01",
+      "category": "Understanding the Customer"
+    },
+    "SIG-008": {
+      "signal_id": "SIG-008",
+      "signal": "Explains at least one relevant cost, limitation or trade-off of the recommendation.",
+      "rank": 2,
+      "importance_score": 4.5,
+      "category_id": "CAT-03",
+      "category": "Explaining and Guiding"
+    },
+    "SIG-012": {
+      "signal_id": "SIG-012",
+      "signal": "Agrees on a next step with the customer before ending the conversation.",
+      "rank": 3,
+      "importance_score": 4.3,
+      "category_id": "CAT-04",
+      "category": "Supporting the Customer's Decision"
+    },
+    "SIG-003": {
+      "signal_id": "SIG-003",
+      "signal": "Confirms which customer need is the highest priority.",
+      "rank": 3,
+      "importance_score": 4.2,
+      "category_id": "CAT-01",
+      "category": "Understanding the Customer"
+    },
+    "SIG-009": {
+      "signal_id": "SIG-009",
+      "signal": "Asks the customer to explain a key point back in their own words.",
+      "rank": 3,
+      "importance_score": 4.2,
+      "category_id": "CAT-03",
+      "category": "Explaining and Guiding"
+    },
+    "SIG-006": {
+      "signal_id": "SIG-006",
+      "signal": "Asks a follow-up question about a concern raised by the customer.",
+      "rank": 3,
+      "importance_score": 4.1,
+      "category_id": "CAT-02",
+      "category": "Listening and Responding"
+    }
+  },
+  "config": {
+    "aggregation": "equal_items",
+    "discrete": true,
+    "expected_items": {
+      "demo-full-catalogue-v1": {
+        "DEMO-SCENARIO": [
+          "SIG-010",
+          "SIG-001",
+          "SIG-007",
+          "SIG-011",
+          "SIG-004",
+          "SIG-005",
+          "SIG-002",
+          "SIG-008",
+          "SIG-012",
+          "SIG-003",
+          "SIG-009",
+          "SIG-006"
+        ]
+      }
+    },
+    "max_values": {
+      "demo-full-catalogue-v1": {
+        "DEMO-SCENARIO": {
+          "SIG-010": 1,
+          "SIG-001": 1,
+          "SIG-007": 1,
+          "SIG-011": 1,
+          "SIG-004": 1,
+          "SIG-005": 1,
+          "SIG-002": 1,
+          "SIG-008": 1,
+          "SIG-012": 1,
+          "SIG-003": 1,
+          "SIG-009": 1,
+          "SIG-006": 1
+        }
+      }
+    },
+    "competency_map": {
+      "demo-full-catalogue-v1": {
+        "SIG-010": "CAT-04",
+        "SIG-001": "CAT-01",
+        "SIG-007": "CAT-03",
+        "SIG-011": "CAT-04",
+        "SIG-004": "CAT-02",
+        "SIG-005": "CAT-02",
+        "SIG-002": "CAT-01",
+        "SIG-008": "CAT-03",
+        "SIG-012": "CAT-04",
+        "SIG-003": "CAT-01",
+        "SIG-009": "CAT-03",
+        "SIG-006": "CAT-02"
+      }
+    }
+  },
+  "notes": [
+    "Importance used only to select signals, not to weight the score or distance.",
+    "Point maxima and category/selection rules require approval.",
+    "All selected items expected for each listed scenario; explicit N/A permitted subject to review."
+  ],
+  "manifest_sha256": "325f104d88df2e1051deb4a03ffd3bf7b94b548c24ca47c53a2b120a0eafa999"
+}

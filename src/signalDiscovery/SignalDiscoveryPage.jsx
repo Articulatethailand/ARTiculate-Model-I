@@ -286,7 +286,7 @@ function ReviewPanel({ items, run, notesById, facilitatorLabels, catalogueById, 
   </details>
 }
 
-function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById, onResume, onDelete, canResume, onSelectionChange, onReviewedChange }) {
+function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById, onResume, onDelete, canResume, onSelectionChange, onReviewedChange, onModel2 }) {
   const output = run.output
   // app runs keep the flags worked out during the run, opened or older runs work them out from their tags
   const reviewItems = output ? (run.review || findReviewItems(Object.values(run.tags || {}), run.checks || {}, catalogueById)) : []
@@ -323,6 +323,7 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
       <div className="dashboard-actions">
         {(status === 'stopped' || status === 'failed' || status === 'interrupted') && <button className="button button-primary" type="button" disabled={!canResume} onClick={onResume}>Resume</button>}
         {output && <button className="button button-primary" type="button" disabled={!selectedIds.length} onClick={() => download(`signal_catalogue_${run.id}${selectedIds.length < allIds.length ? `_${selectedIds.length}-signals` : ''}.json`, forModel2())}>Download for Model 2 ({selectedIds.length}) <span>↓</span></button>}
+        {output && onModel2 && <button className="button button-secondary" type="button" disabled={!selectedIds.length} onClick={() => onModel2({selected: forModel2(), full: output})}>Open in Model 2</button>}
         {output && <button className="button button-secondary" type="button" onClick={() => download(`signal_discovery_run_${run.id}.json`, { signal_catalogue: output, for_model_2: forModel2(), tags: Object.values(run.tags || {}), totals: run.totals || null, run_log: run.runLog || null, evaluation: run.evaluation || null })}>Download everything</button>}
         <button className="button button-secondary" type="button" onClick={onDelete}>Delete</button>
       </div>
@@ -364,7 +365,7 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
   </section>
 }
 
-export default function SignalDiscoveryPage({ previewMode = false }) {
+export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   const [host, setHostState] = useState(() => window.localStorage.getItem(HOST_KEY) || DEFAULT_HOST)
   const [ollama, setOllama] = useState({ status: 'checking', version: '', models: [], error: '' })
   const [sessionsState, setSessionsState] = useState({ loading: true, error: '', sessions: [] })
@@ -607,6 +608,6 @@ export default function SignalDiscoveryPage({ previewMode = false }) {
         : <div className="queue-empty"><h3>No runs yet</h3><p>Run Signal Discovery above, or open the files from a command line run (signal_catalogue.json and tags.jsonl).</p></div>}
     </section>
 
-    {selectedRun && <Results run={selectedRun} interrupted={interrupted} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} onResume={onResume} onDelete={onDelete} canResume={!running && ollama.status === 'ready'} onSelectionChange={onSelectionChange} onReviewedChange={onReviewedChange} />}
+    {selectedRun && <Results run={selectedRun} interrupted={interrupted} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} onResume={onResume} onDelete={onDelete} canResume={!running && ollama.status === 'ready'} onSelectionChange={onSelectionChange} onReviewedChange={onReviewedChange} onModel2={onModel2} />}
   </>
 }

@@ -1,0 +1,17 @@
+import { defineConfig } from 'vite'
+// Only the dedicated local launcher enables this service; production static builds do not proxy it.
+export default defineConfig(() => {
+  const token = process.env.MODEL2_LOCAL_TOKEN
+  const port = process.env.MODEL2_LOCAL_PORT || '8765'
+  return { server: { host: '127.0.0.1', ...(token ? { cors: false } : {}), ...(token ? { proxy: {
+    '/model2-api': { target: `http://127.0.0.1:${port}`, configure(proxy) {
+      proxy.on('proxyReq', (proxyReq, req) => {
+        proxyReq.removeHeader('X-Local-Model2-Token')
+        // Browser cross-origin requests cannot obtain the internal token.
+        const origin = req.headers.origin
+        const host = req.headers.host
+        if (req.method === 'POST' && origin === `http://${host}` && ['127.0.0.1:5173','localhost:5173'].includes(host)) proxyReq.setHeader('X-Local-Model2-Token', token)
+      })
+    } }
+  } } : {}) } }
+})

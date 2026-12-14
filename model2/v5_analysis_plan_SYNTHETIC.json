@@ -1,0 +1,11 @@
+{
+  "source_sha256": "325f104d88df2e1051deb4a03ffd3bf7b94b548c24ca47c53a2b120a0eafa999",
+  "view_sha256": "cbf5d186e6501d0907de4640900c50843602c7e79dc55063982f2895657d7a91",
+  "geometry_sha256": "fe9649054a64f53c50b78281b400f6cb8f6236340671fdd471e9795b929e92d9",
+  "coverage": 0.95,
+  "shrinkage": 0.5,
+  "floor": 0.01,
+  "primary_metric": "rms_pp",
+  "review_policy": null,
+  "plan_sha256": "4719adc29ac8498152482454a9b40d84d7ca810cb4afa0eebaabe676f122837b"
+}
