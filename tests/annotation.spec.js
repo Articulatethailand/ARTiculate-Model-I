@@ -6,20 +6,20 @@ test('reload protects changes and supports cancel, save, and explicit discard', 
   await openPreview(page)
   const status = page.getByLabel('Session status', { exact: true })
   await status.selectOption('completed')
-  await page.getByRole('button', { name: /Reload session/ }).click()
+  await page.getByRole('button', { name: /^Reload\b/ }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(status).toHaveValue('completed')
 
-  await page.getByRole('button', { name: /Reload session/ }).click()
+  await page.getByRole('button', { name: /^Reload\b/ }).click()
   await dialog.getByRole('button', { name: 'Save and continue' }).click()
   await expect(dialog).toBeHidden()
   await expect(status).toHaveValue('completed')
   expect((await savedSession(page)).status).toBe('completed')
 
   await status.selectOption('draft')
-  await page.getByRole('button', { name: /Reload session/ }).click()
+  await page.getByRole('button', { name: /^Reload\b/ }).click()
   await dialog.getByRole('button', { name: 'Discard changes' }).click()
   await expect(status).toHaveValue('completed')
 })
@@ -37,27 +37,36 @@ test('recording switch preserves changes when cancelled and saves before switchi
   expect((await savedSession(page)).status).toBe('completed')
 })
 
-test('exit warns before discarding and stops warning after a successful save', async ({ page }) => {
-  await openPreview(page)
+async function openResearcherFixture(page) {
+  await blockExternalRequests(page)
+  await page.goto('/tests/fixtures/researcher.html')
+  await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption(firstRecording)
+  await expect(page.getByRole('heading', { name: 'Facilitator observations' })).toBeVisible()
+}
+
+// Preview mode has no exit button, so leaving is exercised through the Review tab,
+// which uses the same unsaved-changes guard as Sign out.
+test('leaving the workspace warns before discarding and stops warning after a successful save', async ({ page }) => {
+  await openResearcherFixture(page)
   await page.getByLabel('Session status', { exact: true }).selectOption('completed')
   page.once('dialog', dialog => dialog.dismiss())
-  await page.getByRole('button', { name: 'Exit preview' }).click()
+  await page.getByRole('button', { name: 'Review', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Facilitator observations' })).toBeVisible()
   await page.getByRole('button', { name: /Save session/ }).click()
   await expect(page.locator('.save-state')).toHaveText('Saved')
   let prompted = false
   page.once('dialog', dialog => { prompted = true; return dialog.dismiss() })
-  await page.getByRole('button', { name: 'Exit preview' }).click()
-  await expect(page.getByRole('button', { name: /Preview facilitator workflow locally/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Review', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Facilitator observations' })).toBeHidden()
   expect(prompted).toBe(false)
 })
 
-test('exit discards changes only after explicit confirmation', async ({ page }) => {
-  await openPreview(page)
+test('leaving the workspace discards changes only after explicit confirmation', async ({ page }) => {
+  await openResearcherFixture(page)
   await page.getByLabel('Session status', { exact: true }).selectOption('completed')
   page.once('dialog', dialog => dialog.accept())
-  await page.getByRole('button', { name: 'Exit preview' }).click()
-  await expect(page.getByRole('button', { name: /Preview facilitator workflow locally/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Review', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Facilitator observations' })).toBeHidden()
   expect(await savedSession(page)).toBeNull()
 })
 
@@ -67,7 +76,7 @@ test('dashboard navigation warns and preserves the annotation when cancelled', a
   await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption(firstRecording)
   await page.getByLabel('Session status', { exact: true }).selectOption('completed')
   const prompt = page.waitForEvent('dialog')
-  const navigation = page.getByRole('button', { name: 'Researcher dashboard' }).click()
+  const navigation = page.getByRole('button', { name: 'Review', exact: true }).click()
   const dialog = await prompt
   expect(dialog.type()).toBe('confirm')
   await dialog.dismiss()
@@ -89,7 +98,6 @@ test('browser refresh warns about unsaved changes and preserves them when cancel
   await page.getByRole('button', { name: /Save session/ }).click()
   await expect(page.locator('.save-state')).toHaveText('Saved')
   await page.reload()
-  await page.getByRole('button', { name: /Preview facilitator workflow locally/ }).click()
   await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption(firstRecording)
   await expect(page.getByLabel('Session status', { exact: true })).toHaveValue('completed')
 })
@@ -111,12 +119,15 @@ test('unfinished note cannot be omitted from a save or overwritten by another ca
   expect((await savedSession(page)).notes).toHaveLength(0)
   await expect(composer.getByRole('textbox')).toHaveValue('An independent synthetic observation.')
 
-  await page.getByRole('button', { name: /Reload session/ }).click()
+  await page.getByRole('button', { name: /^Reload\b/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(composer.getByRole('textbox')).toHaveValue('An independent synthetic observation.')
-  page.once('dialog', dialog => dialog.dismiss())
-  await page.getByRole('button', { name: 'Exit preview' }).click()
-  await expect(composer).toBeVisible()
+  const leavePrompt = page.waitForEvent('dialog')
+  await page.evaluate(() => { setTimeout(() => window.location.reload(), 0) })
+  const leaveDialog = await leavePrompt
+  expect(leaveDialog.type()).toBe('beforeunload')
+  await leaveDialog.dismiss()
+  await expect(composer.getByRole('textbox')).toHaveValue('An independent synthetic observation.')
 
   await composer.getByRole('button', { name: /Add note/, exact: false }).click()
   await page.getByRole('button', { name: /Save session/ }).click()
@@ -125,7 +136,7 @@ test('unfinished note cannot be omitted from a save or overwritten by another ca
   expect(saved.notes).toHaveLength(1)
   expect(saved.notes[0].text).toBe('An independent synthetic observation.')
   expect(saved.notes[0].timestampSeconds).toBeGreaterThanOrEqual(0)
-  await page.getByRole('button', { name: /Reload session/ }).click()
+  await page.getByRole('button', { name: /^Reload\b/ }).click()
   await expect(page.getByLabel(/Observation at/)).toHaveValue(saved.notes[0].text)
 })
 
@@ -173,6 +184,6 @@ test('failed local save retains observations, blocks save-and-switch, and can be
   await page.getByRole('button', { name: /Save session/ }).click()
   await expect(page.locator('.save-state')).toHaveText('Saved')
   expect((await savedSession(page)).notes[0].text).toBe('Keep this observation after storage failure.')
-  await page.getByRole('button', { name: /Reload session/ }).click()
+  await page.getByRole('button', { name: /^Reload\b/ }).click()
   await expect(page.getByLabel(/Observation at/)).toHaveValue('Keep this observation after storage failure.')
 })

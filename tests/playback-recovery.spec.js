@@ -155,7 +155,7 @@ test('failed reset stays in the dialog and preserves the damaged data', async ({
 test('unsaved-changes dialog keeps keyboard focus inside and restores its trigger', async ({ page }) => {
   await openPreview(page)
   await page.getByLabel('Session status', { exact: true }).selectOption('completed')
-  const trigger = page.getByRole('button', { name: /Reload session/ })
+  const trigger = page.getByRole('button', { name: /^Reload\b/ })
   await trigger.click()
   const dialog = page.getByRole('dialog', { name: 'Save before continuing?' })
   const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true })
