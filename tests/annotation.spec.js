@@ -1,54 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-const firstRecording = 'demo-recording-001'
-const secondRecording = 'demo-recording-002'
-const storageKey = `articulate-preview-session-${firstRecording}`
-
-async function blockExternalRequests(page) {
-  // This suite uses synthetic local data only. Block all non-local requests.
-  await page.route('**/*', route => {
-    const url = new URL(route.request().url())
-    return url.hostname === '127.0.0.1' ? route.continue() : route.abort()
-  })
-}
-
-async function openPreview(page) {
-  await blockExternalRequests(page)
-  await page.goto('/')
-  await page.getByRole('button', { name: /Preview facilitator workflow locally/ }).click()
-  await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption(firstRecording)
-  await expect(page.getByRole('heading', { name: 'Facilitator observations' })).toBeVisible()
-}
-
-async function savedSession(page) {
-  return page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey)
-}
-
-async function attachSyntheticVideo(page) {
-  const bytes = await page.evaluate(async () => {
-    const canvas = document.createElement('canvas')
-    canvas.width = 160
-    canvas.height = 90
-    const context = canvas.getContext('2d')
-    const stream = canvas.captureStream(10)
-    const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' })
-    const chunks = []
-    recorder.ondataavailable = event => chunks.push(event.data)
-    const stopped = new Promise(resolve => { recorder.onstop = resolve })
-    recorder.start()
-    for (let i = 0; i < 5; i++) {
-      context.fillStyle = i % 2 ? '#223344' : '#445566'
-      context.fillRect(0, 0, canvas.width, canvas.height)
-      await new Promise(resolve => setTimeout(resolve, 100))
-    }
-    recorder.stop()
-    await stopped
-    stream.getTracks().forEach(track => track.stop())
-    return Array.from(new Uint8Array(await new Blob(chunks, { type: 'video/webm' }).arrayBuffer()))
-  })
-  await page.locator('input[type="file"]').setInputFiles({ name: 'synthetic.webm', mimeType: 'video/webm', buffer: Buffer.from(bytes) })
-  await expect.poll(() => page.locator('video').evaluate(video => video.readyState)).toBeGreaterThanOrEqual(2)
-}
+import { firstRecording, secondRecording, openPreview, savedSession, attachSyntheticVideo, blockExternalRequests } from './helpers/preview.js'
 
 test('reload protects changes and supports cancel, save, and explicit discard', async ({ page }) => {
   await openPreview(page)
