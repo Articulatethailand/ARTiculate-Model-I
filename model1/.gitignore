@@ -1,0 +1,22 @@
+# what model 1 keeps out of git.
+# committed on purpose: the code, tests, extracted catalogue, the model 2 format sample and the fake notes
+
+# run results (tags, counts, signal_catalogue.json, run logs).
+# real runs contain facilitator notes, which are research data and do not belong in git
+output/
+
+# real annotation exports and the research workbook.
+# keep them in model1/data/ (ignored) or anywhere outside the repo
+data/
+*.xlsx
+*.xls
+*.csv
+# the fake export is made from fake_annotations.json with no real data, so it is fine to share
+!sample-data/fake_annotations_export.xlsx
+
+# reports and write-ups made from runs
+*.docx
+*.pdf
+
+# logs from benchmark runs
+*.log

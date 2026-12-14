@@ -17,6 +17,19 @@ Model 1 reads the facilitators' free-text video annotations and finds which feat
 | `run_log.json` | Model name and digest, Ollama version, options, prompts, input file hashes, timings and every synthesis reply |
 | `evaluation.json` | Only with `--gold`: scores against the fake answers |
 
+## What goes in git
+
+[`.gitignore`](.gitignore) in this folder keeps research data out of the repository.
+
+| In git | Kept out of git |
+| --- | --- |
+| Code (`cli.js`, `src/`, `scripts/`) and `tests/model1.test.js` | `output/`: run results, which contain facilitator notes once real data is used |
+| `catalogue/`: the extracted feature list, so everyone codes against the same version | Real annotation exports and the research workbook (any `.xlsx`, `.xls`, `.csv` here) |
+| `contract/`: the agreed Model 2 format | `data/`: put real exports here when running locally |
+| `sample-data/`: synthetic notes and their export | Reports (`.docx`, `.pdf`) and benchmark logs (`.log`) |
+
+To hand results to Model 2, send `output/<run>/signal_catalogue.json` directly rather than committing it.
+
 ## How it works
 
 1. **Tag** (model): each note is sent on its own with the whole catalogue. Ollama's JSON schema mode forces valid feature ids. The model must quote the words from the note; quotes that cannot be found in the note are left out of the counts.
