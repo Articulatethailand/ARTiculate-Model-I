@@ -1,0 +1,47 @@
+{
+  "aggregation": "raw_points",
+  "expected_items": {
+    "cb0.9": {
+      "NARIN_v2": [
+        "D1.1",
+        "D1.2",
+        "D3.1",
+        "D4.1"
+      ]
+    },
+    "demo-v1": {
+      "DEMO": [
+        "ITEM1",
+        "ITEM2",
+        "ITEM3",
+        "ITEM4"
+      ]
+    }
+  },
+  "max_values": {
+    "cb0.9": {
+      "NARIN_v2": {
+        "D1.1": 6,
+        "D1.2": 1,
+        "D3.1": 4,
+        "D4.1": 3
+      }
+    },
+    "demo-v1": {
+      "DEMO": {
+        "ITEM1": 1,
+        "ITEM2": 1,
+        "ITEM3": 1,
+        "ITEM4": 1
+      }
+    }
+  },
+  "competency_map": {
+    "demo-v1": {
+      "ITEM1": "Example competency A",
+      "ITEM2": "Example competency A",
+      "ITEM3": "Example competency B",
+      "ITEM4": "Example competency B"
+    }
+  }
+}

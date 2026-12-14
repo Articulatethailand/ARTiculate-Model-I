@@ -1,0 +1,5 @@
+recording_id,scenario_id,item_id,value,max_value,evidence_turns,source,uncertain,model1_run,codebook_version
+R014,NARIN_v2,D1.1,4,6,12;15;18;22,model1,0,typhoon12b_p1.2,cb0.9
+R014,NARIN_v2,D1.2,1,1,9,model1,0,typhoon12b_p1.2,cb0.9
+R014,NARIN_v2,D3.1,1,4,35,model1,1,typhoon12b_p1.2,cb0.9
+R014,NARIN_v2,D4.1,,3,,model1,0,typhoon12b_p1.2,cb0.9

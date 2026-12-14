@@ -80,3 +80,7 @@ Build the frontend with `npm run build` and deploy the generated `dist/` directo
 ## Tested versus requiring external setup
 
 The React production build and the unauthenticated/local-preview interface can be verified without external credentials. Supabase authentication, RLS permissions, shared saves, private signed playback, researcher uploads, conflict detection and researcher exports require a configured Supabase project, provisioned users, recordings and assignments; those cannot be claimed as tested until those credentials and records are supplied. The current local preview verifies the UI and note workflow but has no shared video storage.
+
+## Model 2 local synthetic pilot (V9)
+
+See [MODEL_2_V9.md](MODEL_2_V9.md) for the combined local workflow. The existing annotation application remains unchanged for ordinary builds.
