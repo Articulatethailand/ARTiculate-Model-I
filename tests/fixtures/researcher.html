@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8"><title>Synthetic navigation fixture</title></head>
+  <body>
+    <div id="root" hidden></div>
+    <div id="researcher-fixture"></div>
+    <script type="module">
+      import React from 'react'
+      import { createRoot } from 'react-dom/client'
+      import { AppShell } from '/src/main.jsx'
+
+      // Exercise the navigation guard with a synthetic role and local preview data.
+      // This fixture does not authenticate or connect to any backend.
+      createRoot(document.getElementById('researcher-fixture')).render(
+        React.createElement(AppShell, {
+          user: { id: 'synthetic-researcher', email: 'researcher@example.test' },
+          profile: { role: 'researcher', display_name: 'Synthetic researcher' },
+          previewMode: true,
+          onSignOut() {},
+        }),
+      )
+    </script>
+  </body>
+</html>

@@ -38,7 +38,24 @@ Example provisioning statements are included at the bottom of the migration. Run
 
 Facilitators sign in, choose an assigned Recording ID, and the associated private video loads automatically. They add timestamped observations and press **Save session**. A session is unique per Recording ID and authenticated facilitator. Draft and Completed status are stored in the database. Preview mode still supports local video selection, but it is not shared.
 
+Finish each observation with **Add note**, or cancel it, before saving the session. A new timestamp cannot replace an unfinished observation. Reloading a session or changing recordings offers Save, Discard and Cancel; leaving the workspace warns before discarding unsaved work. Browser refresh and tab closure use the browser's own unsaved-changes warning where supported. Failed local saves retain the open observations and allow another save attempt.
+
 Researchers sign in with a profile whose role is `researcher`, open the Researcher dashboard, add a unique Recording ID and display name, and upload a video. Upload progress is shown; larger files use chunked resumable Storage upload. The recording is not marked ready until the private Storage object and metadata update both succeed. Failed uploads remain marked failed and can be retried without replacing a ready recording. Researchers can then filter saved sessions by Recording ID, facilitator and status, and export the visible sessions. The workbook contains `Notes`, `Sessions`, and `Summary` sheets. Sessions with zero notes remain visible and are not interpreted as negative evidence.
+
+The existing export sheets, column names and column order are preserved. **Facilitator ID** contains the authenticated reviewer UUID, including in Summary, so reviewers who share a display name remain distinct.
+
+## Local frontend checks
+
+Use Node.js 20 or newer. After `npm ci`, run:
+
+```bash
+npm test
+npm run build
+npx playwright install chromium
+npm run test:ui
+```
+
+If Google Chrome is already installed, `PLAYWRIGHT_CHANNEL=chrome npm run test:ui` can use it instead of installing Chromium. Browser tests run a localhost preview, block non-local requests and use generated synthetic video and observations. They cover unsaved-change warnings, unfinished observations, local save failures and reopening saved notes. Export tests round-trip an Excel workbook in memory to check reviewer identity, sheet/column compatibility, zero-note sessions and literal free text. These checks do not verify authentication, shared saving, permissions or live video storage.
 
 ## Security model
 

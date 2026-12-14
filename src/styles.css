@@ -568,3 +568,5 @@ h1 em { color: var(--orange); font-style: normal; }
   .duplicate-choice label { margin-top: 9px; }
   .toast { right: 15px; bottom: 15px; }
 }
+
+.annotation-fields { min-width: 0; margin: 0; padding: 0; border: 0; }

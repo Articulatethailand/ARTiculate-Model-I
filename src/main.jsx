@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import * as XLSX from 'xlsx'
+import { buildWorkbook, formatTime, sortNotes, SESSION_STATUS_LABELS } from './lib/annotationData'
 import { supabase, supabaseAnonKey, supabaseConfigured, supabaseUrl, VIDEO_BUCKET } from './lib/supabaseClient'
 import './styles.css'
 
-const SESSION_STATUS_LABELS = { draft: 'Draft', completed: 'Completed' }
 const DEMO_RECORDINGS = [
   { id: 'demo-recording-001', recording_code: 'TA-DEMO-001', expected_video_filename: '' },
   { id: 'demo-recording-002', recording_code: 'TA-DEMO-002', expected_video_filename: '' },
@@ -17,18 +17,6 @@ function makeUuid() {
     const value = character === 'x' ? random : (random & 0x3 | 0x8)
     return value.toString(16)
   })
-}
-
-function formatTime(seconds) {
-  if (!Number.isFinite(Number(seconds)) || Number(seconds) < 0) return '00:00'
-  const rounded = Math.floor(Number(seconds))
-  const minutes = Math.floor(rounded / 60)
-  const remainder = rounded % 60
-  const hours = Math.floor(minutes / 60)
-  const minutePart = hours > 0 ? minutes % 60 : minutes
-  return hours > 0
-    ? `${String(hours).padStart(2, '0')}:${String(minutePart).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`
-    : `${String(minutePart).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`
 }
 
 function safeFilename(value) {
@@ -156,10 +144,6 @@ async function uploadToStorageWithProgress(file, storagePath, onProgress) {
   }
 }
 
-function sortNotes(notes = []) {
-  return [...notes].sort((a, b) => Number(a.timestampSeconds) - Number(b.timestampSeconds) || String(a.id).localeCompare(String(b.id)))
-}
-
 function notifyError(error) {
   return error?.message || 'Something went wrong. Please try again.'
 }
@@ -194,66 +178,6 @@ function mapRemoteSession(row, recording, noteRows, facilitatorId) {
     createdAt: row.created_at,
     serverUpdatedAt: row.updated_at,
   }
-}
-
-function buildWorkbook(sourceSessions) {
-  const sessions = sourceSessions.map((session) => ({
-    'Recording ID': session.recordingCode,
-    'Facilitator ID': session.facilitatorLabel || session.facilitatorId,
-    'Session status': SESSION_STATUS_LABELS[session.status] || session.status,
-    'Video filename': session.videoFilename || '',
-    'Number of notes': session.notes.length,
-    'Created at': session.createdAt || '',
-    'Updated at': session.serverUpdatedAt || '',
-  }))
-  const notes = sourceSessions.flatMap((session) => sortNotes(session.notes).map((note) => ({
-    'Recording ID': session.recordingCode,
-    'Facilitator ID': session.facilitatorLabel || session.facilitatorId,
-    'Session status': SESSION_STATUS_LABELS[session.status] || session.status,
-    'Note ID': note.id,
-    'Timestamp (seconds)': Number(note.timestampSeconds),
-    Timestamp: formatTime(note.timestampSeconds),
-    'Original note text': note.text || '',
-    'Video filename': session.videoFilename || '',
-    'Created at': note.createdAt || '',
-    'Updated at': note.updatedAt || '',
-  })))
-  const counts = {}
-  sourceSessions.forEach((session) => {
-    const key = `${session.recordingCode}::${session.facilitatorLabel || session.facilitatorId}`
-    counts[key] = { recording: session.recordingCode, facilitator: session.facilitatorLabel || session.facilitatorId, count: 0 }
-  })
-  notes.forEach((note) => {
-    const key = `${note['Recording ID']}::${note['Facilitator ID']}`
-    if (counts[key]) counts[key].count += 1
-  })
-  const summary = [
-    ['Metric', 'Value'],
-    ['Number of recordings', new Set(sourceSessions.map((session) => session.recordingCode)).size],
-    ['Number of facilitators', new Set(sourceSessions.map((session) => session.facilitatorLabel || session.facilitatorId)).size],
-    ['Number of sessions', sourceSessions.length],
-    ['Number of notes', notes.length],
-    [],
-    ['Note counts by recording and facilitator'],
-    ['Recording ID', 'Facilitator ID', 'Note count'],
-    ...Object.values(counts).map((item) => [item.recording, item.facilitator, item.count]),
-  ]
-
-  const workbook = XLSX.utils.book_new()
-  const notesSheet = XLSX.utils.json_to_sheet(notes)
-  // Keep note text as explicit string cells, including values beginning with =, +, - or @.
-  notes.forEach((note, index) => {
-    const cell = notesSheet[`G${index + 2}`]
-    if (cell) {
-      cell.t = 's'
-      cell.v = String(note['Original note text'] || '')
-      delete cell.f
-    }
-  })
-  XLSX.utils.book_append_sheet(workbook, notesSheet, 'Notes')
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(sessions), 'Sessions')
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(summary), 'Summary')
-  return workbook
 }
 
 function SetupScreen({ onPreview }) {
@@ -313,13 +237,24 @@ function App() {
 function AppShell({ user, profile, previewMode, onSignOut }) {
   const [page, setPage] = useState('annotate')
   const isResearcher = profile.role === 'researcher'
-  return <div className="app-shell"><header className="topbar"><div className="brand-lockup"><div className="brand-mark">A<span>·</span></div><div><div className="brand-name">ARTiculate</div><div className="brand-subtitle">Trusted Advisor annotations</div></div></div><nav className="topnav" aria-label="Primary navigation"><button className={page === 'annotate' ? 'nav-item active' : 'nav-item'} onClick={() => setPage('annotate')}>Annotate</button>{isResearcher && <button className={page === 'research' ? 'nav-item active' : 'nav-item'} onClick={() => setPage('research')}>Researcher dashboard</button>}</nav><div className="topbar-account"><span className="account-name">{profile.display_name || profile.email || user.email}</span><span className="role-pill">{previewMode ? 'Preview' : profile.role}</span><button className="logout-button" type="button" onClick={onSignOut}>{previewMode ? 'Exit preview' : 'Sign out'}</button></div></header><main className="page-shell">{previewMode && <div className="preview-alert" role="status"><span className="alert-icon">!</span>Preview mode: notes are not shared or authenticated. Configure Supabase before using real annotation data.</div>}{page === 'research' && isResearcher ? <ResearcherDashboard /> : <FacilitatorPage user={user} profile={profile} previewMode={previewMode} />}</main></div>
+  const leaveGuardRef = useRef(() => true)
+  const registerLeaveGuard = useCallback((guard) => { leaveGuardRef.current = guard }, [])
+
+  function navigate(nextPage) {
+    if (nextPage !== page && leaveGuardRef.current()) setPage(nextPage)
+  }
+
+  function requestSignOut() {
+    if (leaveGuardRef.current()) onSignOut()
+  }
+  return <div className="app-shell"><header className="topbar"><div className="brand-lockup"><div className="brand-mark">A<span>·</span></div><div><div className="brand-name">ARTiculate</div><div className="brand-subtitle">Trusted Advisor annotations</div></div></div><nav className="topnav" aria-label="Primary navigation"><button className={page === 'annotate' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('annotate')}>Annotate</button>{isResearcher && <button className={page === 'research' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('research')}>Researcher dashboard</button>}</nav><div className="topbar-account"><span className="account-name">{profile.display_name || profile.email || user.email}</span><span className="role-pill">{previewMode ? 'Preview' : profile.role}</span><button className="logout-button" type="button" onClick={requestSignOut}>{previewMode ? 'Exit preview' : 'Sign out'}</button></div></header><main className="page-shell">{previewMode && <div className="preview-alert" role="status"><span className="alert-icon">!</span>Preview mode: notes are not shared or authenticated. Configure Supabase before using real annotation data.</div>}{page === 'research' && isResearcher ? <ResearcherDashboard /> : <FacilitatorPage user={user} profile={profile} previewMode={previewMode} registerLeaveGuard={registerLeaveGuard} />}</main></div>
 }
 
-function FacilitatorPage({ user, profile, previewMode }) {
+function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
   const [recordings, setRecordings] = useState([])
   const [selectedRecordingId, setSelectedRecordingId] = useState('')
   const [session, setSession] = useState(null)
+  const [draft, setDraft] = useState(null)
   const [videoUrl, setVideoUrl] = useState(null)
   const [videoFileName, setVideoFileName] = useState('')
   const [videoIsRemote, setVideoIsRemote] = useState(false)
@@ -360,7 +295,29 @@ function FacilitatorPage({ user, profile, previewMode }) {
   }, [previewMode])
 
   const selectedRecording = recordings.find((recording) => recording.id === selectedRecordingId)
-  const hasUnsavedChanges = ['unsaved', 'error', 'conflict'].includes(saveState)
+  const hasUnsavedChanges = Boolean(draft) || ['unsaved', 'error', 'conflict'].includes(saveState)
+  const saving = saveState === 'saving'
+
+  useEffect(() => {
+    registerLeaveGuard(() => {
+      if (saving) {
+        notify('Wait for the session save to finish before leaving.', 'error')
+        return false
+      }
+      return !hasUnsavedChanges || window.confirm('You have unsaved observations or session changes. Leave and discard them?')
+    })
+    return () => registerLeaveGuard(() => true)
+  }, [hasUnsavedChanges, saving, registerLeaveGuard, notify])
+
+  useEffect(() => {
+    if (!hasUnsavedChanges && !saving) return undefined
+    function warnBeforeUnload(event) {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warnBeforeUnload)
+    return () => window.removeEventListener('beforeunload', warnBeforeUnload)
+  }, [hasUnsavedChanges, saving])
 
   function clearVideo() {
     setVideoUrl((current) => { if (current && !videoIsRemote) URL.revokeObjectURL(current); return null })
@@ -392,6 +349,7 @@ function FacilitatorPage({ user, profile, previewMode }) {
     setLoadingSession(true)
     setSaveError('')
     setSession(null)
+    setDraft(null)
     clearVideo()
     let loadedSession = null
     if (previewMode) {
@@ -431,8 +389,8 @@ function FacilitatorPage({ user, profile, previewMode }) {
     return true
   }
 
-  function requestRecordingChange(nextId) {
-    if (!nextId || nextId === selectedRecordingId) return
+  function requestRecordingChange(nextId, reload = false) {
+    if (saving || loadingSession || !nextId || (!reload && nextId === selectedRecordingId)) return
     if (session && hasUnsavedChanges) {
       setPendingRecordingId(nextId)
       setSwitchDialogOpen(true)
@@ -464,16 +422,30 @@ function FacilitatorPage({ user, profile, previewMode }) {
   function updateNote(noteId, text) { updateSession((current) => ({ ...current, notes: current.notes.map((note) => note.id === noteId ? { ...note, text } : note) })) }
   function deleteNote(noteId) { updateSession((current) => ({ ...current, notes: current.notes.filter((note) => note.id !== noteId) })); notify('Observation deleted.') }
   function updateStatus(status) { updateSession((current) => ({ ...current, status })) }
+  function cancelDraft() { setDraft(null); setSaveError('') }
 
   async function saveSession() {
     if (!session || saveState === 'saving') return false
+    if (draft) {
+      const message = 'Add or cancel the unfinished observation before saving the session.'
+      setSaveError(message)
+      notify(message, 'error')
+      return false
+    }
     setSaveState('saving')
     setSaveError('')
     if (previewMode) {
-      window.localStorage.setItem(`articulate-preview-session-${session.recordingId}`, JSON.stringify(session))
-      setSaveState('saved')
-      notify('Saved in local preview mode. This is not shared.')
-      return true
+      try {
+        window.localStorage.setItem(`articulate-preview-session-${session.recordingId}`, JSON.stringify(session))
+        setSaveState('saved')
+        notify('Saved in local preview mode. This is not shared.')
+        return true
+      } catch (error) {
+        setSaveState('error')
+        setSaveError(`Local save failed. Your observations are still open. ${notifyError(error)}`)
+        notify('Local save failed. Your observations are still open; try saving again.', 'error')
+        return false
+      }
     }
     try {
       if (session.serverUpdatedAt) {
@@ -512,6 +484,7 @@ function FacilitatorPage({ user, profile, previewMode }) {
   }
 
   async function confirmSwitch(saveFirst) {
+    if (saving) return
     if (saveFirst && !(await saveSession())) return
     const nextId = pendingRecordingId
     setSwitchDialogOpen(false)
@@ -527,21 +500,21 @@ function FacilitatorPage({ user, profile, previewMode }) {
     return loadSignedVideo(selectedRecording)
   }
 
-  return <><section className="page-intro"><div><div className="eyebrow">FACILITATOR WORKSPACE <span className="eyebrow-line" /></div><h1>Watch closely.<br /><em>Write what you notice.</em></h1><p className="intro-copy">Review the interaction independently, capture the moments that stand out, and preserve your observations for later research analysis.</p></div><div className="intro-note"><div className="note-label">INDEPENDENT ANNOTATION</div><p>Record any observations you consider relevant to the interaction. No predefined signals, examples, model suggestions or automatic scores appear here.</p></div></section><section className="session-card recording-picker-card"><div className="session-card-top"><div><div className="section-kicker">ASSIGNED RECORDING</div><h2>Choose a recording to annotate</h2></div><div className="signed-in-meta">Signed in as <strong>{profile.display_name || profile.email || user.email}</strong></div></div><div className="recording-picker-row"><label className="field-label">Recording<select value={selectedRecordingId} onChange={(event) => requestRecordingChange(event.target.value)} disabled={loadingRecordings || loadingSession}><option value="">{loadingRecordings ? 'Loading assigned recordings…' : recordings.length ? 'Select a recording' : 'No recordings assigned'}</option>{recordings.map((recording) => <option key={recording.id} value={recording.id}>{recording.recording_code}{recording.display_name ? ` — ${recording.display_name}` : ''}</option>)}</select></label><button className="button button-primary session-submit" type="button" onClick={() => openSession()} disabled={!selectedRecording || loadingSession}>{loadingSession ? 'Opening…' : session ? 'Reload session' : 'Open session'} <span>↗</span></button></div>{!previewMode && !loadingRecordings && !recordings.length && <p className="setup-inline-note">No ready recordings are assigned to this account yet. A researcher must upload a video and add an assignment in Supabase.</p>}</section>{!session ? <section className="empty-workspace"><div className="empty-number">01</div><div><h2>Choose an assigned recording to begin</h2><p>Your session and notes are private to your authenticated facilitator account. Other facilitators’ notes never appear here.</p></div><div className="empty-next">Select a Recording above <span>↗</span></div></section> : <AnnotationWorkspace session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={retryPlayback} handleVideoFile={previewMode ? handleVideoFile : null} addNote={addNote} updateNote={updateNote} deleteNote={deleteNote} updateStatus={updateStatus} onSave={saveSession} saveState={saveState} saveError={saveError} previewMode={previewMode} notify={notify} />}{switchDialogOpen && <SwitchDialog onSave={() => confirmSwitch(true)} onDiscard={() => confirmSwitch(false)} onCancel={() => { setSwitchDialogOpen(false); setPendingRecordingId('') }} />}{toast && <div className={`toast toast-${toast.tone}`} role="status" aria-live="polite">{toast.message}</div>}</>
+  return <><section className="page-intro"><div><div className="eyebrow">FACILITATOR WORKSPACE <span className="eyebrow-line" /></div><h1>Watch closely.<br /><em>Write what you notice.</em></h1><p className="intro-copy">Review the interaction independently, capture the moments that stand out, and preserve your observations for later research analysis.</p></div><div className="intro-note"><div className="note-label">INDEPENDENT ANNOTATION</div><p>Record any observations you consider relevant to the interaction. No predefined signals, examples, model suggestions or automatic scores appear here.</p></div></section><section className="session-card recording-picker-card"><div className="session-card-top"><div><div className="section-kicker">ASSIGNED RECORDING</div><h2>Choose a recording to annotate</h2></div><div className="signed-in-meta">Signed in as <strong>{profile.display_name || profile.email || user.email}</strong></div></div><div className="recording-picker-row"><label className="field-label">Recording<select value={selectedRecordingId} onChange={(event) => requestRecordingChange(event.target.value)} disabled={loadingRecordings || loadingSession || saving}><option value="">{loadingRecordings ? 'Loading assigned recordings…' : recordings.length ? 'Select a recording' : 'No recordings assigned'}</option>{recordings.map((recording) => <option key={recording.id} value={recording.id}>{recording.recording_code}{recording.display_name ? ` — ${recording.display_name}` : ''}</option>)}</select></label><button className="button button-primary session-submit" type="button" onClick={() => requestRecordingChange(selectedRecordingId, true)} disabled={!selectedRecording || loadingSession || saving}>{loadingSession ? 'Opening…' : session ? 'Reload session' : 'Open session'} <span>↗</span></button></div>{!previewMode && !loadingRecordings && !recordings.length && <p className="setup-inline-note">No ready recordings are assigned to this account yet. A researcher must upload a video and add an assignment in Supabase.</p>}</section>{!session ? <section className="empty-workspace"><div className="empty-number">01</div><div><h2>Choose an assigned recording to begin</h2><p>Your session and notes are private to your authenticated facilitator account. Other facilitators’ notes never appear here.</p></div><div className="empty-next">Select a Recording above <span>↗</span></div></section> : <AnnotationWorkspace onCancelDraft={cancelDraft} draft={draft} setDraft={setDraft} session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={retryPlayback} handleVideoFile={previewMode ? handleVideoFile : null} addNote={addNote} updateNote={updateNote} deleteNote={deleteNote} updateStatus={updateStatus} onSave={saveSession} saveState={draft && ['idle', 'saved'].includes(saveState) ? 'unsaved' : saveState} saveError={saveError} previewMode={previewMode} notify={notify} />}{switchDialogOpen && <SwitchDialog saving={saving} onSave={() => confirmSwitch(true)} onDiscard={() => confirmSwitch(false)} onCancel={() => { setSwitchDialogOpen(false); setPendingRecordingId('') }} />}{toast && <div className={`toast toast-${toast.tone}`} role="status" aria-live="polite">{toast.message}</div>}</>
 }
 
-function AnnotationWorkspace({ session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, addNote, updateNote, deleteNote, updateStatus, onSave, saveState, saveError, previewMode, notify }) {
+function AnnotationWorkspace({ onCancelDraft, draft, setDraft, session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, addNote, updateNote, deleteNote, updateStatus, onSave, saveState, saveError, previewMode, notify }) {
   const videoRef = useRef(null)
   const composerRef = useRef(null)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
-  const [draft, setDraft] = useState(null)
   const notes = sortNotes(session.notes)
 
   useEffect(() => { setCurrentTime(0); setDuration(0) }, [videoUrl])
-  useEffect(() => { if (draft) window.requestAnimationFrame(() => composerRef.current?.focus()) }, [draft])
+  useEffect(() => { if (draft) window.requestAnimationFrame(() => composerRef.current?.focus()) }, [draft?.id])
 
   function captureNote() {
+    if (draft) { composerRef.current?.focus(); return }
     const seconds = videoRef.current?.currentTime
     if (!videoRef.current || !Number.isFinite(seconds)) { notify('Open a playable video before capturing a timestamp.', 'error'); return }
     setDraft({ id: makeUuid(), timestampSeconds: Math.round(seconds * 100) / 100, text: '' })
@@ -554,11 +527,11 @@ function AnnotationWorkspace({ session, videoUrl, videoFileName, videoIsRemote, 
   }
   function seekTo(seconds) { if (videoRef.current) { videoRef.current.currentTime = seconds; videoRef.current.focus(); setCurrentTime(seconds) } }
 
-  return <div className="annotation-layout"><VideoPanel session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={onRetryPlayback} handleVideoFile={handleVideoFile} videoRef={videoRef} currentTime={currentTime} duration={duration} onTimeUpdate={setCurrentTime} onDuration={setDuration} previewMode={previewMode} /><section className="annotation-column notes-column" aria-label="Facilitator free-text observations"><div className="annotation-toolbar notes-toolbar"><div><div className="section-kicker">FREE-TEXT NOTES</div><h2>Facilitator observations</h2><p className="toolbar-copy">Describe what you notice without selecting a predefined label.</p></div><div className="toolbar-actions"><label className="session-status-control">Session status<select value={session.status} onChange={(event) => updateStatus(event.target.value)} aria-label="Session status"><option value="draft">Draft</option><option value="completed">Completed</option></select></label><SaveStateBadge state={saveState} /></div></div><div className="guidance-strip"><span className="guidance-icon">i</span><span>Record any observations you consider relevant to the interaction. Notes are preserved as written for later analysis.</span></div><div className="note-action-row"><div><strong>{notes.length} observation{notes.length === 1 ? '' : 's'}</strong><span>Sorted by timestamp · multiple notes may share a timestamp</span></div><button className="button button-primary" type="button" onClick={captureNote} disabled={!videoUrl || loadingVideo}>Add note at current time <span>◷</span></button></div>{draft && <NoteComposer draft={draft} setDraft={setDraft} composerRef={composerRef} onCancel={() => setDraft(null)} onSave={saveDraft} />}{notes.length ? <div className="notes-list">{notes.map((note) => <NoteCard key={note.id} note={note} updateNote={updateNote} deleteNote={deleteNote} seekTo={seekTo} />)}</div> : <div className="no-results notes-empty"><div className="empty-number">∴</div><h3>No observations yet</h3><p>Start the video, pause when something stands out, then capture the current time and write what you noticed.</p></div>}<SavePanel onSave={onSave} saveState={saveState} saveError={saveError} previewMode={previewMode} noteCount={notes.length} /></section></div>
+  return <fieldset className="annotation-fields" disabled={saveState === 'saving'}><div className="annotation-layout"><VideoPanel session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={onRetryPlayback} handleVideoFile={handleVideoFile} videoRef={videoRef} currentTime={currentTime} duration={duration} onTimeUpdate={setCurrentTime} onDuration={setDuration} previewMode={previewMode} /><section className="annotation-column notes-column" aria-label="Facilitator free-text observations"><div className="annotation-toolbar notes-toolbar"><div><div className="section-kicker">FREE-TEXT NOTES</div><h2>Facilitator observations</h2><p className="toolbar-copy">Describe what you notice without selecting a predefined label.</p></div><div className="toolbar-actions"><label className="session-status-control">Session status<select value={session.status} onChange={(event) => updateStatus(event.target.value)} aria-label="Session status"><option value="draft">Draft</option><option value="completed">Completed</option></select></label><SaveStateBadge state={saveState} /></div></div><div className="guidance-strip"><span className="guidance-icon">i</span><span>Record any observations you consider relevant to the interaction. Notes are preserved as written for later analysis.</span></div><div className="note-action-row"><div><strong>{notes.length} observation{notes.length === 1 ? '' : 's'}</strong><span>Sorted by timestamp · multiple notes may share a timestamp</span></div><button className="button button-primary" type="button" onClick={captureNote} disabled={!videoUrl || loadingVideo || Boolean(draft)}>Add note at current time <span>◷</span></button></div>{draft && <NoteComposer draft={draft} setDraft={setDraft} composerRef={composerRef} onCancel={onCancelDraft} onSave={saveDraft} />}{notes.length ? <div className="notes-list">{notes.map((note) => <NoteCard key={note.id} note={note} updateNote={updateNote} deleteNote={deleteNote} seekTo={seekTo} />)}</div> : <div className="no-results notes-empty"><div className="empty-number">∴</div><h3>No observations yet</h3><p>Start the video, pause when something stands out, then capture the current time and write what you noticed.</p></div>}<SavePanel onSave={onSave} saveState={saveState} saveError={saveError} previewMode={previewMode} noteCount={notes.length} /></section></div></fieldset>
 }
 
-function SwitchDialog({ onSave, onDiscard, onCancel }) {
-  return <div className="modal-backdrop" role="presentation"><section className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="switch-dialog-title"><div className="section-kicker">UNSAVED CHANGES</div><h2 id="switch-dialog-title">Save before switching?</h2><p>Your current notes have not been saved. Choose whether to save them before opening the other recording.</p><div className="confirm-actions"><button className="button button-secondary" type="button" onClick={onCancel}>Cancel</button><button className="button button-secondary" type="button" onClick={onDiscard}>Discard changes</button><button className="button button-primary" type="button" onClick={onSave}>Save and switch</button></div></section></div>
+function SwitchDialog({ saving, onSave, onDiscard, onCancel }) {
+  return <div className="modal-backdrop" role="presentation"><section className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="switch-dialog-title"><div className="section-kicker">UNSAVED CHANGES</div><h2 id="switch-dialog-title">Save before continuing?</h2><p>Your current observations or session changes have not been saved. Save them or discard them before continuing. Add or cancel any unfinished observation first.</p><div className="confirm-actions"><button className="button button-secondary" type="button" onClick={onCancel} disabled={saving}>Cancel</button><button className="button button-secondary" type="button" onClick={onDiscard} disabled={saving}>Discard changes</button><button className="button button-primary" type="button" onClick={onSave} disabled={saving}>{saving ? 'Saving…' : 'Save and continue'}</button></div></section></div>
 }
 
 function SaveStateBadge({ state }) {
@@ -572,7 +545,7 @@ function VideoPanel({ session, videoUrl, videoFileName, videoIsRemote, playbackE
 }
 
 function NoteComposer({ draft, setDraft, composerRef, onCancel, onSave }) {
-  return <section className="note-composer" aria-label="New observation"><div className="composer-heading"><div><div className="section-kicker">NEW OBSERVATION</div><h3>What did you notice?</h3></div><span className="captured-time">{formatTime(draft.timestampSeconds)}</span></div><textarea ref={composerRef} value={draft.text} onChange={(event) => setDraft((current) => ({ ...current, text: event.target.value }))} placeholder="Write the observation in your own words…" rows="4" /><div className="composer-footer"><span>Captured at {formatTime(draft.timestampSeconds)} · editable after saving</span><div><button className="button button-secondary" type="button" onClick={onCancel}>Cancel</button><button className="button button-primary" type="button" onClick={onSave}>Add note <span>↗</span></button></div></div></section>
+  return <section className="note-composer" aria-label="New observation"><div className="composer-heading"><div><div className="section-kicker">NEW OBSERVATION</div><h3>What did you notice?</h3></div><span className="captured-time">{formatTime(draft.timestampSeconds)}</span></div><textarea ref={composerRef} value={draft.text} onChange={(event) => setDraft((current) => ({ ...current, text: event.target.value }))} placeholder="Write the observation in your own words…" rows="4" /><div className="composer-footer"><span>Captured at {formatTime(draft.timestampSeconds)} · add this note before saving the session</span><div><button className="button button-secondary" type="button" onClick={onCancel}>Cancel</button><button className="button button-primary" type="button" onClick={onSave}>Add note <span>↗</span></button></div></div></section>
 }
 
 function NoteCard({ note, updateNote, deleteNote, seekTo }) {
@@ -708,5 +681,6 @@ function ResearcherRecordingManager({ recordings, onChanged, notify }) {
 }
 
 export default App
+export { AppShell }
 
 createRoot(document.getElementById('root')).render(<App />)
