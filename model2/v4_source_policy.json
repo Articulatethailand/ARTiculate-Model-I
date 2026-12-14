@@ -1,0 +1,22 @@
+{
+  "version": "demo-full-catalogue-v1",
+  "scenarios": [
+    "DEMO-SCENARIO"
+  ],
+  "max_points": {
+    "SIG-001": 1,
+    "SIG-002": 1,
+    "SIG-003": 1,
+    "SIG-004": 1,
+    "SIG-005": 1,
+    "SIG-006": 1,
+    "SIG-007": 1,
+    "SIG-008": 1,
+    "SIG-009": 1,
+    "SIG-010": 1,
+    "SIG-011": 1,
+    "SIG-012": 1
+  },
+  "cap": null,
+  "minimum_per_category": 1
+}

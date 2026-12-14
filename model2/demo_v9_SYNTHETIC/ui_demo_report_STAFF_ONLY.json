@@ -1,0 +1,4023 @@
+{
+  "schema": "model2_research_report_v8",
+  "classification": "STAFF_ONLY",
+  "demo_only": true,
+  "release_id": "e37aa076ee613ad440904bc6e73cd649c2bbe0509fe1490fd85633301cb466e7",
+  "evaluation_id": "9e258509d4f7748a7b9ddbc59d3fa7e51700de17d14f20d793240e6706449f78",
+  "rater_id": "NEW1",
+  "codebook_version": "pilot-v1",
+  "selected_ids": [
+    "SIG-010",
+    "SIG-001",
+    "SIG-007",
+    "SIG-011",
+    "SIG-004",
+    "SIG-005",
+    "SIG-002",
+    "SIG-008",
+    "SIG-012",
+    "SIG-003",
+    "SIG-009",
+    "SIG-006"
+  ],
+  "primary_metric": "rms_pp",
+  "distance_pp": 40.8248290463863,
+  "primary_comparison": {
+    "distance": 40.8248290463863,
+    "within_region": null,
+    "rank_p": null
+  },
+  "primary_region": {
+    "radius": null,
+    "rank": 1,
+    "n_calibration_profiles": 0,
+    "coverage": 0.95,
+    "minimum_rank_p": 1.0,
+    "status": "insufficient_calibration_profiles",
+    "unit": "percentage_points"
+  },
+  "statistical_status": "insufficient_calibration_profiles",
+  "practical_review": {
+    "status": "not_configured",
+    "flags": []
+  },
+  "decision": "human_review_required",
+  "summary": {
+    "rater_id": "NEW1",
+    "role": "new",
+    "n_recordings": 2,
+    "mean_total_signed_deviation_pp": 0.0,
+    "total_mae_pp": 0.0,
+    "total_rmse_pp": 0.0,
+    "total_deviation_sd_pp": 0.0,
+    "profile_rms_distance_pp": 40.8248290463863,
+    "profile_mae_pp": 16.666666666666668,
+    "worst_item_difference_pp": 100.0,
+    "mean_item_agreement_with_experts_percent": 85.83333333333334,
+    "mean_reviewed_reference_agreement_percent": 83.33333333333333,
+    "categories": {
+      "CAT-01": {
+        "n_recordings": 2,
+        "rms_distance_pp": 70.71067811865476,
+        "mean_signed_difference_pp": 16.666666666666668
+      },
+      "CAT-02": {
+        "n_recordings": 2,
+        "rms_distance_pp": 40.8248290463863,
+        "mean_signed_difference_pp": -16.666666666666668
+      },
+      "CAT-03": {
+        "n_recordings": 2,
+        "rms_distance_pp": 0.0,
+        "mean_signed_difference_pp": 0.0
+      },
+      "CAT-04": {
+        "n_recordings": 2,
+        "rms_distance_pp": 0.0,
+        "mean_signed_difference_pp": 0.0
+      }
+    },
+    "signals": {
+      "SIG-001": {
+        "n_recordings": 2,
+        "signed_item_mean_pp": 50.0,
+        "item_mae_pp": 50.0,
+        "item_rms_distance_pp": 70.71067811865476,
+        "max_abs_item_difference_pp": 100.0
+      },
+      "SIG-002": {
+        "n_recordings": 2,
+        "signed_item_mean_pp": -50.0,
+        "item_mae_pp": 50.0,
+        "item_rms_distance_pp": 70.71067811865476,
+        "max_abs_item_difference_pp": 100.0
+      },
+      "SIG-003": {
+        "n_recordings": 2,
+        "signed_item_mean_pp": 50.0,
+        "item_mae_pp": 50.0,
+        "item_rms_distance_pp": 70.71067811865476,
+        "max_abs_item_difference_pp": 100.0
+      },
+      "SIG-004": {
+        "n_recordings": 2,
+        "signed_item_mean_pp": -50.0,
+        "item_mae_pp": 50.0,
+        "item_rms_distance_pp": 70.71067811865476,
+        "max_abs_item_difference_pp": 100.0
+      },
+      "SIG-005": {
+        "n_recordings": 2,
+        "signed_item_mean_pp": 0.0,
+        "item_mae_pp": 0.0,
+        "item_rms_distance_pp": 0.0,
+        "max_abs_item_difference_pp": 0.0
+      },
+      "SIG-006": {
+        "n_recordings": 2,
+        "signed_item_mean_pp": 0.0,
+        "item_mae_pp": 0.0,
+        "item_rms_distance_pp": 0.0,
+        "max_abs_item_difference_pp": 0.0
+      },
+      "SIG-007": {
+        "n_recordings": 2,
+        "signed_item_mean_pp": 0.0,
+        "item_mae_pp": 0.0,
+        "item_rms_distance_pp": 0.0,
+        "max_abs_item_difference_pp": 0.0
+      },
+      "SIG-008": {
+        "n_recordings": 2,
+        "signed_item_mean_pp": 0.0,
+        "item_mae_pp": 0.0,
+        "item_rms_distance_pp": 0.0,
+        "max_abs_item_difference_pp": 0.0
+      },
+      "SIG-009": {
+        "n_recordings": 2,
+        "signed_item_mean_pp": 0.0,
+        "item_mae_pp": 0.0,
+        "item_rms_distance_pp": 0.0,
+        "max_abs_item_difference_pp": 0.0
+      },
+      "SIG-010": {
+        "n_recordings": 2,
+        "signed_item_mean_pp": 0.0,
+        "item_mae_pp": 0.0,
+        "item_rms_distance_pp": 0.0,
+        "max_abs_item_difference_pp": 0.0
+      },
+      "SIG-011": {
+        "n_recordings": 2,
+        "signed_item_mean_pp": 0.0,
+        "item_mae_pp": 0.0,
+        "item_rms_distance_pp": 0.0,
+        "max_abs_item_difference_pp": 0.0
+      },
+      "SIG-012": {
+        "n_recordings": 2,
+        "signed_item_mean_pp": 0.0,
+        "item_mae_pp": 0.0,
+        "item_rms_distance_pp": 0.0,
+        "max_abs_item_difference_pp": 0.0
+      }
+    },
+    "decision": "human_review_required",
+    "within_joint_reference_region": null,
+    "within_mean_total_deviation_interval": null,
+    "equal_category_profile_rms_distance_pp": 40.8248290463863,
+    "selected_profile_distance_pp": 40.8248290463863,
+    "within_selected_reference_region": null,
+    "v5_metrics": {
+      "rms_pp": 40.8248290463863,
+      "mae_pp": 16.666666666666668,
+      "equal_category_rms_pp": 40.8248290463863,
+      "covariance_distance": null
+    },
+    "v5_comparisons": {
+      "rms_pp": {
+        "distance": 40.8248290463863,
+        "within_region": null,
+        "rank_p": null
+      },
+      "mae_pp": {
+        "distance": 16.666666666666668,
+        "within_region": null,
+        "rank_p": null
+      },
+      "equal_category_rms_pp": {
+        "distance": 40.8248290463863,
+        "within_region": null,
+        "rank_p": null
+      },
+      "covariance_distance": {
+        "distance": null,
+        "within_region": null,
+        "rank_p": null
+      }
+    },
+    "practical_review": {
+      "status": "not_configured",
+      "flags": []
+    }
+  },
+  "expert_panel_diagnostics": {
+    "DEMO-SCENARIO": {
+      "n_recordings": 2,
+      "n_experts": 5,
+      "panel_ids": [
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "balanced": true,
+      "recording_score_reliability": {
+        "status": "exploratory_balanced_crossed_ANOVA",
+        "object": "recording",
+        "facet": "rater",
+        "n_objects": 2,
+        "n_facets": 5,
+        "mean_squares": {
+          "object": 6.944444444444424,
+          "facet": 41.666666666666764,
+          "residual": 41.66666666666669
+        },
+        "variance_raw": {
+          "object": -6.944444444444454,
+          "facet": 3.552713678800501e-14,
+          "interaction_plus_error": 41.66666666666669
+        },
+        "variance_nonnegative_planning": {
+          "object": 0.0,
+          "facet": 3.552713678800501e-14,
+          "interaction_plus_error": 41.66666666666669
+        },
+        "negative_component_truncated_for_planning": true,
+        "icc_absolute_single_raw": -0.19999999999999998,
+        "d_study": [
+          {
+            "n_facets": 1,
+            "absolute_sem_pp": 6.454972243679033,
+            "relative_g": 0.0,
+            "absolute_phi": 0.0
+          },
+          {
+            "n_facets": 2,
+            "absolute_sem_pp": 4.564354645876388,
+            "relative_g": 0.0,
+            "absolute_phi": 0.0
+          },
+          {
+            "n_facets": 3,
+            "absolute_sem_pp": 3.726779962499652,
+            "relative_g": 0.0,
+            "absolute_phi": 0.0
+          },
+          {
+            "n_facets": 5,
+            "absolute_sem_pp": 2.886751345948131,
+            "relative_g": 0.0,
+            "absolute_phi": 0.0
+          },
+          {
+            "n_facets": 10,
+            "absolute_sem_pp": 2.0412414523193165,
+            "relative_g": 0.0,
+            "absolute_phi": 0.0
+          }
+        ],
+        "notes": [
+          "Random object/facet model is a planning assumption, not verified; fixed selected rubric. Residual includes interaction plus noise. Negative estimates shown; nonnegative clipping only for descriptive D-study.",
+          "No confidence interval or certification threshold; few facets, fixed or unrepresentative samples and narrow score range can make estimates unstable. High relative reliability does not establish validity."
+        ]
+      },
+      "pairwise_signal_agreement": {
+        "SIG-010": {
+          "n_applicable_recordings": 2,
+          "pairs": [
+            {
+              "rater_a": "E1",
+              "rater_b": "E2",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E4",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            }
+          ]
+        },
+        "SIG-001": {
+          "n_applicable_recordings": 2,
+          "pairs": [
+            {
+              "rater_a": "E1",
+              "rater_b": "E2",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 0,
+                "a0_b1": 0,
+                "a1_b0": 1
+              },
+              "positive_agreement": 0.6666666666666666,
+              "negative_agreement": 0.0,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 1.0,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 0,
+                "a0_b1": 0,
+                "a1_b0": 1
+              },
+              "positive_agreement": 0.6666666666666666,
+              "negative_agreement": 0.0,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 1.0,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 0,
+                "a0_b1": 0,
+                "a1_b0": 1
+              },
+              "positive_agreement": 0.6666666666666666,
+              "negative_agreement": 0.0,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 1.0,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 0,
+                "a0_b1": 0,
+                "a1_b0": 1
+              },
+              "positive_agreement": 0.6666666666666666,
+              "negative_agreement": 0.0,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 1.0,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E4",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            }
+          ]
+        },
+        "SIG-007": {
+          "n_applicable_recordings": 2,
+          "pairs": [
+            {
+              "rater_a": "E1",
+              "rater_b": "E2",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E4",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            }
+          ]
+        },
+        "SIG-011": {
+          "n_applicable_recordings": 2,
+          "pairs": [
+            {
+              "rater_a": "E1",
+              "rater_b": "E2",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E4",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            }
+          ]
+        },
+        "SIG-004": {
+          "n_applicable_recordings": 2,
+          "pairs": [
+            {
+              "rater_a": "E1",
+              "rater_b": "E2",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 0,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 1
+              },
+              "positive_agreement": 0.0,
+              "negative_agreement": 0.6666666666666666,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.0
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 0,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 1
+              },
+              "positive_agreement": 0.0,
+              "negative_agreement": 0.6666666666666666,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.0
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 0,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 1
+              },
+              "positive_agreement": 0.0,
+              "negative_agreement": 0.6666666666666666,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.0
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E4",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 0,
+                "both_0": 1,
+                "a0_b1": 1,
+                "a1_b0": 0
+              },
+              "positive_agreement": 0.0,
+              "negative_agreement": 0.6666666666666666,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 0.0,
+              "positive_rate_b": 0.5
+            }
+          ]
+        },
+        "SIG-005": {
+          "n_applicable_recordings": 2,
+          "pairs": [
+            {
+              "rater_a": "E1",
+              "rater_b": "E2",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 0,
+                "a0_b1": 1,
+                "a1_b0": 0
+              },
+              "positive_agreement": 0.6666666666666666,
+              "negative_agreement": 0.0,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 1.0
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 0,
+                "a0_b1": 1,
+                "a1_b0": 0
+              },
+              "positive_agreement": 0.6666666666666666,
+              "negative_agreement": 0.0,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 1.0
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 0,
+                "a0_b1": 1,
+                "a1_b0": 0
+              },
+              "positive_agreement": 0.6666666666666666,
+              "negative_agreement": 0.0,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 1.0
+            },
+            {
+              "rater_a": "E4",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 0,
+                "a0_b1": 1,
+                "a1_b0": 0
+              },
+              "positive_agreement": 0.6666666666666666,
+              "negative_agreement": 0.0,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 1.0
+            }
+          ]
+        },
+        "SIG-002": {
+          "n_applicable_recordings": 2,
+          "pairs": [
+            {
+              "rater_a": "E1",
+              "rater_b": "E2",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 0,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 1
+              },
+              "positive_agreement": 0.0,
+              "negative_agreement": 0.6666666666666666,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.0
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 0,
+                "both_0": 1,
+                "a0_b1": 1,
+                "a1_b0": 0
+              },
+              "positive_agreement": 0.0,
+              "negative_agreement": 0.6666666666666666,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 0.0,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 0,
+                "both_0": 1,
+                "a0_b1": 1,
+                "a1_b0": 0
+              },
+              "positive_agreement": 0.0,
+              "negative_agreement": 0.6666666666666666,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 0.0,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 0,
+                "both_0": 1,
+                "a0_b1": 1,
+                "a1_b0": 0
+              },
+              "positive_agreement": 0.0,
+              "negative_agreement": 0.6666666666666666,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 0.0,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E4",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            }
+          ]
+        },
+        "SIG-008": {
+          "n_applicable_recordings": 2,
+          "pairs": [
+            {
+              "rater_a": "E1",
+              "rater_b": "E2",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E4",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            }
+          ]
+        },
+        "SIG-012": {
+          "n_applicable_recordings": 2,
+          "pairs": [
+            {
+              "rater_a": "E1",
+              "rater_b": "E2",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E4",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            }
+          ]
+        },
+        "SIG-003": {
+          "n_applicable_recordings": 2,
+          "pairs": [
+            {
+              "rater_a": "E1",
+              "rater_b": "E2",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 0,
+                "a0_b1": 1,
+                "a1_b0": 0
+              },
+              "positive_agreement": 0.6666666666666666,
+              "negative_agreement": 0.0,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 1.0
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 0,
+                "a0_b1": 1,
+                "a1_b0": 0
+              },
+              "positive_agreement": 0.6666666666666666,
+              "negative_agreement": 0.0,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 1.0
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 0,
+                "a0_b1": 0,
+                "a1_b0": 1
+              },
+              "positive_agreement": 0.6666666666666666,
+              "negative_agreement": 0.0,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 1.0,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 0.5,
+              "mean_absolute_difference_pp": 50.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 0,
+                "a0_b1": 0,
+                "a1_b0": 1
+              },
+              "positive_agreement": 0.6666666666666666,
+              "negative_agreement": 0.0,
+              "cohen_kappa": 0.0,
+              "gwet_ac1": 0.2,
+              "positive_rate_a": 1.0,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E4",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            }
+          ]
+        },
+        "SIG-009": {
+          "n_applicable_recordings": 2,
+          "pairs": [
+            {
+              "rater_a": "E1",
+              "rater_b": "E2",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E4",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            }
+          ]
+        },
+        "SIG-006": {
+          "n_applicable_recordings": 2,
+          "pairs": [
+            {
+              "rater_a": "E1",
+              "rater_b": "E2",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E1",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E3",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E2",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E4",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E3",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            },
+            {
+              "rater_a": "E4",
+              "rater_b": "E5",
+              "n": 2,
+              "exact_agreement": 1.0,
+              "mean_absolute_difference_pp": 0.0,
+              "binary_counts": {
+                "both_1": 1,
+                "both_0": 1,
+                "a0_b1": 0,
+                "a1_b0": 0
+              },
+              "positive_agreement": 1.0,
+              "negative_agreement": 1.0,
+              "cohen_kappa": 1.0,
+              "gwet_ac1": 1.0,
+              "positive_rate_a": 0.5,
+              "positive_rate_b": 0.5
+            }
+          ]
+        }
+      },
+      "facilitator_signed_error_across_videos": {
+        "status": "exploratory_balanced_crossed_ANOVA",
+        "object": "facilitator",
+        "facet": "recording",
+        "n_objects": 5,
+        "n_facets": 2,
+        "mean_squares": {
+          "object": 41.66666666666669,
+          "facet": 6.944444444444448,
+          "residual": 41.66666666666669
+        },
+        "variance_raw": {
+          "object": 0.0,
+          "facet": -6.944444444444448,
+          "interaction_plus_error": 41.66666666666669
+        },
+        "variance_nonnegative_planning": {
+          "object": 0.0,
+          "facet": 0.0,
+          "interaction_plus_error": 41.66666666666669
+        },
+        "negative_component_truncated_for_planning": true,
+        "icc_absolute_single_raw": 0.0,
+        "d_study": [
+          {
+            "n_facets": 1,
+            "absolute_sem_pp": 6.45497224367903,
+            "relative_g": 0.0,
+            "absolute_phi": 0.0
+          },
+          {
+            "n_facets": 2,
+            "absolute_sem_pp": 4.564354645876386,
+            "relative_g": 0.0,
+            "absolute_phi": 0.0
+          },
+          {
+            "n_facets": 3,
+            "absolute_sem_pp": 3.7267799624996507,
+            "relative_g": 0.0,
+            "absolute_phi": 0.0
+          },
+          {
+            "n_facets": 5,
+            "absolute_sem_pp": 2.88675134594813,
+            "relative_g": 0.0,
+            "absolute_phi": 0.0
+          },
+          {
+            "n_facets": 10,
+            "absolute_sem_pp": 2.0412414523193156,
+            "relative_g": 0.0,
+            "absolute_phi": 0.0
+          }
+        ],
+        "notes": [
+          "Random object/facet model is a planning assumption, not verified; fixed selected rubric. Residual includes interaction plus noise. Negative estimates shown; nonnegative clipping only for descriptive D-study.",
+          "No confidence interval or certification threshold; few facets, fixed or unrepresentative samples and narrow score range can make estimates unstable. High relative reliability does not establish validity."
+        ]
+      },
+      "facilitator_rms_error_across_videos": {
+        "status": "exploratory_balanced_crossed_ANOVA",
+        "object": "facilitator",
+        "facet": "recording",
+        "n_objects": 5,
+        "n_facets": 2,
+        "mean_squares": {
+          "object": 7.888609052210118e-30,
+          "facet": 2083.333333333334,
+          "residual": 7.888609052210118e-30
+        },
+        "variance_raw": {
+          "object": 0.0,
+          "facet": 416.6666666666668,
+          "interaction_plus_error": 7.888609052210118e-30
+        },
+        "variance_nonnegative_planning": {
+          "object": 0.0,
+          "facet": 416.6666666666668,
+          "interaction_plus_error": 7.888609052210118e-30
+        },
+        "negative_component_truncated_for_planning": false,
+        "icc_absolute_single_raw": 0.0,
+        "d_study": [
+          {
+            "n_facets": 1,
+            "absolute_sem_pp": 20.412414523193153,
+            "relative_g": null,
+            "absolute_phi": 0.0
+          },
+          {
+            "n_facets": 2,
+            "absolute_sem_pp": 14.433756729740647,
+            "relative_g": null,
+            "absolute_phi": 0.0
+          },
+          {
+            "n_facets": 3,
+            "absolute_sem_pp": 11.785113019775794,
+            "relative_g": null,
+            "absolute_phi": 0.0
+          },
+          {
+            "n_facets": 5,
+            "absolute_sem_pp": 9.12870929175277,
+            "relative_g": null,
+            "absolute_phi": 0.0
+          },
+          {
+            "n_facets": 10,
+            "absolute_sem_pp": 6.454972243679029,
+            "relative_g": null,
+            "absolute_phi": 0.0
+          }
+        ],
+        "notes": [
+          "Random object/facet model is a planning assumption, not verified; fixed selected rubric. Residual includes interaction plus noise. Negative estimates shown; nonnegative clipping only for descriptive D-study.",
+          "No confidence interval or certification threshold; few facets, fixed or unrepresentative samples and narrow score range can make estimates unstable. High relative reliability does not establish validity."
+        ]
+      },
+      "reference_panel_dependency": "Reviewed reference may incorporate these same experts; diagnostic, not independent proof.",
+      "leave_one_expert_out_score_reliability": {
+        "E1": {
+          "status": "exploratory_balanced_crossed_ANOVA",
+          "object": "recording",
+          "facet": "rater",
+          "n_objects": 2,
+          "n_facets": 4,
+          "mean_squares": {
+            "object": 0.0,
+            "facet": 46.2962962962964,
+            "residual": 46.296296296296326
+          },
+          "variance_raw": {
+            "object": -11.574074074074082,
+            "facet": 3.552713678800501e-14,
+            "interaction_plus_error": 46.296296296296326
+          },
+          "variance_nonnegative_planning": {
+            "object": 0.0,
+            "facet": 3.552713678800501e-14,
+            "interaction_plus_error": 46.296296296296326
+          },
+          "negative_component_truncated_for_planning": true,
+          "icc_absolute_single_raw": -0.333333333333333,
+          "d_study": [
+            {
+              "n_facets": 1,
+              "absolute_sem_pp": 6.804138174397722,
+              "relative_g": 0.0,
+              "absolute_phi": 0.0
+            },
+            {
+              "n_facets": 2,
+              "absolute_sem_pp": 4.8112522432468845,
+              "relative_g": 0.0,
+              "absolute_phi": 0.0
+            },
+            {
+              "n_facets": 3,
+              "absolute_sem_pp": 3.9283710065919335,
+              "relative_g": 0.0,
+              "absolute_phi": 0.0
+            },
+            {
+              "n_facets": 5,
+              "absolute_sem_pp": 3.042903097250925,
+              "relative_g": 0.0,
+              "absolute_phi": 0.0
+            },
+            {
+              "n_facets": 10,
+              "absolute_sem_pp": 2.1516574145596774,
+              "relative_g": 0.0,
+              "absolute_phi": 0.0
+            }
+          ],
+          "notes": [
+            "Random object/facet model is a planning assumption, not verified; fixed selected rubric. Residual includes interaction plus noise. Negative estimates shown; nonnegative clipping only for descriptive D-study.",
+            "No confidence interval or certification threshold; few facets, fixed or unrepresentative samples and narrow score range can make estimates unstable. High relative reliability does not establish validity."
+          ]
+        },
+        "E2": {
+          "status": "exploratory_balanced_crossed_ANOVA",
+          "object": "recording",
+          "facet": "rater",
+          "n_objects": 2,
+          "n_facets": 4,
+          "mean_squares": {
+            "object": 34.7222222222223,
+            "facet": 34.72222222222231,
+            "residual": 34.72222222222224
+          },
+          "variance_raw": {
+            "object": 1.4210854715202004e-14,
+            "facet": 3.197442310920451e-14,
+            "interaction_plus_error": 34.72222222222224
+          },
+          "variance_nonnegative_planning": {
+            "object": 1.4210854715202004e-14,
+            "facet": 3.197442310920451e-14,
+            "interaction_plus_error": 34.72222222222224
+          },
+          "negative_component_truncated_for_planning": false,
+          "icc_absolute_single_raw": 4.0927261579781696e-16,
+          "d_study": [
+            {
+              "n_facets": 1,
+              "absolute_sem_pp": 5.8925565098879,
+              "relative_g": 4.092726157978173e-16,
+              "absolute_phi": 4.0927261579781696e-16
+            },
+            {
+              "n_facets": 2,
+              "absolute_sem_pp": 4.16666666666667,
+              "relative_g": 8.185452315956343e-16,
+              "absolute_phi": 8.185452315956336e-16
+            },
+            {
+              "n_facets": 3,
+              "absolute_sem_pp": 3.402069087198861,
+              "relative_g": 1.2278178473934508e-15,
+              "absolute_phi": 1.2278178473934498e-15
+            },
+            {
+              "n_facets": 5,
+              "absolute_sem_pp": 2.635231383473651,
+              "relative_g": 2.0463630789890833e-15,
+              "absolute_phi": 2.0463630789890813e-15
+            },
+            {
+              "n_facets": 10,
+              "absolute_sem_pp": 1.863389981249826,
+              "relative_g": 4.092726157978158e-15,
+              "absolute_phi": 4.092726157978155e-15
+            }
+          ],
+          "notes": [
+            "Random object/facet model is a planning assumption, not verified; fixed selected rubric. Residual includes interaction plus noise. Negative estimates shown; nonnegative clipping only for descriptive D-study.",
+            "No confidence interval or certification threshold; few facets, fixed or unrepresentative samples and narrow score range can make estimates unstable. High relative reliability does not establish validity."
+          ]
+        },
+        "E3": {
+          "status": "exploratory_balanced_crossed_ANOVA",
+          "object": "recording",
+          "facet": "rater",
+          "n_objects": 2,
+          "n_facets": 4,
+          "mean_squares": {
+            "object": 0.0,
+            "facet": 46.2962962962964,
+            "residual": 46.296296296296326
+          },
+          "variance_raw": {
+            "object": -11.574074074074082,
+            "facet": 3.552713678800501e-14,
+            "interaction_plus_error": 46.296296296296326
+          },
+          "variance_nonnegative_planning": {
+            "object": 0.0,
+            "facet": 3.552713678800501e-14,
+            "interaction_plus_error": 46.296296296296326
+          },
+          "negative_component_truncated_for_planning": true,
+          "icc_absolute_single_raw": -0.333333333333333,
+          "d_study": [
+            {
+              "n_facets": 1,
+              "absolute_sem_pp": 6.804138174397722,
+              "relative_g": 0.0,
+              "absolute_phi": 0.0
+            },
+            {
+              "n_facets": 2,
+              "absolute_sem_pp": 4.8112522432468845,
+              "relative_g": 0.0,
+              "absolute_phi": 0.0
+            },
+            {
+              "n_facets": 3,
+              "absolute_sem_pp": 3.9283710065919335,
+              "relative_g": 0.0,
+              "absolute_phi": 0.0
+            },
+            {
+              "n_facets": 5,
+              "absolute_sem_pp": 3.042903097250925,
+              "relative_g": 0.0,
+              "absolute_phi": 0.0
+            },
+            {
+              "n_facets": 10,
+              "absolute_sem_pp": 2.1516574145596774,
+              "relative_g": 0.0,
+              "absolute_phi": 0.0
+            }
+          ],
+          "notes": [
+            "Random object/facet model is a planning assumption, not verified; fixed selected rubric. Residual includes interaction plus noise. Negative estimates shown; nonnegative clipping only for descriptive D-study.",
+            "No confidence interval or certification threshold; few facets, fixed or unrepresentative samples and narrow score range can make estimates unstable. High relative reliability does not establish validity."
+          ]
+        },
+        "E4": {
+          "status": "exploratory_balanced_crossed_ANOVA",
+          "object": "recording",
+          "facet": "rater",
+          "n_objects": 2,
+          "n_facets": 4,
+          "mean_squares": {
+            "object": 34.7222222222223,
+            "facet": 34.7222222222223,
+            "residual": 34.72222222222224
+          },
+          "variance_raw": {
+            "object": 1.4210854715202004e-14,
+            "facet": 2.842170943040401e-14,
+            "interaction_plus_error": 34.72222222222224
+          },
+          "variance_nonnegative_planning": {
+            "object": 1.4210854715202004e-14,
+            "facet": 2.842170943040401e-14,
+            "interaction_plus_error": 34.72222222222224
+          },
+          "negative_component_truncated_for_planning": false,
+          "icc_absolute_single_raw": 4.0927261579781696e-16,
+          "d_study": [
+            {
+              "n_facets": 1,
+              "absolute_sem_pp": 5.8925565098879,
+              "relative_g": 4.092726157978173e-16,
+              "absolute_phi": 4.0927261579781696e-16
+            },
+            {
+              "n_facets": 2,
+              "absolute_sem_pp": 4.16666666666667,
+              "relative_g": 8.185452315956343e-16,
+              "absolute_phi": 8.185452315956336e-16
+            },
+            {
+              "n_facets": 3,
+              "absolute_sem_pp": 3.402069087198861,
+              "relative_g": 1.2278178473934508e-15,
+              "absolute_phi": 1.2278178473934498e-15
+            },
+            {
+              "n_facets": 5,
+              "absolute_sem_pp": 2.635231383473651,
+              "relative_g": 2.0463630789890833e-15,
+              "absolute_phi": 2.0463630789890813e-15
+            },
+            {
+              "n_facets": 10,
+              "absolute_sem_pp": 1.863389981249826,
+              "relative_g": 4.092726157978158e-15,
+              "absolute_phi": 4.092726157978155e-15
+            }
+          ],
+          "notes": [
+            "Random object/facet model is a planning assumption, not verified; fixed selected rubric. Residual includes interaction plus noise. Negative estimates shown; nonnegative clipping only for descriptive D-study.",
+            "No confidence interval or certification threshold; few facets, fixed or unrepresentative samples and narrow score range can make estimates unstable. High relative reliability does not establish validity."
+          ]
+        },
+        "E5": {
+          "status": "exploratory_balanced_crossed_ANOVA",
+          "object": "recording",
+          "facet": "rater",
+          "n_objects": 2,
+          "n_facets": 4,
+          "mean_squares": {
+            "object": 0.0,
+            "facet": 46.2962962962964,
+            "residual": 46.296296296296326
+          },
+          "variance_raw": {
+            "object": -11.574074074074082,
+            "facet": 3.552713678800501e-14,
+            "interaction_plus_error": 46.296296296296326
+          },
+          "variance_nonnegative_planning": {
+            "object": 0.0,
+            "facet": 3.552713678800501e-14,
+            "interaction_plus_error": 46.296296296296326
+          },
+          "negative_component_truncated_for_planning": true,
+          "icc_absolute_single_raw": -0.333333333333333,
+          "d_study": [
+            {
+              "n_facets": 1,
+              "absolute_sem_pp": 6.804138174397722,
+              "relative_g": 0.0,
+              "absolute_phi": 0.0
+            },
+            {
+              "n_facets": 2,
+              "absolute_sem_pp": 4.8112522432468845,
+              "relative_g": 0.0,
+              "absolute_phi": 0.0
+            },
+            {
+              "n_facets": 3,
+              "absolute_sem_pp": 3.9283710065919335,
+              "relative_g": 0.0,
+              "absolute_phi": 0.0
+            },
+            {
+              "n_facets": 5,
+              "absolute_sem_pp": 3.042903097250925,
+              "relative_g": 0.0,
+              "absolute_phi": 0.0
+            },
+            {
+              "n_facets": 10,
+              "absolute_sem_pp": 2.1516574145596774,
+              "relative_g": 0.0,
+              "absolute_phi": 0.0
+            }
+          ],
+          "notes": [
+            "Random object/facet model is a planning assumption, not verified; fixed selected rubric. Residual includes interaction plus noise. Negative estimates shown; nonnegative clipping only for descriptive D-study.",
+            "No confidence interval or certification threshold; few facets, fixed or unrepresentative samples and narrow score range can make estimates unstable. High relative reliability does not establish validity."
+          ]
+        }
+      },
+      "status": "descriptive_only"
+    }
+  },
+  "bootstrap": {
+    "schema": "model2_bootstrap_v7",
+    "evaluation_id": "9e258509d4f7748a7b9ddbc59d3fa7e51700de17d14f20d793240e6706449f78",
+    "release_id": "e37aa076ee613ad440904bc6e73cd649c2bbe0509fe1490fd85633301cb466e7",
+    "primary_metric": "rms_pp",
+    "n_experts": 5,
+    "n_recordings": 2,
+    "n_recording_blocks": 2,
+    "seed": 20261214,
+    "requested_draws": 5000,
+    "official_fixed_reviewed_reference_distance_pp": 40.824829046386306,
+    "official_region": {
+      "radius": null,
+      "rank": 1,
+      "n_calibration_profiles": 0,
+      "coverage": 0.95,
+      "minimum_rank_p": 1.0,
+      "status": "insufficient_calibration_profiles",
+      "unit": "percentage_points"
+    },
+    "official_decision_unchanged": "human_review_required",
+    "panel_mean_distance_pp": 32.914029430219166,
+    "expert_panel_sensitivity": {
+      "method": "exact_ordered_panel_bootstrap",
+      "n_resamples": 3125,
+      "n_unique_compositions": 126,
+      "observed_unique_compositions": 126,
+      "distance_pp": {
+        "lower": 30.82207001484488,
+        "median": 33.416562759605696,
+        "upper": 38.94440481849308,
+        "min": 30.82207001484488,
+        "max": 45.643546458763836,
+        "degenerate": false
+      },
+      "leave_one_expert_out": {
+        "E1": 33.8501600193165,
+        "E2": 33.8501600193165,
+        "E3": 33.8501600193165,
+        "E4": 33.850160019316505,
+        "E5": 30.618621784789728
+      },
+      "interpretation": "Alternative arithmetic-mean references only; not an uncertainty interval for the adjudicated reference or a prediction interval for a new rater."
+    },
+    "recording_bootstrap": {
+      "distance_pp": {
+        "lower": 0.0,
+        "median": 40.824829046386306,
+        "upper": 57.735026918962575,
+        "min": 0.0,
+        "max": 57.735026918962575,
+        "degenerate": false
+      },
+      "signed_total_bias_pp": {
+        "lower": 0.0,
+        "median": 0.0,
+        "upper": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "degenerate": true
+      },
+      "item_mae_pp": {
+        "lower": 0.0,
+        "median": 16.666666666666668,
+        "upper": 33.333333333333336,
+        "min": 0.0,
+        "max": 33.333333333333336,
+        "degenerate": false
+      },
+      "n_draws": 5000,
+      "status": "exploratory_few_blocks"
+    },
+    "crossed_sensitivity": {
+      "distance_pp": {
+        "lower": 0.0,
+        "median": 33.416562759605696,
+        "upper": 51.31601439446884,
+        "min": 0.0,
+        "max": 59.72157622389639,
+        "degenerate": false
+      },
+      "n_draws": 5000,
+      "status": "alternative_panel_mean_and_recording_composition_only"
+    },
+    "signal_recording_sensitivity": {
+      "SIG-001": {
+        "n_applicable_recordings": 2,
+        "n_applicable_blocks": 2,
+        "n_valid_draws": 5000,
+        "mean_signed_difference_pp": {
+          "lower": 0.0,
+          "median": 50.0,
+          "upper": 100.0,
+          "min": 0.0,
+          "max": 100.0,
+          "degenerate": false
+        }
+      },
+      "SIG-002": {
+        "n_applicable_recordings": 2,
+        "n_applicable_blocks": 2,
+        "n_valid_draws": 5000,
+        "mean_signed_difference_pp": {
+          "lower": -100.0,
+          "median": -50.0,
+          "upper": 0.0,
+          "min": -100.0,
+          "max": 0.0,
+          "degenerate": false
+        }
+      },
+      "SIG-003": {
+        "n_applicable_recordings": 2,
+        "n_applicable_blocks": 2,
+        "n_valid_draws": 5000,
+        "mean_signed_difference_pp": {
+          "lower": 0.0,
+          "median": 50.0,
+          "upper": 100.0,
+          "min": 0.0,
+          "max": 100.0,
+          "degenerate": false
+        }
+      },
+      "SIG-004": {
+        "n_applicable_recordings": 2,
+        "n_applicable_blocks": 2,
+        "n_valid_draws": 5000,
+        "mean_signed_difference_pp": {
+          "lower": -100.0,
+          "median": -50.0,
+          "upper": 0.0,
+          "min": -100.0,
+          "max": 0.0,
+          "degenerate": false
+        }
+      },
+      "SIG-005": {
+        "n_applicable_recordings": 2,
+        "n_applicable_blocks": 2,
+        "n_valid_draws": 5000,
+        "mean_signed_difference_pp": {
+          "lower": 0.0,
+          "median": 0.0,
+          "upper": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "degenerate": true
+        }
+      },
+      "SIG-006": {
+        "n_applicable_recordings": 2,
+        "n_applicable_blocks": 2,
+        "n_valid_draws": 5000,
+        "mean_signed_difference_pp": {
+          "lower": 0.0,
+          "median": 0.0,
+          "upper": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "degenerate": true
+        }
+      },
+      "SIG-007": {
+        "n_applicable_recordings": 2,
+        "n_applicable_blocks": 2,
+        "n_valid_draws": 5000,
+        "mean_signed_difference_pp": {
+          "lower": 0.0,
+          "median": 0.0,
+          "upper": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "degenerate": true
+        }
+      },
+      "SIG-008": {
+        "n_applicable_recordings": 2,
+        "n_applicable_blocks": 2,
+        "n_valid_draws": 5000,
+        "mean_signed_difference_pp": {
+          "lower": 0.0,
+          "median": 0.0,
+          "upper": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "degenerate": true
+        }
+      },
+      "SIG-009": {
+        "n_applicable_recordings": 2,
+        "n_applicable_blocks": 2,
+        "n_valid_draws": 5000,
+        "mean_signed_difference_pp": {
+          "lower": 0.0,
+          "median": 0.0,
+          "upper": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "degenerate": true
+        }
+      },
+      "SIG-010": {
+        "n_applicable_recordings": 2,
+        "n_applicable_blocks": 2,
+        "n_valid_draws": 5000,
+        "mean_signed_difference_pp": {
+          "lower": 0.0,
+          "median": 0.0,
+          "upper": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "degenerate": true
+        }
+      },
+      "SIG-011": {
+        "n_applicable_recordings": 2,
+        "n_applicable_blocks": 2,
+        "n_valid_draws": 5000,
+        "mean_signed_difference_pp": {
+          "lower": 0.0,
+          "median": 0.0,
+          "upper": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "degenerate": true
+        }
+      },
+      "SIG-012": {
+        "n_applicable_recordings": 2,
+        "n_applicable_blocks": 2,
+        "n_valid_draws": 5000,
+        "mean_signed_difference_pp": {
+          "lower": 0.0,
+          "median": 0.0,
+          "upper": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "degenerate": true
+        }
+      }
+    },
+    "notes": [
+      "All intervals are descriptive percentile resampling bands, not validated confidence or prediction intervals.",
+      "The original release, decision, and calibration sample size are unchanged.",
+      "Fixed-bank performance is known; video resampling explores generalisation only if recordings/blocks represent future cases.",
+      "Assumes separate recordings are independent sampling units; provide participant/session clusters if related.",
+      "A zero-width band may simply mean the observed sample contains no variation. Small numbers of experts or blocks can give unstable bands."
+    ]
+  },
+  "signal_summary": [
+    {
+      "scenario_id": "DEMO-SCENARIO",
+      "item_id": "SIG-001",
+      "category_id": "CAT-01",
+      "n_recordings": 2,
+      "n_applicable": 2,
+      "n_not_applicable": 0,
+      "agreement": {
+        "n": 2,
+        "exact_agreement": 0.5,
+        "mean_absolute_difference_pp": 50.0,
+        "binary_counts": {
+          "both_1": 1,
+          "both_0": 0,
+          "a0_b1": 0,
+          "a1_b0": 1
+        },
+        "positive_agreement": 0.6666666666666666,
+        "negative_agreement": 0.0,
+        "cohen_kappa": 0.0,
+        "gwet_ac1": 0.2,
+        "positive_rate_a": 1.0,
+        "positive_rate_b": 0.5
+      },
+      "mean_signed_difference_pp": 50.0,
+      "status": "observed"
+    },
+    {
+      "scenario_id": "DEMO-SCENARIO",
+      "item_id": "SIG-002",
+      "category_id": "CAT-01",
+      "n_recordings": 2,
+      "n_applicable": 2,
+      "n_not_applicable": 0,
+      "agreement": {
+        "n": 2,
+        "exact_agreement": 0.5,
+        "mean_absolute_difference_pp": 50.0,
+        "binary_counts": {
+          "both_1": 0,
+          "both_0": 1,
+          "a0_b1": 1,
+          "a1_b0": 0
+        },
+        "positive_agreement": 0.0,
+        "negative_agreement": 0.6666666666666666,
+        "cohen_kappa": 0.0,
+        "gwet_ac1": 0.2,
+        "positive_rate_a": 0.0,
+        "positive_rate_b": 0.5
+      },
+      "mean_signed_difference_pp": -50.0,
+      "status": "observed"
+    },
+    {
+      "scenario_id": "DEMO-SCENARIO",
+      "item_id": "SIG-003",
+      "category_id": "CAT-01",
+      "n_recordings": 2,
+      "n_applicable": 2,
+      "n_not_applicable": 0,
+      "agreement": {
+        "n": 2,
+        "exact_agreement": 0.5,
+        "mean_absolute_difference_pp": 50.0,
+        "binary_counts": {
+          "both_1": 1,
+          "both_0": 0,
+          "a0_b1": 0,
+          "a1_b0": 1
+        },
+        "positive_agreement": 0.6666666666666666,
+        "negative_agreement": 0.0,
+        "cohen_kappa": 0.0,
+        "gwet_ac1": 0.2,
+        "positive_rate_a": 1.0,
+        "positive_rate_b": 0.5
+      },
+      "mean_signed_difference_pp": 50.0,
+      "status": "observed"
+    },
+    {
+      "scenario_id": "DEMO-SCENARIO",
+      "item_id": "SIG-004",
+      "category_id": "CAT-02",
+      "n_recordings": 2,
+      "n_applicable": 2,
+      "n_not_applicable": 0,
+      "agreement": {
+        "n": 2,
+        "exact_agreement": 0.5,
+        "mean_absolute_difference_pp": 50.0,
+        "binary_counts": {
+          "both_1": 0,
+          "both_0": 1,
+          "a0_b1": 1,
+          "a1_b0": 0
+        },
+        "positive_agreement": 0.0,
+        "negative_agreement": 0.6666666666666666,
+        "cohen_kappa": 0.0,
+        "gwet_ac1": 0.2,
+        "positive_rate_a": 0.0,
+        "positive_rate_b": 0.5
+      },
+      "mean_signed_difference_pp": -50.0,
+      "status": "observed"
+    },
+    {
+      "scenario_id": "DEMO-SCENARIO",
+      "item_id": "SIG-005",
+      "category_id": "CAT-02",
+      "n_recordings": 2,
+      "n_applicable": 2,
+      "n_not_applicable": 0,
+      "agreement": {
+        "n": 2,
+        "exact_agreement": 1.0,
+        "mean_absolute_difference_pp": 0.0,
+        "binary_counts": {
+          "both_1": 1,
+          "both_0": 1,
+          "a0_b1": 0,
+          "a1_b0": 0
+        },
+        "positive_agreement": 1.0,
+        "negative_agreement": 1.0,
+        "cohen_kappa": 1.0,
+        "gwet_ac1": 1.0,
+        "positive_rate_a": 0.5,
+        "positive_rate_b": 0.5
+      },
+      "mean_signed_difference_pp": 0.0,
+      "status": "observed"
+    },
+    {
+      "scenario_id": "DEMO-SCENARIO",
+      "item_id": "SIG-006",
+      "category_id": "CAT-02",
+      "n_recordings": 2,
+      "n_applicable": 2,
+      "n_not_applicable": 0,
+      "agreement": {
+        "n": 2,
+        "exact_agreement": 1.0,
+        "mean_absolute_difference_pp": 0.0,
+        "binary_counts": {
+          "both_1": 1,
+          "both_0": 1,
+          "a0_b1": 0,
+          "a1_b0": 0
+        },
+        "positive_agreement": 1.0,
+        "negative_agreement": 1.0,
+        "cohen_kappa": 1.0,
+        "gwet_ac1": 1.0,
+        "positive_rate_a": 0.5,
+        "positive_rate_b": 0.5
+      },
+      "mean_signed_difference_pp": 0.0,
+      "status": "observed"
+    },
+    {
+      "scenario_id": "DEMO-SCENARIO",
+      "item_id": "SIG-007",
+      "category_id": "CAT-03",
+      "n_recordings": 2,
+      "n_applicable": 2,
+      "n_not_applicable": 0,
+      "agreement": {
+        "n": 2,
+        "exact_agreement": 1.0,
+        "mean_absolute_difference_pp": 0.0,
+        "binary_counts": {
+          "both_1": 1,
+          "both_0": 1,
+          "a0_b1": 0,
+          "a1_b0": 0
+        },
+        "positive_agreement": 1.0,
+        "negative_agreement": 1.0,
+        "cohen_kappa": 1.0,
+        "gwet_ac1": 1.0,
+        "positive_rate_a": 0.5,
+        "positive_rate_b": 0.5
+      },
+      "mean_signed_difference_pp": 0.0,
+      "status": "observed"
+    },
+    {
+      "scenario_id": "DEMO-SCENARIO",
+      "item_id": "SIG-008",
+      "category_id": "CAT-03",
+      "n_recordings": 2,
+      "n_applicable": 2,
+      "n_not_applicable": 0,
+      "agreement": {
+        "n": 2,
+        "exact_agreement": 1.0,
+        "mean_absolute_difference_pp": 0.0,
+        "binary_counts": {
+          "both_1": 1,
+          "both_0": 1,
+          "a0_b1": 0,
+          "a1_b0": 0
+        },
+        "positive_agreement": 1.0,
+        "negative_agreement": 1.0,
+        "cohen_kappa": 1.0,
+        "gwet_ac1": 1.0,
+        "positive_rate_a": 0.5,
+        "positive_rate_b": 0.5
+      },
+      "mean_signed_difference_pp": 0.0,
+      "status": "observed"
+    },
+    {
+      "scenario_id": "DEMO-SCENARIO",
+      "item_id": "SIG-009",
+      "category_id": "CAT-03",
+      "n_recordings": 2,
+      "n_applicable": 2,
+      "n_not_applicable": 0,
+      "agreement": {
+        "n": 2,
+        "exact_agreement": 1.0,
+        "mean_absolute_difference_pp": 0.0,
+        "binary_counts": {
+          "both_1": 1,
+          "both_0": 1,
+          "a0_b1": 0,
+          "a1_b0": 0
+        },
+        "positive_agreement": 1.0,
+        "negative_agreement": 1.0,
+        "cohen_kappa": 1.0,
+        "gwet_ac1": 1.0,
+        "positive_rate_a": 0.5,
+        "positive_rate_b": 0.5
+      },
+      "mean_signed_difference_pp": 0.0,
+      "status": "observed"
+    },
+    {
+      "scenario_id": "DEMO-SCENARIO",
+      "item_id": "SIG-010",
+      "category_id": "CAT-04",
+      "n_recordings": 2,
+      "n_applicable": 2,
+      "n_not_applicable": 0,
+      "agreement": {
+        "n": 2,
+        "exact_agreement": 1.0,
+        "mean_absolute_difference_pp": 0.0,
+        "binary_counts": {
+          "both_1": 1,
+          "both_0": 1,
+          "a0_b1": 0,
+          "a1_b0": 0
+        },
+        "positive_agreement": 1.0,
+        "negative_agreement": 1.0,
+        "cohen_kappa": 1.0,
+        "gwet_ac1": 1.0,
+        "positive_rate_a": 0.5,
+        "positive_rate_b": 0.5
+      },
+      "mean_signed_difference_pp": 0.0,
+      "status": "observed"
+    },
+    {
+      "scenario_id": "DEMO-SCENARIO",
+      "item_id": "SIG-011",
+      "category_id": "CAT-04",
+      "n_recordings": 2,
+      "n_applicable": 2,
+      "n_not_applicable": 0,
+      "agreement": {
+        "n": 2,
+        "exact_agreement": 1.0,
+        "mean_absolute_difference_pp": 0.0,
+        "binary_counts": {
+          "both_1": 1,
+          "both_0": 1,
+          "a0_b1": 0,
+          "a1_b0": 0
+        },
+        "positive_agreement": 1.0,
+        "negative_agreement": 1.0,
+        "cohen_kappa": 1.0,
+        "gwet_ac1": 1.0,
+        "positive_rate_a": 0.5,
+        "positive_rate_b": 0.5
+      },
+      "mean_signed_difference_pp": 0.0,
+      "status": "observed"
+    },
+    {
+      "scenario_id": "DEMO-SCENARIO",
+      "item_id": "SIG-012",
+      "category_id": "CAT-04",
+      "n_recordings": 2,
+      "n_applicable": 2,
+      "n_not_applicable": 0,
+      "agreement": {
+        "n": 2,
+        "exact_agreement": 1.0,
+        "mean_absolute_difference_pp": 0.0,
+        "binary_counts": {
+          "both_1": 1,
+          "both_0": 1,
+          "a0_b1": 0,
+          "a1_b0": 0
+        },
+        "positive_agreement": 1.0,
+        "negative_agreement": 1.0,
+        "cohen_kappa": 1.0,
+        "gwet_ac1": 1.0,
+        "positive_rate_a": 0.5,
+        "positive_rate_b": 0.5
+      },
+      "mean_signed_difference_pp": 0.0,
+      "status": "observed"
+    }
+  ],
+  "signal_discrepancies": [
+    {
+      "recording_id": "CERT01",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-001",
+      "category_id": "CAT-01",
+      "signal": "Asks the customer about their main goal before making a recommendation.",
+      "awarded": 1.0,
+      "reference": 0.0,
+      "max_value": 1.0,
+      "difference_pp": 100.0,
+      "matches_reference": false,
+      "expert_sd_pp": 44.721359549995796,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT01",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-002",
+      "category_id": "CAT-01",
+      "signal": "Asks the customer about a constraint that may affect their decision.",
+      "awarded": 0.0,
+      "reference": 1.0,
+      "max_value": 1.0,
+      "difference_pp": -100.0,
+      "matches_reference": false,
+      "expert_sd_pp": 44.721359549995796,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT01",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-003",
+      "category_id": "CAT-01",
+      "signal": "Confirms which customer need is the highest priority.",
+      "awarded": 1.0,
+      "reference": 0.0,
+      "max_value": 1.0,
+      "difference_pp": 100.0,
+      "matches_reference": false,
+      "expert_sd_pp": 44.721359549995796,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT01",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-004",
+      "category_id": "CAT-02",
+      "signal": "Restates the customer's main concern and asks whether the summary is correct.",
+      "awarded": 0.0,
+      "reference": 1.0,
+      "max_value": 1.0,
+      "difference_pp": -100.0,
+      "matches_reference": false,
+      "expert_sd_pp": 44.721359549995796,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT01",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-005",
+      "category_id": "CAT-02",
+      "signal": "Responds directly to a concern raised by the customer.",
+      "awarded": 0.0,
+      "reference": 0.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 44.721359549995796,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT01",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-006",
+      "category_id": "CAT-02",
+      "signal": "Asks a follow-up question about a concern raised by the customer.",
+      "awarded": 1.0,
+      "reference": 1.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT01",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-007",
+      "category_id": "CAT-03",
+      "signal": "Explains how the recommendation relates to a need stated by the customer.",
+      "awarded": 0.0,
+      "reference": 0.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT01",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-008",
+      "category_id": "CAT-03",
+      "signal": "Explains at least one relevant cost, limitation or trade-off of the recommendation.",
+      "awarded": 1.0,
+      "reference": 1.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT01",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-009",
+      "category_id": "CAT-03",
+      "signal": "Asks the customer to explain a key point back in their own words.",
+      "awarded": 0.0,
+      "reference": 0.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT01",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-010",
+      "category_id": "CAT-04",
+      "signal": "Allows the customer time to consider the recommendation when requested.",
+      "awarded": 1.0,
+      "reference": 1.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT01",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-011",
+      "category_id": "CAT-04",
+      "signal": "Accepts the customer's refusal without urging them to commit immediately.",
+      "awarded": 0.0,
+      "reference": 0.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT01",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-012",
+      "category_id": "CAT-04",
+      "signal": "Agrees on a next step with the customer before ending the conversation.",
+      "awarded": 1.0,
+      "reference": 1.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT02",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-001",
+      "category_id": "CAT-01",
+      "signal": "Asks the customer about their main goal before making a recommendation.",
+      "awarded": 1.0,
+      "reference": 1.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT02",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-002",
+      "category_id": "CAT-01",
+      "signal": "Asks the customer about a constraint that may affect their decision.",
+      "awarded": 0.0,
+      "reference": 0.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT02",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-003",
+      "category_id": "CAT-01",
+      "signal": "Confirms which customer need is the highest priority.",
+      "awarded": 1.0,
+      "reference": 1.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT02",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-004",
+      "category_id": "CAT-02",
+      "signal": "Restates the customer's main concern and asks whether the summary is correct.",
+      "awarded": 0.0,
+      "reference": 0.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT02",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-005",
+      "category_id": "CAT-02",
+      "signal": "Responds directly to a concern raised by the customer.",
+      "awarded": 1.0,
+      "reference": 1.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT02",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-006",
+      "category_id": "CAT-02",
+      "signal": "Asks a follow-up question about a concern raised by the customer.",
+      "awarded": 0.0,
+      "reference": 0.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT02",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-007",
+      "category_id": "CAT-03",
+      "signal": "Explains how the recommendation relates to a need stated by the customer.",
+      "awarded": 1.0,
+      "reference": 1.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT02",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-008",
+      "category_id": "CAT-03",
+      "signal": "Explains at least one relevant cost, limitation or trade-off of the recommendation.",
+      "awarded": 0.0,
+      "reference": 0.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT02",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-009",
+      "category_id": "CAT-03",
+      "signal": "Asks the customer to explain a key point back in their own words.",
+      "awarded": 1.0,
+      "reference": 1.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT02",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-010",
+      "category_id": "CAT-04",
+      "signal": "Allows the customer time to consider the recommendation when requested.",
+      "awarded": 0.0,
+      "reference": 0.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT02",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-011",
+      "category_id": "CAT-04",
+      "signal": "Accepts the customer's refusal without urging them to commit immediately.",
+      "awarded": 1.0,
+      "reference": 1.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    },
+    {
+      "recording_id": "CERT02",
+      "scenario_id": "DEMO-SCENARIO",
+      "rater_id": "NEW1",
+      "item_id": "SIG-012",
+      "category_id": "CAT-04",
+      "signal": "Agrees on a next step with the customer before ending the conversation.",
+      "awarded": 0.0,
+      "reference": 0.0,
+      "max_value": 1.0,
+      "difference_pp": 0.0,
+      "matches_reference": true,
+      "expert_sd_pp": 0.0,
+      "candidate_evidence": "Synthetic fixture",
+      "reference_evidence": "Synthetic fixture"
+    }
+  ],
+  "scenario_summary": [
+    {
+      "scenario_id": "DEMO-SCENARIO",
+      "n_recordings": 2,
+      "rms_pp": 40.8248290463863,
+      "equal_category_rms_pp": 40.8248290463863,
+      "mean_signed_deviation_pp": 0.0
+    }
+  ],
+  "notes": [
+    "Candidate-versus-reference agreement is descriptive, not independent ground truth.",
+    "Binary positive/negative agreement and kappa are withheld when there are no relevant opportunities or denominator is zero.",
+    "Alternative metrics are exploratory; primary metric and approved policy remain fixed.",
+    "No automatic certification."
+  ],
+  "report_sha256": "3a5c8fba70c167be9ccbad9ec243be501c895ec1fe0054ff474f9d674d9dbdfa"
+}

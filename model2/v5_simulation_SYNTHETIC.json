@@ -1,0 +1,101 @@
+{
+  "seed": 714,
+  "repeats": 300,
+  "n_signals": 12,
+  "videos_per_profile": 6,
+  "independent_calibration_raters": 20,
+  "test_raters_per_condition_per_repeat": 100,
+  "results": [
+    {
+      "development_raters": 3,
+      "metric": "rms",
+      "ordinary_coverage": 0.9605333333333332,
+      "rare_shift_flag_rate": 0.07550000000000001,
+      "common_shift_flag_rate": 0.11643333333333336,
+      "mean_raw_rank": 9.546666666666667,
+      "mean_regularized_condition": 5.965483965905,
+      "coverage_between_run_sd": 0.04156288971619704
+    },
+    {
+      "development_raters": 3,
+      "metric": "mae",
+      "ordinary_coverage": 0.9605333333333332,
+      "rare_shift_flag_rate": 0.07550000000000001,
+      "common_shift_flag_rate": 0.11643333333333336,
+      "mean_raw_rank": 9.546666666666667,
+      "mean_regularized_condition": 5.965483965905,
+      "coverage_between_run_sd": 0.04156288971619704
+    },
+    {
+      "development_raters": 3,
+      "metric": "regularized",
+      "ordinary_coverage": 0.9546333333333333,
+      "rare_shift_flag_rate": 0.09273333333333333,
+      "common_shift_flag_rate": 0.06846666666666666,
+      "mean_raw_rank": 9.546666666666667,
+      "mean_regularized_condition": 5.965483965905,
+      "coverage_between_run_sd": 0.04403022930363476
+    },
+    {
+      "development_raters": 10,
+      "metric": "rms",
+      "ordinary_coverage": 0.9578333333333332,
+      "rare_shift_flag_rate": 0.08243333333333333,
+      "common_shift_flag_rate": 0.12256666666666666,
+      "mean_raw_rank": 11.973333333333333,
+      "mean_regularized_condition": 4.581115669607964,
+      "coverage_between_run_sd": 0.047078233709286245
+    },
+    {
+      "development_raters": 10,
+      "metric": "mae",
+      "ordinary_coverage": 0.9578333333333332,
+      "rare_shift_flag_rate": 0.08243333333333333,
+      "common_shift_flag_rate": 0.12256666666666666,
+      "mean_raw_rank": 11.973333333333333,
+      "mean_regularized_condition": 4.581115669607964,
+      "coverage_between_run_sd": 0.047078233709286245
+    },
+    {
+      "development_raters": 10,
+      "metric": "regularized",
+      "ordinary_coverage": 0.9511,
+      "rare_shift_flag_rate": 0.10036666666666666,
+      "common_shift_flag_rate": 0.065,
+      "mean_raw_rank": 11.973333333333333,
+      "mean_regularized_condition": 4.581115669607964,
+      "coverage_between_run_sd": 0.05053350820500211
+    },
+    {
+      "development_raters": 30,
+      "metric": "rms",
+      "ordinary_coverage": 0.9567666666666665,
+      "rare_shift_flag_rate": 0.085,
+      "common_shift_flag_rate": 0.12780000000000002,
+      "mean_raw_rank": 12.0,
+      "mean_regularized_condition": 3.8511256614755327,
+      "coverage_between_run_sd": 0.04603196746811401
+    },
+    {
+      "development_raters": 30,
+      "metric": "mae",
+      "ordinary_coverage": 0.9567666666666665,
+      "rare_shift_flag_rate": 0.085,
+      "common_shift_flag_rate": 0.12780000000000002,
+      "mean_raw_rank": 12.0,
+      "mean_regularized_condition": 3.8511256614755327,
+      "coverage_between_run_sd": 0.04603196746811401
+    },
+    {
+      "development_raters": 30,
+      "metric": "regularized",
+      "ordinary_coverage": 0.9521333333333333,
+      "rare_shift_flag_rate": 0.10230000000000002,
+      "common_shift_flag_rate": 0.0669,
+      "mean_raw_rank": 12.0,
+      "mean_regularized_condition": 3.8511256614755327,
+      "coverage_between_run_sd": 0.05307389518450423
+    }
+  ],
+  "limitations": "Synthetic binary case only; fixed reference, no adjudication error, arbitrary effect sizes and distributions. Coverage marginal under ordinary exchangeability. Rare/common shifts are constructed alternatives, not actual incompetence; no empirical model selection. Fit matrix uses equal exposure, so pooled second moment equals equal-rater estimate."
+}

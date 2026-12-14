@@ -1,0 +1,25 @@
+recording_id,scenario_id,item_id,value,max_value,evidence_turns,source,uncertain,model1_run,codebook_version,assessment_id,rater_id,rater_role
+CERT01,DEMO-SCENARIO,SIG-001,1,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT01-NEW1,NEW1,new
+CERT01,DEMO-SCENARIO,SIG-002,0,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT01-NEW1,NEW1,new
+CERT01,DEMO-SCENARIO,SIG-003,1,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT01-NEW1,NEW1,new
+CERT01,DEMO-SCENARIO,SIG-004,0,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT01-NEW1,NEW1,new
+CERT01,DEMO-SCENARIO,SIG-005,0,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT01-NEW1,NEW1,new
+CERT01,DEMO-SCENARIO,SIG-006,1,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT01-NEW1,NEW1,new
+CERT01,DEMO-SCENARIO,SIG-007,0,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT01-NEW1,NEW1,new
+CERT01,DEMO-SCENARIO,SIG-008,1,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT01-NEW1,NEW1,new
+CERT01,DEMO-SCENARIO,SIG-009,0,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT01-NEW1,NEW1,new
+CERT01,DEMO-SCENARIO,SIG-010,1,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT01-NEW1,NEW1,new
+CERT01,DEMO-SCENARIO,SIG-011,0,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT01-NEW1,NEW1,new
+CERT01,DEMO-SCENARIO,SIG-012,1,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT01-NEW1,NEW1,new
+CERT02,DEMO-SCENARIO,SIG-001,1,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT02-NEW1,NEW1,new
+CERT02,DEMO-SCENARIO,SIG-002,0,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT02-NEW1,NEW1,new
+CERT02,DEMO-SCENARIO,SIG-003,1,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT02-NEW1,NEW1,new
+CERT02,DEMO-SCENARIO,SIG-004,0,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT02-NEW1,NEW1,new
+CERT02,DEMO-SCENARIO,SIG-005,1,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT02-NEW1,NEW1,new
+CERT02,DEMO-SCENARIO,SIG-006,0,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT02-NEW1,NEW1,new
+CERT02,DEMO-SCENARIO,SIG-007,1,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT02-NEW1,NEW1,new
+CERT02,DEMO-SCENARIO,SIG-008,0,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT02-NEW1,NEW1,new
+CERT02,DEMO-SCENARIO,SIG-009,1,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT02-NEW1,NEW1,new
+CERT02,DEMO-SCENARIO,SIG-010,0,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT02-NEW1,NEW1,new
+CERT02,DEMO-SCENARIO,SIG-011,1,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT02-NEW1,NEW1,new
+CERT02,DEMO-SCENARIO,SIG-012,0,1,Synthetic fixture,facilitator,0,,pilot-v1,CERT02-NEW1,NEW1,new

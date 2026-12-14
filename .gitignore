@@ -3,3 +3,17 @@ dist/
 .DS_Store
 .env
 .env.local
+
+model2/local_data*/
+model2/__pycache__/
+
+.venv/
+
+# Model 2 local files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+model2/local_data*/
+.env.*
+!.env.example

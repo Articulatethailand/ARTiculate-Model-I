@@ -8,6 +8,7 @@ import './styles.css'
 
 // researcher only, loaded on demand so facilitators never download it
 const SignalDiscoveryPage = React.lazy(() => import('./signalDiscovery/SignalDiscoveryPage'))
+const FacilitatorAssessmentPage = React.lazy(() => import('./facilitatorAssessment/FacilitatorAssessmentPage'))
 
 const DEMO_RECORDINGS = [
   { id: 'demo-recording-001', recording_code: 'TA-DEMO-001', expected_video_filename: '' },
@@ -286,6 +287,8 @@ function App() {
 function AppShell({ user, profile, previewMode, onSignOut, onPreviewRoleChange }) {
   const [page, setPage] = useState(profile.role === 'researcher' ? 'research' : 'annotate')
   const isResearcher = profile.role === 'researcher'
+  const model2Local = previewMode && import.meta.env.DEV && import.meta.env.VITE_MODEL2_LOCAL === '1'
+  const [model2Handoff, setModel2Handoff] = useState(null)
   const leaveGuardRef = useRef(() => true)
   const registerLeaveGuard = useCallback((guard) => { leaveGuardRef.current = guard }, [])
 
@@ -301,7 +304,7 @@ function AppShell({ user, profile, previewMode, onSignOut, onPreviewRoleChange }
     onPreviewRoleChange(role)
     setPage(role === 'researcher' ? 'research' : 'annotate')
   }
-  return <div className="app-shell"><header className="topbar"><BrandLockup />{isResearcher && <nav className="topnav" aria-label="Researcher navigation"><button className={page === 'research' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('research')}>Review</button><button className={page === 'discovery' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('discovery')}>Signal Discovery</button></nav>}<div className="topbar-account">{previewMode ? <label className="preview-role-switch"><span>Preview as</span><select value={profile.role} onChange={(event) => changePreviewRole(event.target.value)} aria-label="Preview as"><option value="facilitator">Facilitator</option><option value="researcher">Researcher</option></select></label> : <><span className="account-name">{profile.display_name || profile.email || user.email}</span><span className="role-pill">{profile.role}</span><button className="logout-button" type="button" onClick={requestSignOut}>Sign out</button></>}</div></header><main className="page-shell">{page === 'discovery' && isResearcher ? <React.Suspense fallback={<div className="queue-empty"><h3>Loading Signal Discovery…</h3></div>}><SignalDiscoveryPage previewMode={previewMode} /></React.Suspense> : page === 'research' && isResearcher ? <ResearcherDashboard previewMode={previewMode} /> : <FacilitatorPage user={user} profile={profile} previewMode={previewMode} registerLeaveGuard={registerLeaveGuard} />}</main></div>
+  return <div className="app-shell"><header className="topbar"><BrandLockup />{isResearcher && <nav className="topnav" aria-label="Researcher navigation"><button className={page === 'research' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('research')}>Review</button><button className={page === 'discovery' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('discovery')}>Signal Discovery</button>{model2Local && <button className={page === 'assessment' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('assessment')}>Facilitator Assessment</button>}</nav>}<div className="topbar-account">{previewMode ? <label className="preview-role-switch"><span>Preview as</span><select value={profile.role} onChange={(event) => changePreviewRole(event.target.value)} aria-label="Preview as"><option value="facilitator">Facilitator</option><option value="researcher">Researcher</option></select></label> : <><span className="account-name">{profile.display_name || profile.email || user.email}</span><span className="role-pill">{profile.role}</span><button className="logout-button" type="button" onClick={requestSignOut}>Sign out</button></>}</div></header><main className="page-shell">{page === 'assessment' && isResearcher && model2Local ? <React.Suspense fallback={<div className="queue-empty">Loading Model 2…</div>}><FacilitatorAssessmentPage handoff={model2Handoff} /></React.Suspense> : page === 'discovery' && isResearcher ? <React.Suspense fallback={<div className="queue-empty"><h3>Loading Signal Discovery…</h3></div>}><SignalDiscoveryPage previewMode={previewMode} onModel2={model2Local ? (handoff) => { if (leaveGuardRef.current()) { setModel2Handoff(handoff); setPage('assessment') } } : undefined} /></React.Suspense> : page === 'research' && isResearcher ? <ResearcherDashboard previewMode={previewMode} /> : <FacilitatorPage user={user} profile={profile} previewMode={previewMode} registerLeaveGuard={registerLeaveGuard} />}</main></div>
 }
 
 function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
