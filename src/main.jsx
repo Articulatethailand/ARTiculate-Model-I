@@ -171,6 +171,7 @@ function sessionKey(recordingId, facilitatorId) {
 }
 
 function emptySession(recording, facilitatorId) {
+  const now = new Date().toISOString()
   return {
     id: makeUuid(),
     recordingId: recording.id,
@@ -179,9 +180,29 @@ function emptySession(recording, facilitatorId) {
     status: 'draft',
     videoFilename: '',
     notes: [],
-    createdAt: null,
-    serverUpdatedAt: null,
+    createdAt: now,
+    serverUpdatedAt: now,
   }
+}
+
+function normalisePreviewSessionDates(session, touchUpdatedAt = false) {
+  const createdAt = session.createdAt || new Date().toISOString()
+  const serverUpdatedAt = touchUpdatedAt ? new Date().toISOString() : (session.serverUpdatedAt || createdAt)
+  return { ...session, createdAt, serverUpdatedAt }
+}
+
+function readAndRepairPreviewSession(recording, facilitatorId) {
+  const session = readPreviewSession(window.localStorage, recording, facilitatorId)
+  if (!session) return null
+  const repaired = normalisePreviewSessionDates(session)
+  if (repaired.createdAt !== session.createdAt || repaired.serverUpdatedAt !== session.serverUpdatedAt) {
+    try {
+      window.localStorage.setItem(previewStorageKey(recording.id), JSON.stringify(repaired))
+    } catch {
+      // Keep the repaired values in memory even if this browser blocks writes.
+    }
+  }
+  return repaired
 }
 
 function mapRemoteSession(row, recording, noteRows, facilitatorId) {
@@ -396,7 +417,7 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
     let loadedSession = null
     if (previewMode) {
       try {
-        loadedSession = readPreviewSession(window.localStorage, recording, user.id)
+        loadedSession = readAndRepairPreviewSession(recording, user.id)
         const next = loadedSession || emptySession(recording, user.id)
         if (!next.videoFilename) next.videoFilename = recording.original_filename || ''
         setSession(next)
@@ -509,7 +530,9 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
     setSaveError('')
     if (previewMode) {
       try {
-        window.localStorage.setItem(`articulate-preview-session-${session.recordingId}`, JSON.stringify(session))
+        const savedSession = normalisePreviewSessionDates(session, true)
+        window.localStorage.setItem(previewStorageKey(session.recordingId), JSON.stringify(savedSession))
+        setSession(savedSession)
         setSaveState('saved')
         notify('Saved in local preview mode. This is not shared.')
         return true
@@ -581,7 +604,7 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
   }
 
   return <>
-    <section className="page-intro compact-page-intro"><div><div className="eyebrow">ANNOTATE</div><h1>Choose a recording.</h1></div></section>
+    <section className="page-intro compact-page-intro"><div><div className="eyebrow">ANNOTATE</div><h1>Choose a recording</h1></div></section>
     <section className="session-card recording-picker-card"><div className="session-card-top"><div><h2>Recording</h2></div>{!previewMode && <div className="signed-in-meta"><span>Signed in as</span><strong>{profile.display_name || profile.email || user.email}</strong></div>}</div><div className="recording-picker-row"><label className="field-label"><span className="visually-hidden">Recording</span><select aria-label="Recording" value={selectedRecordingId} onChange={(event) => requestRecordingChange(event.target.value)} disabled={loadingRecordings || loadingSession || saving}><option value="" disabled>{loadingRecordings ? 'Loading recordings…' : recordings.length ? 'Choose a recording' : 'No recordings assigned'}</option>{recordings.map((recording) => <option key={recording.id} value={recording.id}>{recording.recording_code}{recording.display_name ? ` — ${recording.display_name}` : ''}</option>)}</select></label><button className="button button-primary session-submit" type="button" onClick={() => requestRecordingChange(selectedRecordingId, true)} disabled={!selectedRecording || loadingSession || saving}>{loadingSession ? 'Opening…' : session ? 'Reload' : 'Open'} <span>↗</span></button></div>{!previewMode && !loadingRecordings && !recordings.length && <p className="setup-inline-note">No recordings are assigned to this account yet.</p>}</section>
     {previewLoadFailure && <section className="preview-recovery" aria-label="Local preview recovery"><div role="alert"><h2>Could not open saved local preview</h2><p>{previewLoadFailure.message}</p></div><p>Your saved data has not been changed. You can retry, choose another recording, or explicitly reset only this recording’s saved local preview.</p><div className="confirm-actions"><button className="button button-secondary" type="button" onClick={() => openSession(previewLoadFailure.recordingId)} disabled={loadingSession}>Retry opening preview</button><button className="button button-secondary" type="button" onClick={() => { setResetPreviewError(''); setResetDialogOpen(true) }}>Reset saved local preview…</button></div></section>}
     {!session && !previewLoadFailure ? <section className="empty-workspace"><p>Select a recording above to begin.</p></section> : session ? <AnnotationWorkspace onCancelDraft={cancelDraft} draft={draft} setDraft={setDraft} session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={retryPlayback} handleVideoFile={previewMode ? handleVideoFile : null} addNote={addNote} updateNote={updateNote} deleteNote={deleteNote} updateStatus={updateStatus} onSave={saveSession} saveState={draft && ['idle', 'saved'].includes(saveState) ? 'unsaved' : saveState} saveError={saveError} previewMode={previewMode} notify={notify} /> : null}
@@ -709,7 +732,7 @@ function ResearcherDashboard({ previewMode = false }) {
       const previewRecordings = readPreviewRecordings().map((recording) => ({ ...recording, video_status: 'ready', display_name: recording.display_name || recording.recording_code }))
       const previewSessions = previewRecordings.flatMap((recording) => {
         try {
-          const session = readPreviewSession(window.localStorage, recording, 'preview-facilitator')
+          const session = readAndRepairPreviewSession(recording, 'preview-facilitator')
           return session ? [{ ...session, facilitatorLabel: 'Preview facilitator', serverUpdatedAt: session.serverUpdatedAt || session.createdAt || new Date().toISOString(), videoFilename: session.videoFilename || '' }] : []
         } catch {
           return []
@@ -757,7 +780,7 @@ function ResearcherDashboard({ previewMode = false }) {
   }
 
   const noteCount = filteredSessions.reduce((total, session) => total + session.notes.length, 0)
-  return <><section className="page-intro aggregate-intro"><div><div className="eyebrow">REVIEW</div><h1>Recordings and notes.</h1><p className="intro-copy">Add recordings, then review what facilitators saved.</p></div></section><ResearcherRecordingManager previewMode={previewMode} recordings={recordings} onChanged={loadData} notify={notify} /><section className="dashboard-toolbar"><div><div className="section-kicker">SAVED SESSIONS</div><h2>{filteredSessions.length} session{filteredSessions.length === 1 ? '' : 's'} in view</h2></div><div className="dashboard-actions"><button className="button button-secondary" type="button" onClick={loadData}>Refresh</button><button className="button button-primary" type="button" onClick={exportFiltered}>Export Excel workbook <span>↓</span></button></div></section><section className="filter-row dashboard-filters"><label className="search-field"><span className="search-icon">⌕</span><input value={recordingFilter} onChange={(event) => setRecordingFilter(event.target.value)} placeholder="Filter recordings" aria-label="Filter recordings" /></label><label className="select-field"><span>Facilitator</span><select value={facilitatorFilter} onChange={(event) => setFacilitatorFilter(event.target.value)}><option value="">All facilitators</option>{facilitatorOptions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label><label className="select-field"><span>Status</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="draft">Draft</option><option value="completed">Completed</option></select></label></section>{error && <div className="alert alert-warning" role="alert"><span className="alert-icon">!</span>{error}</div>}{loading ? <div className="queue-empty"><h3>Loading sessions…</h3></div> : !filteredSessions.length ? <div className="queue-empty"><h3>No saved sessions yet</h3><p>Sessions will appear here after a facilitator saves notes.</p></div> : <section className="research-session-list">{filteredSessions.map((session) => <details className="research-session-card" key={session.id}><summary><div className="research-summary-main"><span className={`session-status-badge status-${session.status}`}>{SESSION_STATUS_LABELS[session.status]}</span><strong>{session.recordingCode}</strong><span>{session.facilitatorLabel}</span></div><div className="research-summary-meta"><span>{session.notes.length} note{session.notes.length === 1 ? '' : 's'}</span><span>Updated {new Date(session.serverUpdatedAt).toLocaleString()}</span></div></summary><div className="research-session-body"><div className="research-session-meta"><div><span>Facilitator</span><strong>{session.facilitatorLabel}</strong></div><div><span>Video filename</span><strong>{session.videoFilename || 'Not provided'}</strong></div><div><span>Created</span><strong>{new Date(session.createdAt).toLocaleString()}</strong></div></div>{session.notes.length ? <div className="research-notes">{sortNotes(session.notes).map((note) => <div className="research-note-row" key={note.id}><span className="research-timestamp">{formatTime(note.timestampSeconds)}</span><p>{note.text}</p><span className="research-note-id">{note.id}</span></div>)}</div> : <div className="empty-session-note"><strong>0 notes saved</strong><span>No notes have been added to this session.</span></div>}</div></details>)}</section>}{toast && <div className={`toast toast-${toast.tone}`} role="status" aria-live="polite">{toast.message}</div>}</>
+  return <><section className="page-intro aggregate-intro"><div><div className="eyebrow">REVIEW</div><h1>Recordings and notes</h1><p className="intro-copy">Add recordings, then review what facilitators saved.</p></div></section><ResearcherRecordingManager previewMode={previewMode} recordings={recordings} onChanged={loadData} notify={notify} /><section className="dashboard-toolbar"><div><div className="section-kicker">SAVED SESSIONS</div><h2>{filteredSessions.length} session{filteredSessions.length === 1 ? '' : 's'} in view</h2></div><div className="dashboard-actions"><button className="button button-secondary" type="button" onClick={loadData}>Refresh</button><button className="button button-primary" type="button" onClick={exportFiltered}>Export Excel workbook <span>↓</span></button></div></section><section className="filter-row dashboard-filters"><label className="search-field"><span className="search-icon">⌕</span><input value={recordingFilter} onChange={(event) => setRecordingFilter(event.target.value)} placeholder="Filter recordings" aria-label="Filter recordings" /></label><label className="select-field"><span>Facilitator</span><select value={facilitatorFilter} onChange={(event) => setFacilitatorFilter(event.target.value)}><option value="">All facilitators</option>{facilitatorOptions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label><label className="select-field"><span>Status</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="draft">Draft</option><option value="completed">Completed</option></select></label></section>{error && <div className="alert alert-warning" role="alert"><span className="alert-icon">!</span>{error}</div>}{loading ? <div className="queue-empty"><h3>Loading sessions…</h3></div> : !filteredSessions.length ? <div className="queue-empty"><h3>No saved sessions yet</h3><p>Sessions will appear here after a facilitator saves notes.</p></div> : <section className="research-session-list">{filteredSessions.map((session) => <details className="research-session-card" key={session.id}><summary><div className="research-summary-main"><span className={`session-status-badge status-${session.status}`}>{SESSION_STATUS_LABELS[session.status]}</span><strong>{session.recordingCode}</strong><span>{session.facilitatorLabel}</span></div><div className="research-summary-meta"><span>{session.notes.length} note{session.notes.length === 1 ? '' : 's'}</span><span>Updated {new Date(session.serverUpdatedAt).toLocaleString()}</span></div></summary><div className="research-session-body"><div className="research-session-meta"><div><span>Facilitator</span><strong>{session.facilitatorLabel}</strong></div><div><span>Video filename</span><strong>{session.videoFilename || 'Not provided'}</strong></div><div><span>Created</span><strong>{new Date(session.createdAt).toLocaleString()}</strong></div></div>{session.notes.length ? <div className="research-notes">{sortNotes(session.notes).map((note) => <div className="research-note-row" key={note.id}><span className="research-timestamp">{formatTime(note.timestampSeconds)}</span><p>{note.text}</p><span className="research-note-id">{note.id}</span></div>)}</div> : <div className="empty-session-note"><strong>0 notes saved</strong><span>No notes have been added to this session.</span></div>}</div></details>)}</section>}{toast && <div className={`toast toast-${toast.tone}`} role="status" aria-live="polite">{toast.message}</div>}</>
 }
 
 function ResearcherRecordingManager({ previewMode = false, recordings, onChanged, notify }) {
