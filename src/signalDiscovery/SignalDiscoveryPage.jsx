@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as XLSX from 'xlsx'
-import { createOllamaClient } from '../../model1/src/ollama.js'
+import { createSoclaasClient } from '../../model1/src/soclaas.js'
 import { notesFromExportBook, notesFromJson, notesFromSessions, prepareNotes } from '../../model1/src/notes.js'
-import { DEFAULT_DATA_STATUS, MEASURED, MODELS } from '../../model1/src/defaults.js'
+import { DEFAULT_DATA_STATUS } from '../../model1/src/defaults.js'
 import { selectSignals, selectedIdsFor } from '../../model1/src/selection.js'
 import { findReviewItems } from '../../model1/src/review.js'
 import { formatTime } from '../lib/annotationData'
@@ -14,15 +14,6 @@ import { deleteRun, listRuns, newRunId, readRun, saveRun } from './runStore.js'
 import { activeRunId, startRun, stopRun, subscribe } from './runner.js'
 import { importRunFiles } from './importRun.js'
 import './signalDiscovery.css'
-
-const HOST_KEY = 'signal-discovery-ollama-host'
-const DEFAULT_HOST = 'http://localhost:11434'
-
-function minutes(value) {
-  if (value < 1) return 'under a minute'
-  if (value < 90) return `about ${Math.round(value)} min`
-  return `about ${(value / 60).toFixed(1)} hours`
-}
 
 function shortId(id) {
   const text = String(id || '')
@@ -67,43 +58,17 @@ function StatusBadge({ status }) {
   return <span className={`sd-status sd-status-${status}`}>{labels[status] || status}</span>
 }
 
-// 1. is ollama running on this computer and are the two models installed
-function ComputerCheck({ host, setHost, ollama, onCheck }) {
-  const origin = window.location.origin
-  const isLocalPage = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
-  const missing = [MODELS.tagging, MODELS.catalogue].filter((model) => !ollama.models.some((name) => name === model || name === `${model}:latest`))
-  const ready = ollama.status === 'ready' && !missing.length
+// 1. Check the local bridge configuration; actual API access is checked when a run starts.
+function ComputerCheck({ api, onCheck }) {
   return <section className="sd-card">
     <div className="sd-card-head">
-      <div><div className="section-kicker">STEP 1</div><h2>Check this computer</h2></div>
-      <span className={`sd-light ${ready ? 'sd-light-ok' : ollama.status === 'checking' ? 'sd-light-wait' : 'sd-light-bad'}`}>{ready ? 'Ready' : ollama.status === 'checking' ? 'Checking...' : 'Not ready'}</span>
+      <div><div className="section-kicker">STEP 1</div><h2>Check the AI connection</h2></div>
+      <span className={`sd-light ${api.status === 'ready' ? 'sd-light-ok' : api.status === 'checking' ? 'sd-light-wait' : 'sd-light-bad'}`}>{api.status === 'ready' ? 'Configured' : api.status === 'checking' ? 'Checking...' : 'Not ready'}</span>
     </div>
-    <p className="sd-help">Signal Discovery runs the AI on this computer with Ollama, so facilitator notes never leave it.</p>
-    <div className="sd-checklist">
-      <div className={ollama.status === 'ready' ? 'sd-check-ok' : 'sd-check-bad'}>
-        <strong>Ollama</strong>
-        <span>{ollama.status === 'ready' ? `Running (version ${ollama.version})` : ollama.status === 'checking' ? 'Checking...' : `Not reachable at ${host}`}</span>
-      </div>
-      {[['Reads the notes', MODELS.tagging], ['Writes the signal list', MODELS.catalogue]].map(([role, model]) => (
-        <div key={model} className={ollama.status === 'ready' && !missing.includes(model) ? 'sd-check-ok' : 'sd-check-bad'}>
-          <strong>{model}</strong>
-          <span>{role}. {ollama.status !== 'ready' ? '' : missing.includes(model) ? <>Not installed. In PowerShell run <code>ollama pull {model}</code></> : 'Installed.'}</span>
-        </div>
-      ))}
-    </div>
-    {ollama.status === 'error' && <div className="sd-fix">
-      <strong>How to fix</strong>
-      <ol>
-        <li>Start the Ollama app on this computer (Start menu, then Ollama).</li>
-        {!isLocalPage && <li>Allow this site to use Ollama: in PowerShell run <code>setx OLLAMA_ORIGINS "{origin}"</code>, then quit and restart Ollama.</li>}
-        <li>If the browser asks to let this site reach devices on your local network, choose Allow.</li>
-      </ol>
-      <span className="sd-muted">{ollama.error}</span>
-    </div>}
-    <div className="sd-inline">
-      <label className="sd-host">Ollama address<input value={host} onChange={(event) => setHost(event.target.value)} spellCheck="false" /></label>
-      <button className="button button-secondary" type="button" onClick={onCheck}>Check again</button>
-    </div>
+    <p className="sd-help">Signal Discovery sends facilitator notes and the feature list to SOCLAAS for analysis. The API key stays on this computer. Check that the notes are approved for this use.</p>
+    {api.status === 'ready' && <p className="sd-help">Configured model: <strong>{api.model}</strong>. API access is checked when the run starts.</p>}
+    {api.status === 'error' && <div className="sd-fix">{api.error}</div>}
+    <button className="button button-secondary" type="button" onClick={onCheck}>Check again</button>
   </section>
 }
 
@@ -164,8 +129,6 @@ function InputsCard({ previewMode, sessionsState, source, setSource, fileNotes, 
 
 // 3. run, with progress while it works
 function RunCard({ canRun, blockers, prepared, live, running, onRun, onStop, doubleCheck, setDoubleCheck }) {
-  const perNote = MEASURED.secondsPerNote + (doubleCheck ? MEASURED.checkSecondsPerNote : 0)
-  const estimate = prepared ? (prepared.notes.length * perNote) / 60 + MEASURED.catalogueMinutes : 0
   const percent = live.total ? Math.round((live.done / live.total) * 100) : 0
   const counting = live.stage === 'tagging' || live.stage === 'checking'
   const stageLabels = { tagging: 'Reading notes', checking: 'Double-checking notes', counting: 'Counting', grouping: 'Grouping into categories', writing: 'Writing signals' }
@@ -180,8 +143,8 @@ function RunCard({ canRun, blockers, prepared, live, running, onRun, onStop, dou
         <button className="button button-secondary" type="button" onClick={onStop}>Stop</button>
       </div>
       : <>
-        <label className="sd-toggle sd-toggle-block"><input type="checkbox" checked={doubleCheck} onChange={(event) => setDoubleCheck(event.target.checked)} /> <span><strong>Double-check every note</strong> with a second model and flag disagreements for review (recommended, about {MEASURED.checkSecondsPerNote} s more per note)</span></label>
-        <p className="sd-help">{prepared ? `${prepared.notes.length} notes will take ${minutes(estimate)} on a laptop like the team's.` : 'Choose the notes and the feature list first.'}</p>
+        <label className="sd-toggle sd-toggle-block"><input type="checkbox" checked={doubleCheck} onChange={(event) => setDoubleCheck(event.target.checked)} /> <span><strong>Double-check every note</strong> with a second independent request to the same model and flag disagreements for review</span></label>
+        <p className="sd-help">{prepared ? `${prepared.notes.length} notes selected. Processing time depends on the API.` : 'Choose the notes and the feature list first.'}</p>
         {blockers.length > 0 && <ul className="sd-blockers">{blockers.map((text) => <li key={text}>{text}</li>)}</ul>}
         <button className="button button-primary" type="button" disabled={!canRun} onClick={onRun}>Find signals <span>↗</span></button>
       </>}
@@ -368,8 +331,7 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
 }
 
 export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
-  const [host, setHostState] = useState(() => window.localStorage.getItem(HOST_KEY) || DEFAULT_HOST)
-  const [ollama, setOllama] = useState({ status: 'checking', version: '', models: [], error: '' })
+  const [api, setApi] = useState({ status: 'checking', model: '', error: '' })
   const [sessionsState, setSessionsState] = useState({ loading: true, error: '', sessions: [] })
   const [source, setSource] = useState('app')
   const [fileNotes, setFileNotes] = useState(null)
@@ -398,21 +360,17 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   const [runVersion, setRunVersion] = useState(0)
   const openInput = useRef(null)
 
-  const setHost = (value) => { setHostState(value); window.localStorage.setItem(HOST_KEY, value) }
-
-  const checkOllama = useCallback(async () => {
-    setOllama((current) => ({ ...current, status: 'checking', error: '' }))
+  const checkApi = useCallback(async () => {
+    setApi((current) => ({ ...current, status: 'checking', error: '' }))
     try {
-      const client = createOllamaClient({ host, timeoutMs: 6000 })
-      const version = (await client.version()).version
-      const installed = await client.tags()
-      setOllama({ status: 'ready', version, models: (installed.models || []).map((model) => model.name), error: '' })
+      const { model } = await createSoclaasClient().status()
+      setApi({ status: 'ready', model, error: '' })
     } catch (error) {
-      setOllama({ status: 'error', version: '', models: [], error: error.message })
+      setApi({ status: 'error', model: '', error: error.message })
     }
-  }, [host])
+  }, [])
 
-  useEffect(() => { checkOllama() }, [checkOllama])
+  useEffect(() => { checkApi() }, [checkApi])
 
   useEffect(() => {
     let active = true
@@ -454,10 +412,8 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   }, [appNotes, fileNotes, selectedRun])
   const catalogueById = useMemo(() => new Map((catalogue?.features || []).map((feature) => [feature.id, feature])), [catalogue])
 
-  const missingModels = ollama.status === 'ready' ? [MODELS.tagging, MODELS.catalogue].filter((model) => !ollama.models.some((name) => name === model || name === `${model}:latest`)) : []
   const blockers = [
-    ollama.status !== 'ready' && 'Ollama is not running on this computer (step 1).',
-    missingModels.length > 0 && `Install ${missingModels.join(' and ')} (step 1).`,
+    api.status !== 'ready' && 'Configure the SOCLAAS connection (step 1).',
     !catalogue && 'Load the feature list (step 2).',
     (!prepared || !prepared.notes.length) && 'Choose notes to analyse (step 2).',
     prepared?.error,
@@ -505,7 +461,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
 
   function launch(run, notes) {
     setSelectedRunId(run.id)
-    startRun({ run, notes, catalogue, ollamaHost: host }).then(() => { setRuns(listRuns()); setRunVersion((n) => n + 1) })
+    startRun({ run, notes, catalogue }).then(() => { setRuns(listRuns()); setRunVersion((n) => n + 1) })
   }
 
   async function onRun() {
@@ -520,9 +476,9 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
       config: {
-        model: MODELS.tagging,
-        synthesisModel: MODELS.catalogue,
-        checkModel: doubleCheck ? MODELS.check : undefined,
+        model: api.model,
+        synthesisModel: api.model,
+        checkModel: doubleCheck ? api.model : undefined,
         includeDrafts,
         recordingCodes: [...selectedCodes],
         dataStatus: previewMode && !fromFile ? 'Local preview notes saved in this browser. Not research findings.' : DEFAULT_DATA_STATUS,
@@ -541,6 +497,10 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
 
   function onResume() {
     const run = readRun(selectedRun.id)
+    if ([run.config.model, run.config.synthesisModel, run.config.checkModel].filter(Boolean).some((model) => model !== api.model)) {
+      setInputError('This run used a different model. Start a new run with the configured SOCLAAS model.')
+      return
+    }
     if (catalogue?.sha256 !== run.config.catalogue.sha256) {
       setInputError(`To resume, load the same feature list this run started with (${run.config.catalogue.label}).`)
       return
@@ -602,7 +562,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
     </section>
 
     <div className="sd-steps">
-      <ComputerCheck host={host} setHost={setHost} ollama={ollama} onCheck={checkOllama} />
+      <ComputerCheck api={api} onCheck={checkApi} />
       <InputsCard previewMode={previewMode} sessionsState={sessionsState} source={source} setSource={setSource} fileNotes={fileNotes} onNotesFile={onNotesFile} includeDrafts={includeDrafts} setIncludeDrafts={setIncludeDrafts} recordingCodes={recordingCodes} selectedCodes={selectedCodes} toggleCode={toggleCode} prepared={prepared} catalogue={catalogue} onCatalogueFile={onCatalogueFile} onForgetCatalogue={() => { forgetCatalogue(); setCatalogue(null) }} inputError={inputError} />
       <RunCard canRun={canRun} blockers={blockers} prepared={prepared} live={live} running={running} onRun={onRun} onStop={stopRun} doubleCheck={doubleCheck} setDoubleCheck={setDoubleCheck} />
     </div>
@@ -624,6 +584,6 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
         : <div className="queue-empty"><h3>No runs yet</h3><p>Run Signal Discovery above, or open the files from a command line run (signal_catalogue.json and tags.jsonl).</p></div>}
     </section>
 
-    {selectedRun && <Results run={selectedRun} interrupted={interrupted} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} onResume={onResume} onDelete={onDelete} canResume={!running && ollama.status === 'ready'} onSelectionChange={onSelectionChange} onReviewedChange={onReviewedChange} onModel2={onModel2} />}
+    {selectedRun && <Results run={selectedRun} interrupted={interrupted} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} onResume={onResume} onDelete={onDelete} canResume={!running && api.status === 'ready'} onSelectionChange={onSelectionChange} onReviewedChange={onReviewedChange} onModel2={onModel2} />}
   </>
 }

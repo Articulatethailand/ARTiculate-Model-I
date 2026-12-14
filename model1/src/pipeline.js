@@ -48,6 +48,14 @@ export async function runPipeline(client, {
 }) {
   const runPath = runDir || join(outDir, `${timestampId()}_${safeName(model)}`)
   mkdirSync(runPath, { recursive: true })
+  const identityPath = join(runPath, 'model_identity.json')
+  const identity = { provider: client.provider || 'Ollama', model, synthesisModel, checkModel: checkModel || null }
+  if (existsSync(identityPath)) {
+    if (JSON.stringify(JSON.parse(readFileSync(identityPath, 'utf8'))) !== JSON.stringify(identity)) throw new Error('This run used a different provider or model. Start a new run instead of resuming it.')
+  } else {
+    if (existsSync(join(runPath, 'tags.jsonl')) || existsSync(join(runPath, 'second_opinion.jsonl'))) throw new Error('This older run cannot be resumed with a different provider. Start a new run.')
+    writeFileSync(identityPath, JSON.stringify(identity))
+  }
   const tagsPath = join(runPath, 'tags.jsonl')
   const checksPath = join(runPath, 'second_opinion.jsonl')
   const notes = limit ? annotations.notes.slice(0, limit) : annotations.notes

@@ -1,6 +1,6 @@
 // finds the tags a person should check, and says why.
 // the model's own confidence is not enough on its own (in testing it said "high" even when wrong),
-// so a note is also flagged when a second model reads it differently
+// so a note is also flagged when a second request reads it differently
 
 function nameOf(features, id) {
   const feature = features.get(id)

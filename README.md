@@ -8,7 +8,7 @@ The frontend includes Supabase integration, but shared saving is inactive until 
 
 ## Run locally (preview only)
 
-Use Node.js 20 or newer. In Terminal, enter the repository directory and install the locked dependencies:
+Use Node.js 22 or newer. In Terminal, enter the repository directory and install the locked dependencies:
 
 ```bash
 cd /path/to/ARTiculate-Model-I
@@ -58,7 +58,7 @@ The existing export sheets, column names and column order are preserved. **Facil
 
 ## Local frontend checks
 
-Use Node.js 20 or newer. After `npm ci`, run:
+Use Node.js 22 or newer. After `npm ci`, run:
 
 ```bash
 npm test
@@ -73,9 +73,13 @@ If Google Chrome is already installed, `PLAYWRIGHT_CHANNEL=chrome npm run test:u
 
 Row Level Security policies are included in the migrations. Facilitators can read and write only their own sessions and notes for assigned recordings. Researchers can read the combined data and manage recording metadata. The facilitator identity comes from Supabase Auth and cannot be changed by editing an Assessor ID field because the workflow does not expose one. External video links must be restricted by the chosen storage platform; the app does not make a private link public or use a service-role key.
 
+## Signal Discovery API
+
+Signal Discovery uses the SOCLAAS API through a local server bridge. It reads the API configuration from `~/Documents/ChatGPT/articulate/communication_signal_research/.env` by default, or from `SOCLAAS_ENV_FILE` or server environment variables. Notes and the feature catalogue are sent to SOCLAAS; the API key stays on the server. See [Model 1 setup](model1/README.md) for details.
+
 ## Deployment
 
-Build the frontend with `npm run build` and deploy the generated `dist/` directory to a static host. Add the same `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` values to the host’s build environment, and add the deployed URL to Supabase Authentication > URL Configuration if email links are enabled.
+Build the frontend with `npm run build` and deploy the generated `dist/` directory to a static host. Signal Discovery requires a separately secured server integration in a shared deployment; the local-only bridge is available through `npm run dev` or `npm run preview`. Add the same `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` values to the host’s build environment, and add the deployed URL to Supabase Authentication > URL Configuration if email links are enabled.
 
 ## Tested versus requiring external setup
 

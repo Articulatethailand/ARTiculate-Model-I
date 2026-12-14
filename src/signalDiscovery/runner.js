@@ -1,6 +1,6 @@
-// runs model 1 from the browser against ollama on this computer.
+// Runs model 1 through the local SOCLAAS bridge.
 // it lives outside the react page so a run keeps going while the researcher moves between pages
-import { createOllamaClient } from '../../model1/src/ollama.js'
+import { createSoclaasClient } from '../../model1/src/soclaas.js'
 import { runModel1 } from '../../model1/src/core.js'
 import { saveRun } from './runStore.js'
 
@@ -33,8 +33,8 @@ function withoutText(tag) {
   return rest
 }
 
-// client can be passed in by tests, normally it talks to ollama at ollamaHost
-export async function startRun({ run, notes, catalogue, ollamaHost, storage = window.localStorage, client = createOllamaClient({ host: ollamaHost }) }) {
+// The client can be passed in by tests.
+export async function startRun({ run, notes, catalogue, storage = window.localStorage, client = createSoclaasClient() }) {
   if (controller) throw new Error('A run is already in progress.')
   controller = new AbortController()
 
@@ -52,7 +52,7 @@ export async function startRun({ run, notes, catalogue, ollamaHost, storage = wi
   run.error = null
   run.updated_at = new Date().toISOString()
   saveRun(run, storage)
-  emit({ runId: run.id, stage: 'tagging', message: 'Connecting to Ollama...', done: done.size, total: notes.length, lastTag: null })
+  emit({ runId: run.id, stage: 'tagging', message: 'Connecting to SOCLAAS...', done: done.size, total: notes.length, lastTag: null })
 
   try {
     const result = await runModel1(client, {

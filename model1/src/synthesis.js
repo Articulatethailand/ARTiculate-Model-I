@@ -168,7 +168,7 @@ export function assembleSignalCatalogue({ categories, items, meta }) {
     version: '1.0',
     purpose: 'Support the development of an effective communication rubric',
     data_status: meta.dataStatus,
-    score_description: `Importance rating from 1 to 5 assigned by the local LLM (${meta.synthesisModel}) from facilitator annotation evidence`,
+    score_description: `Importance rating from 1 to 5 assigned by the AI model (${meta.synthesisModel}) from facilitator annotation evidence`,
     review_status: 'pending_facilitator_review',
     categories: output,
     provenance: meta.provenance,

@@ -70,7 +70,8 @@ export async function runModel1(client, {
   if (!notes.length) throw new Error('There are no annotations to analyse.')
   const startedAt = new Date()
 
-  const ollamaVersion = (await client.version()).version
+  const provider = client.provider || 'Ollama'
+  const providerVersion = (await client.version()).version
   const modelInfo = await describeModel(client, model)
   const synthesisInfo = synthesisModel === model ? modelInfo : await describeModel(client, synthesisModel)
   const checkInfo = !checkModel ? null : checkModel === synthesisModel ? synthesisInfo : checkModel === model ? modelInfo : await describeModel(client, checkModel)
@@ -83,7 +84,7 @@ export async function runModel1(client, {
   const taggingOptions = { temperature: 0, seed: 42, num_ctx: taggingCtx, num_predict: taggingPredict }
 
   if (done.size) progress(`Resuming: ${done.size} note(s) already tagged`, 'tagging')
-  progress(`Ollama ${ollamaVersion}, model ${model} (${modelInfo.details?.parameter_size || '?'} ${modelInfo.details?.quantization_level || ''}), context ${taggingCtx}`, 'tagging')
+  progress(`${provider} ${providerVersion}, model ${model}`, 'tagging')
   progress(`Tagging ${notes.length} note(s) against ${catalogue.features.length} features...`, 'tagging')
   const tagStart = Date.now()
   const { results, system: taggingSystem, schema: taggingSchemaUsed } = await tagNotes(client, {
@@ -162,7 +163,7 @@ export async function runModel1(client, {
     run_id: runId,
     started_at: startedAt.toISOString(),
     finished_at: new Date().toISOString(),
-    ollama: { host: client.host, version: ollamaVersion },
+    provider: { name: provider, version: providerVersion },
     models: { tagging: modelInfo, synthesis: synthesisInfo, check: checkInfo },
     options: { tagging: taggingOptions, synthesis: synthesisOptions, think, event_window_seconds: eventWindowSeconds },
     inputs: {
