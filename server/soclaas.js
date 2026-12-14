@@ -1,3 +1,4 @@
+import { signalJobsMiddleware } from './signalJobs.js'
 import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -73,6 +74,7 @@ export function soclaasMiddleware(req, res, next) {
   const host = req.headers.host || ''
   if (!/^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host)) return respond(403, { error: 'Invalid local host.' })
   if (req.headers.origin && req.headers.origin !== `http://${host}`) return respond(403, { error: 'Invalid request origin.' })
+  if (req.url === '/api/signal-discovery/jobs' || req.url.startsWith('/api/signal-discovery/jobs/')) return signalJobsMiddleware(req, res)
   let config
   try { config = loadSoclaasConfig() } catch (error) { return respond(503, { error: error.message }) }
   if (req.method === 'GET' && req.url === '/api/signal-discovery/status') return respond(200, { model: config.model })

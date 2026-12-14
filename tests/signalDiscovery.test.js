@@ -5,7 +5,35 @@ import { notesFromSessions, prepareNotes } from '../model1/src/notes.js'
 import { catalogueFromFile } from '../src/signalDiscovery/catalogueSource.js'
 import { deleteRun, listRuns, readRun, saveRun } from '../src/signalDiscovery/runStore.js'
 import { importRunFiles } from '../src/signalDiscovery/importRun.js'
-import { startRun, stopRun } from '../src/signalDiscovery/runner.js'
+import { createSignalJobs } from '../server/signalJobs.js'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+// Exercise the server worker with a fake model, independently of any browser connection.
+const jobManagers = new WeakMap()
+let currentJob = null
+async function startRun({ run, notes, catalogue, storage, client }) {
+  let entry = jobManagers.get(storage)
+  if (!entry) {
+    entry = { client, dir: mkdtempSync(join(tmpdir(), 'signal-jobs-')) }
+    entry.jobs = createSignalJobs({ dir: entry.dir, clientFactory: () => entry.client })
+    jobManagers.set(storage, entry)
+  }
+  entry.client = client
+  entry.jobs.start({ run, notes, catalogue })
+  currentJob = { jobs: entry.jobs, id: run.id }
+  while (true) {
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    const snapshot = entry.jobs.get(run.id)
+    if (snapshot.run.status !== 'running') {
+      saveRun(snapshot.run, storage)
+      currentJob = null
+      return snapshot.run
+    }
+  }
+}
+function stopRun() { if (currentJob) currentJob.jobs.stop(currentJob.id) }
 
 // a stand-in for window.localStorage, optionally with a size limit to imitate a full browser
 function memoryStorage(limit = Infinity) {
@@ -113,7 +141,7 @@ function newRun(id) {
   return { id, source: 'app', label: 'test', status: 'running', created_at: '2026-12-14T00:00:00Z', config: { model: 'fake', synthesisModel: 'fake', dataStatus: 'Test.', catalogue: { label: 'c', sha256: 'c' }, annotations: { sha256: 'a' } }, note_ids: notes.map((n) => n.note_id), tags: {} }
 }
 
-test('a run in the app saves each tag without the note text and finishes with the model 2 output', async () => {
+test('a background run saves each tag without the note text and finishes with the model 2 output', async () => {
   const storage = memoryStorage()
   const run = await startRun({ run: newRun('r1'), notes, catalogue, storage, client: fakeOllama() })
   assert.equal(run.status, 'done')
@@ -140,6 +168,40 @@ test('a stopped run keeps its progress and resumes without re-reading finished n
   assert.equal(resumed.status, 'done')
   const retagged = second.calls.filter((content) => content.startsWith('Facilitator note')).length
   assert.equal(retagged, 3 - tagged)
+})
+
+test('background checkpoints can be recovered after the server stops', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'signal-restart-'))
+  const slow = fakeOllama({ pauseMs: 30 })
+  const jobs = createSignalJobs({ dir, clientFactory: () => slow })
+  jobs.start({ run: newRun('restart'), notes, catalogue })
+  await new Promise((resolve) => setTimeout(resolve, 45))
+  jobs.stop('restart')
+  while (jobs.get('restart').run.status === 'running') await new Promise((resolve) => setTimeout(resolve, 5))
+  const partial = jobs.get('restart').run
+  const completed = Object.keys(partial.tags).length
+  assert.ok(completed > 0 && completed < notes.length)
+  const nextClient = fakeOllama()
+  const restarted = createSignalJobs({ dir, clientFactory: () => nextClient })
+  assert.equal(restarted.list()[0].run.status, 'stopped')
+  // A stale browser copy must not replace the saved inputs or progress.
+  restarted.start({ run: { ...newRun('restart'), tags: {} }, notes: [], catalogue: {} })
+  while (restarted.get('restart').run.status === 'running') await new Promise((resolve) => setTimeout(resolve, 5))
+  const finished = restarted.get('restart').run
+  assert.equal(finished.status, 'done')
+  assert.equal(finished.file_notes.length, notes.length)
+  assert.equal(nextClient.calls.filter((content) => content.startsWith('Facilitator note')).length, notes.length - completed)
+  restarted.remove('restart')
+  assert.equal(restarted.list().length, 0)
+})
+
+test('an interrupted server job is shown as resumable after restart', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'signal-interrupted-'))
+  const job = { run: { ...newRun('interrupted'), status: 'running' }, notes, catalogue, progress: { stage: 'tagging' } }
+  writeFileSync(join(dir, 'interrupted.json'), JSON.stringify(job))
+  const jobs = createSignalJobs({ dir, clientFactory: fakeOllama })
+  assert.equal(jobs.list()[0].run.status, 'interrupted')
+  assert.match(jobs.get('interrupted').progress.message, /Resume/)
 })
 
 test('only the chosen signals go to model 2, re-ranked within each category with their ids kept', async () => {

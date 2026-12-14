@@ -13,7 +13,7 @@ import { builtInCatalogue, catalogueFromFile, forgetCatalogue, readSavedCatalogu
 // the feature list ships with the app, read as text so its hash matches the file
 import builtInCatalogueText from '../../model1/catalogue/feature_catalogue.json?raw'
 import { deleteRun, listRuns, newRunId, readRun, saveRun } from './runStore.js'
-import { activeRunId, startRun, stopRun, subscribe } from './runner.js'
+import { activeRunId, deleteServerRun, startRun, stopRun, subscribe } from './runner.js'
 import { importRunFiles } from './importRun.js'
 import './signalDiscovery.css'
 
@@ -156,7 +156,7 @@ function RunCard({ canRun, blockers, prepared, live, running, onRun, onStop, dou
         <div className="sd-progress-top"><strong>{stageLabels[live.stage] || 'Working'}</strong><span>{counting ? `${live.done} of ${live.total} notes` : live.message}</span></div>
         <div className="sd-bar"><span style={{ width: `${counting ? percent : 100}%` }} className={counting ? '' : 'sd-bar-pulse'} /></div>
         {live.lastTag && <p className="sd-muted">Last note: {live.lastTag.recording_id} at {formatTime(live.lastTag.timestamp_seconds)} {'->'} {live.lastTag.features?.map((f) => f.feature_id).join(', ') || (live.lastTag.relevant === false ? 'off-topic' : 'nothing found')}</p>}
-        <p className="sd-help">Keep this tab open. You can switch to Review and come back. If the tab closes, open the run below and press Resume.</p>
+        <p className="sd-help">You can close this tab or use another app. Keep the local server running and this computer awake; return here to check progress.</p>
         <button className="button button-secondary" type="button" onClick={onStop}>Stop</button>
       </div>
       : <>
@@ -556,8 +556,11 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
     setRunVersion((n) => n + 1)
   }
 
-  function onDelete() {
-    if (!window.confirm('Delete this run from this browser? This cannot be undone.')) return
+  async function onDelete() {
+    if (!window.confirm('Delete this run from this computer and browser? This cannot be undone.')) return
+    try {
+      if (selectedRun.source !== 'imported') await deleteServerRun(selectedRun.id)
+    } catch (error) { setInputError(`Could not delete the saved run: ${error.message}`); return }
     deleteRun(selectedRun.id)
     const remaining = listRuns()
     setRuns(remaining)
@@ -596,7 +599,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
 
     <section className="sd-runs">
       <div className="dashboard-toolbar">
-        <div><div className="section-kicker">SAVED IN THIS BROWSER</div><h2>Runs</h2></div>
+        <div><div className="section-kicker">SAVED ON THIS COMPUTER</div><h2>Runs</h2></div>
         <div className="dashboard-actions">
           <input ref={openInput} className="visually-hidden" type="file" multiple accept=".json,.jsonl" onChange={onOpenFiles} />
           <button className="button button-secondary" type="button" onClick={() => openInput.current?.click()}>Open results from files</button>

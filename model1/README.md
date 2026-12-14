@@ -10,12 +10,12 @@ There are two ways to run it: the **Signal Discovery** page inside the app (for 
 2. Open the app and sign in as a researcher (or, in local preview, set **Preview as** to Researcher), then open **Signal Discovery** in the top bar. Facilitators do not see this page.
 3. **Step 1** checks that the local API bridge has configuration. The API key and model access are checked when the run starts.
 4. **Step 2** uses the notes facilitators saved in the app, an Excel export / notes JSON file, or **Sample notes (fake)**: the 54 notes from `model1/sample-data/fake_annotations.json`, built into the page for trying things out. Pick one recording for a quick run (FAKE-TA-004 has 6 completed notes); sample runs are also scored against the expected answers. The feature list is built into the app from `model1/catalogue/feature_catalogue.json` and loads automatically. If the workbook changes, re-extract it (and redeploy), or load the new workbook `.xlsx` or JSON on the page; that file is then used in that browser until you switch back to the built-in list.
-5. **Step 3**: press **Find signals**. **Double-check every note** is on by default: a second request to the same model reads every note again and disagreements are flagged for review. Keep the tab open; you can switch to Review and back. If the tab closes, open the run and press **Resume**.
+5. **Step 3**: press **Find signals**. **Double-check every note** is on by default: a second request to the same model reads every note again and disagreements are flagged for review. The local server continues the run if you close the browser tab. Keep the server running and the computer awake; reopen Signal Discovery to see progress and results. If the server stops, reopen the run and press **Resume**.
 6. Results show the categories and ranked signals. Open a signal to see why it scored as it did, the workbook features it came from, and the facilitator notes behind it with the quoted words highlighted.
 7. **Needs review** lists the notes a person should check, each with the reason: the second check disagrees, the model said it was unsure, the quoted words are not in the note, the behaviour is not in the Excel, or the note could not be read. Signals built on a flagged note show a "to review" badge. Tick **Reviewed** as you go; this is saved with the run.
 8. Choose what goes to Model 2: tick or untick each signal, tick a category's box for all its signals, or use **Select all** / **Clear all**. Every signal starts ticked, and the choice is saved with the run. **Download for Model 2** saves only the ticked signals as `signal_catalogue.json`: ranks are renumbered within each category, signal and category ids stay the same so they trace back to the run, and a `selection` section lists what was left out.
 
-Runs are saved in that browser (the last 10). To look at a command line run in the app, use **Open results from files** and choose `signal_catalogue.json` and `tags.jsonl` from its folder in `model1/output/` (`run_log.json` and `evaluation.json` add detail).
+Background runs and their original notes are saved on this computer in the git-ignored `model1/output/signal-discovery-jobs/` folder until deleted. The browser keeps an index of the 10 most recent runs. Deleting a run from the app also removes its server checkpoint. To look at a command line run in the app, use **Open results from files** and choose `signal_catalogue.json` and `tags.jsonl` from its folder in `model1/output/` (`run_log.json` and `evaluation.json` add detail).
 
 ## On the command line
 
@@ -63,7 +63,7 @@ Use Node.js 22 or newer and install dependencies with `npm ci`. By default, the 
 
 Start the application with `npm run dev` and open the local address. The local bridge keeps the key server-side and is deliberately restricted to local requests. `npm run preview` also includes the bridge. A static deployment does not include this bridge; a separately secured server integration is required for shared deployment.
 
-The configuration check does not contact SOCLAAS, so a valid key, model access and network connection are confirmed on the first request. Older Ollama runs can still be opened for review, but cannot be resumed with the new provider; start a new run.
+The browser can reconnect to background jobs only while the local server is running. A server restart interrupts any active job; resume reuses saved note tags and checks, while grouping and writing are restarted. The configuration check does not contact SOCLAAS, so a valid key, model access and network connection are confirmed on the first request. Older Ollama runs can still be opened for review, but cannot be resumed with the new provider; start a new run.
 
 ## Run
 

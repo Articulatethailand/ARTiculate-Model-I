@@ -75,7 +75,7 @@ Row Level Security policies are included in the migrations. Facilitators can rea
 
 ## Signal Discovery API
 
-Signal Discovery uses the SOCLAAS API through a local server bridge. It reads the API configuration from `~/Documents/ChatGPT/articulate/communication_signal_research/.env` by default, or from `SOCLAAS_ENV_FILE` or server environment variables. Notes and the feature catalogue are sent to SOCLAAS; the API key stays on the server. See [Model 1 setup](model1/README.md) for details.
+Signal Discovery uses the SOCLAAS API through a local server bridge. It reads the API configuration from `~/Documents/ChatGPT/articulate/communication_signal_research/.env` by default, or from `SOCLAAS_ENV_FILE` or server environment variables. Notes and the feature catalogue are sent to SOCLAAS; the API key stays on the server. Runs continue if the browser is closed while the local server and computer stay on. Checkpoints and original notes are stored locally in the git-ignored `model1/output/signal-discovery-jobs/` folder until deleted. See [Model 1 setup](model1/README.md) for details.
 
 ## Deployment
 
