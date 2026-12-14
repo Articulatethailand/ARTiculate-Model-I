@@ -171,6 +171,7 @@ function sessionKey(recordingId, facilitatorId) {
 }
 
 function emptySession(recording, facilitatorId) {
+  const now = new Date().toISOString()
   return {
     id: makeUuid(),
     recordingId: recording.id,
@@ -179,9 +180,29 @@ function emptySession(recording, facilitatorId) {
     status: 'draft',
     videoFilename: '',
     notes: [],
-    createdAt: null,
-    serverUpdatedAt: null,
+    createdAt: now,
+    serverUpdatedAt: now,
   }
+}
+
+function normalisePreviewSessionDates(session, touchUpdatedAt = false) {
+  const createdAt = session.createdAt || new Date().toISOString()
+  const serverUpdatedAt = touchUpdatedAt ? new Date().toISOString() : (session.serverUpdatedAt || createdAt)
+  return { ...session, createdAt, serverUpdatedAt }
+}
+
+function readAndRepairPreviewSession(recording, facilitatorId) {
+  const session = readPreviewSession(window.localStorage, recording, facilitatorId)
+  if (!session) return null
+  const repaired = normalisePreviewSessionDates(session)
+  if (repaired.createdAt !== session.createdAt || repaired.serverUpdatedAt !== session.serverUpdatedAt) {
+    try {
+      window.localStorage.setItem(previewStorageKey(recording.id), JSON.stringify(repaired))
+    } catch {
+      // Keep the repaired values in memory even if this browser blocks writes.
+    }
+  }
+  return repaired
 }
 
 function mapRemoteSession(row, recording, noteRows, facilitatorId) {
@@ -396,7 +417,7 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
     let loadedSession = null
     if (previewMode) {
       try {
-        loadedSession = readPreviewSession(window.localStorage, recording, user.id)
+        loadedSession = readAndRepairPreviewSession(recording, user.id)
         const next = loadedSession || emptySession(recording, user.id)
         if (!next.videoFilename) next.videoFilename = recording.original_filename || ''
         setSession(next)
@@ -509,7 +530,9 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
     setSaveError('')
     if (previewMode) {
       try {
-        window.localStorage.setItem(`articulate-preview-session-${session.recordingId}`, JSON.stringify(session))
+        const savedSession = normalisePreviewSessionDates(session, true)
+        window.localStorage.setItem(previewStorageKey(session.recordingId), JSON.stringify(savedSession))
+        setSession(savedSession)
         setSaveState('saved')
         notify('Saved in local preview mode. This is not shared.')
         return true
@@ -709,7 +732,7 @@ function ResearcherDashboard({ previewMode = false }) {
       const previewRecordings = readPreviewRecordings().map((recording) => ({ ...recording, video_status: 'ready', display_name: recording.display_name || recording.recording_code }))
       const previewSessions = previewRecordings.flatMap((recording) => {
         try {
-          const session = readPreviewSession(window.localStorage, recording, 'preview-facilitator')
+          const session = readAndRepairPreviewSession(recording, 'preview-facilitator')
           return session ? [{ ...session, facilitatorLabel: 'Preview facilitator', serverUpdatedAt: session.serverUpdatedAt || session.createdAt || new Date().toISOString(), videoFilename: session.videoFilename || '' }] : []
         } catch {
           return []
