@@ -1,6 +1,5 @@
-// the feature list (model 1 input 1). it is loaded by a researcher from the workbook or the
-// extracted json and kept only in that researcher's browser. it is never bundled into the app,
-// so facilitators cannot find the signal list in the site's code
+// the feature list (model 1 input 1). the app ships with model1/catalogue/feature_catalogue.json,
+// and a researcher can load a newer workbook or json to use instead, kept in their browser
 import * as XLSX from 'xlsx'
 import { buildCatalogue } from '../../model1/src/catalogue.js'
 
@@ -11,36 +10,36 @@ export async function sha256Hex(buffer) {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
-// accepts the research workbook (.xlsx) or model1/catalogue/feature_catalogue.json
-export async function catalogueFromFile(file) {
-  const buffer = await file.arrayBuffer()
-  const hash = await sha256Hex(buffer)
-  let catalogue
-  if (file.name.toLowerCase().endsWith('.json')) {
-    catalogue = JSON.parse(new TextDecoder().decode(buffer))
-    if (!Array.isArray(catalogue.features) || !catalogue.features.length) throw new Error('This JSON file has no features. Use feature_catalogue.json from model1/catalogue.')
-  } else {
-    catalogue = buildCatalogue(XLSX.read(buffer, { type: 'array' }))
-  }
+function fromJsonText(text) {
+  const catalogue = JSON.parse(text)
+  if (!Array.isArray(catalogue.features) || !catalogue.features.length) throw new Error('This JSON file has no features. Use feature_catalogue.json from model1/catalogue.')
+  return catalogue
+}
+
+function summary(catalogue, label, hash, source) {
   return {
     features: catalogue.features,
     competencies: catalogue.competencies || [],
-    label: file.name,
+    label,
     sha256: hash,
     loaded_at: new Date().toISOString(),
+    source,
   }
 }
 
-// when the app runs on a researcher's own laptop (npm run dev), the feature list is read
-// from the repo automatically. the built website never contains this file, so it stays
-// hidden from facilitators on the deployed site
-export const REPO_CATALOGUE_URL = '/model1/catalogue/feature_catalogue.json'
+// the list built into the app, from the text of model1/catalogue/feature_catalogue.json
+export async function builtInCatalogue(text) {
+  return summary(fromJsonText(text), 'feature_catalogue.json (built into the app)', await sha256Hex(new TextEncoder().encode(text)), 'built-in')
+}
 
-export async function loadRepoCatalogue(fetchImpl = fetch) {
-  const response = await fetchImpl(REPO_CATALOGUE_URL)
-  if (!response.ok) throw new Error(`Could not read ${REPO_CATALOGUE_URL} (${response.status})`)
-  const catalogue = await catalogueFromFile(new File([await response.arrayBuffer()], 'feature_catalogue.json'))
-  return { ...catalogue, label: 'feature_catalogue.json from the repo', source: 'repo' }
+// a newer list a researcher loads: the research workbook (.xlsx) or a feature_catalogue.json
+export async function catalogueFromFile(file) {
+  const buffer = await file.arrayBuffer()
+  const hash = await sha256Hex(buffer)
+  const catalogue = file.name.toLowerCase().endsWith('.json')
+    ? fromJsonText(new TextDecoder().decode(buffer))
+    : buildCatalogue(XLSX.read(buffer, { type: 'array' }))
+  return summary(catalogue, file.name, hash, 'file')
 }
 
 export function saveCatalogue(catalogue, storage = window.localStorage) {

@@ -6,7 +6,7 @@ import { supabase, supabaseAnonKey, supabaseConfigured, supabaseUrl, VIDEO_BUCKE
 import { previewStorageKey, readPreviewSession } from './lib/previewSession'
 import './styles.css'
 
-// researcher only, loaded on demand so facilitators never download it
+// researcher only, loaded when a researcher opens it
 const SignalDiscoveryPage = React.lazy(() => import('./signalDiscovery/SignalDiscoveryPage'))
 const FacilitatorAssessmentPage = React.lazy(() => import('./facilitatorAssessment/FacilitatorAssessmentPage'))
 

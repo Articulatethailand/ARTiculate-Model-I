@@ -243,14 +243,13 @@ test('a command line run folder with a second opinion opens with its checks', as
   assert.deepEqual(Object.keys(run.checks), ['n1'])
 })
 
-test('running locally, the feature list is read from the repo file', async () => {
-  const { loadRepoCatalogue, REPO_CATALOGUE_URL } = await import('../src/signalDiscovery/catalogueSource.js')
-  const bytes = readFileSync('model1/catalogue/feature_catalogue.json')
-  let asked = null
-  const fakeFetch = async (url) => { asked = url; return new Response(bytes, { status: 200 }) }
-  const catalogue = await loadRepoCatalogue(fakeFetch)
-  assert.equal(asked, REPO_CATALOGUE_URL)
-  assert.equal(catalogue.features.length, 102)
-  assert.equal(catalogue.source, 'repo')
-  await assert.rejects(loadRepoCatalogue(async () => new Response('missing', { status: 404 })), /404/)
+test('the built-in feature list loads from the json text with the same hash as the file', async () => {
+  const { builtInCatalogue, catalogueFromFile } = await import('../src/signalDiscovery/catalogueSource.js')
+  const text = readFileSync('model1/catalogue/feature_catalogue.json', 'utf8')
+  const builtIn = await builtInCatalogue(text)
+  assert.equal(builtIn.features.length, 102)
+  assert.equal(builtIn.source, 'built-in')
+  const fromFile = await catalogueFromFile(new File([text], 'feature_catalogue.json'))
+  assert.equal(fromFile.sha256, builtIn.sha256)
+  assert.equal(fromFile.source, 'file')
 })
