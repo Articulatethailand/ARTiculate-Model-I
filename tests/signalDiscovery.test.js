@@ -160,3 +160,85 @@ test('only the chosen signals go to model 2, re-ranked within each category with
   // the original catalogue is left untouched
   assert.equal(sample.categories[0].signals[1].rank, 2)
 })
+
+test('notes are flagged for review with the reason, and linked features count as agreeing', async () => {
+  const { findReviewItems, summariseReview, attachReview } = await import('../model1/src/review.js')
+  const features = new Map([
+    ['G005', { id: 'G005', name: 'Elicit priorities' }],
+    ['I010', { id: 'I010', name: 'Priorities among goals', linked_general_id: 'G005' }],
+    ['G032', { id: 'G032', name: 'Respect a request for time' }],
+    ['G034', { id: 'G034', name: 'Offer relevant choice' }],
+  ])
+  const tag = (id, extra = {}) => ({ feature_id: id, evidence: 'x', confidence: 'high', evidence_verified: true, ...extra })
+  const results = [
+    { note_id: 'same', features: [tag('I010')], relevant: true },
+    { note_id: 'swap', features: [tag('G034')], relevant: true },
+    { note_id: 'doubt', features: [tag('G032', { doubt: 'could be G034' })], relevant: true },
+    { note_id: 'quote', features: [tag('G032', { evidence_verified: false, evidence: 'made up' })], relevant: true },
+    { note_id: 'new', features: [], new_behaviour: 'Uses the customer name.', relevant: true },
+    { note_id: 'off', features: [], relevant: false },
+    { note_id: 'broke', features: [], error: 'timeout' },
+  ]
+  const checks = {
+    same: { features: [tag('G005')], relevant: true },
+    swap: { features: [tag('G032')], relevant: true },
+    doubt: { features: [tag('G032')], relevant: true },
+    off: { features: [], relevant: false },
+  }
+  const items = findReviewItems(results, checks, features)
+  const reasons = Object.fromEntries(items.map((item) => [item.note_id, item.reasons.map((r) => r.text).join(' | ')]))
+  assert.equal(reasons.same, undefined)
+  assert.equal(reasons.off, undefined)
+  assert.equal(reasons.swap, 'A second check tagged G032 Respect a request for time instead of G034 Offer relevant choice.')
+  assert.equal(reasons.doubt, 'Unsure about G032 Respect a request for time: could be G034')
+  assert.match(reasons.quote, /"made up"\) is not in the note/)
+  assert.match(reasons.new, /not in the Excel: Uses the customer name/)
+  assert.match(reasons.broke, /could not read this note: timeout/)
+
+  const summary = summariseReview(items, results.length, true)
+  assert.equal(summary.notes_flagged, 5)
+  const catalogue = attachReview({ categories: [{ category_id: 'CAT-01', signals: [
+    { signal_id: 'SIG-001', source_feature_ids: ['G034'], evidence_note_ids: ['swap'] },
+    { signal_id: 'SIG-002', source_feature_ids: ['G005', 'I010'], evidence_note_ids: ['same'] },
+  ] }] }, items, summary)
+  assert.equal(catalogue.review_summary.notes_flagged, 5)
+  assert.equal(catalogue.categories[0].signals[0].needs_review, true)
+  assert.match(catalogue.categories[0].signals[0].review_reasons[0].reason, /instead of G034/)
+  assert.equal(catalogue.categories[0].signals[1].needs_review, false)
+})
+
+test('a double-checked run in the app keeps both readings and flags where they differ', async () => {
+  const storage = memoryStorage()
+  // the second model reads note n2 differently from the first
+  const client = fakeOllama()
+  const tagChat = client.chat
+  client.chat = async (request) => {
+    if (request.model === 'checker' && request.messages[1].content.includes('number 2')) {
+      return { message: { content: JSON.stringify({ features: [], new_behaviour: '', relevant: false }) } }
+    }
+    return tagChat(request)
+  }
+  const run = newRun('r3')
+  run.config.checkModel = 'checker'
+  const finished = await startRun({ run, notes, catalogue, storage, client })
+  assert.equal(finished.status, 'done')
+  const saved = readRun('r3', storage)
+  assert.equal(Object.keys(saved.checks).length, 3)
+  assert.deepEqual(saved.review.map((item) => item.note_id), ['n2'])
+  assert.match(saved.review[0].reasons[0].text, /not about the adviser/)
+  assert.equal(saved.output.review_summary.notes_flagged, 1)
+  assert.equal(saved.output.categories[0].signals[0].needs_review, true)
+  assert.equal(saved.output.provenance.check_model, 'checker')
+})
+
+test('a command line run folder with a second opinion opens with its checks', async () => {
+  const output = JSON.parse(readFileSync('model1/contract/sample_signal_catalogue.json', 'utf8'))
+  const line = (id) => JSON.stringify({ note_id: id, features: [] })
+  const run = await importRunFiles([
+    new File([JSON.stringify(output)], 'signal_catalogue.json'),
+    new File([line('n1')], 'tags.jsonl'),
+    new File([line('n1')], 'second_opinion.jsonl'),
+  ])
+  assert.deepEqual(Object.keys(run.tags), ['n1'])
+  assert.deepEqual(Object.keys(run.checks), ['n1'])
+})

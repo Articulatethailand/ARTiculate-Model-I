@@ -22,6 +22,7 @@ Rules:
 - facilitator_view: how the facilitator judges it: "positive", "negative" or "neutral".
 - Features in the "Concerns" category are problem behaviours (for example G054 Dismissive response). If the note reports one, tag it as "present" with view "negative".
 - confidence: "high", "medium" or "low".
+- doubt: if you are not fully sure a feature fits, say in one short sentence what you are unsure about, for example which other feature it could be or what the note leaves unclear. Use an empty string when you are sure.
 - new_behaviour: if the note describes an adviser communication behaviour that no catalogue feature covers, write it as one short plain sentence that starts with a verb, for example "Uses the customer's name to make the conversation personal." Otherwise use an empty string.
 - relevant: false only when the note is not about the adviser's communication at all (for example video quality, sound problems, the role-player's acting).
 
@@ -42,16 +43,18 @@ export function taggingSchema(featureIds) {
         items: {
           type: 'object',
           properties: {
-            evidence: { type: 'string' },
+            // length caps stop a model rambling until it runs out of room, which happened in testing
+            evidence: { type: 'string', maxLength: 300 },
             feature_id: { type: 'string', enum: featureIds },
             occurrence: { type: 'string', enum: ['present', 'absent'] },
             facilitator_view: { type: 'string', enum: ['positive', 'negative', 'neutral'] },
             confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+            doubt: { type: 'string', maxLength: 200 },
           },
-          required: ['evidence', 'feature_id', 'occurrence', 'facilitator_view', 'confidence'],
+          required: ['evidence', 'feature_id', 'occurrence', 'facilitator_view', 'confidence', 'doubt'],
         },
       },
-      new_behaviour: { type: 'string' },
+      new_behaviour: { type: 'string', maxLength: 200 },
       relevant: { type: 'boolean' },
     },
     required: ['features', 'new_behaviour', 'relevant'],

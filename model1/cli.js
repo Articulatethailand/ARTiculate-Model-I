@@ -15,6 +15,7 @@ const DEFAULT_CATALOGUE = `${DEFAULT_CATALOGUE_DIR}/feature_catalogue.json`
 // the models come from src/defaults.js so the command line and the app always match
 const DEFAULT_MODEL = process.env.MODEL1_MODEL || MODELS.tagging
 const DEFAULT_SYNTHESIS_MODEL = process.env.MODEL1_SYNTHESIS_MODEL || MODELS.catalogue
+const DEFAULT_CHECK_MODEL = process.env.MODEL1_CHECK_MODEL || MODELS.check
 
 const HELP = `Model 1: find communication features in facilitator annotations (local Ollama)
 
@@ -23,10 +24,11 @@ Commands:
             Reads the research workbook and writes feature_catalogue.json and feature_catalogue.md.
 
   run       --annotations <export.xlsx|notes.json> [--model ${DEFAULT_MODEL}] [--catalogue ${DEFAULT_CATALOGUE}]
-            [--synthesis-model ${DEFAULT_SYNTHESIS_MODEL}] [--include-drafts] [--event-window 20] [--num-ctx <tokens>]
+            [--synthesis-model ${DEFAULT_SYNTHESIS_MODEL}] [--check-model ${DEFAULT_CHECK_MODEL}] [--no-double-check] [--include-drafts] [--event-window 20] [--num-ctx <tokens>]
             [--think] [--limit <n>] [--data-status "<text>"] [--out-dir model1/output] [--run-dir <dir>]
             [--gold <fake_annotations.json>]
-            Tags every note, counts the features and writes signal_catalogue.json for Model 2.
+            Tags every note, double-checks it with a second model, counts the features and writes
+            signal_catalogue.json for Model 2 plus review.json listing the notes a person should check.
             Use --run-dir with an earlier run folder to resume it.
 
   evaluate  --run <run folder> --gold model1/sample-data/fake_annotations.json
@@ -77,6 +79,8 @@ async function run(args) {
       catalogue: { type: 'string', default: DEFAULT_CATALOGUE },
       model: { type: 'string', default: DEFAULT_MODEL },
       'synthesis-model': { type: 'string', default: DEFAULT_SYNTHESIS_MODEL },
+      'check-model': { type: 'string', default: DEFAULT_CHECK_MODEL },
+      'no-double-check': { type: 'boolean', default: false },
       'include-drafts': { type: 'boolean', default: false },
       'event-window': { type: 'string', default: '20' },
       'num-ctx': { type: 'string' },
@@ -99,6 +103,7 @@ async function run(args) {
     annotations,
     model: values.model,
     synthesisModel: values['synthesis-model'],
+    checkModel: values['no-double-check'] ? undefined : values['check-model'],
     outDir: values['out-dir'],
     runDir: values['run-dir'],
     dataStatus: values['data-status'],
@@ -113,6 +118,8 @@ async function run(args) {
   console.log(`\nDone in ${(result.timing.tagging + result.timing.synthesis).toFixed(0)}s (${perNote}).`)
   console.log(`${result.counted.totals.features_noticed} features noticed, ${result.catalogue.categories.length} categories, ${signals} signals.`)
   if (result.counted.totals.unverified_tags) console.log(`${result.counted.totals.unverified_tags} tag(s) left out because their evidence was not found in the note (see feature_counts.json).`)
+  const review = result.catalogue.review_summary
+  console.log(`${review.notes_flagged} of ${review.notes_total} note(s) flagged for review (see review.json).`)
   result.warnings.forEach((warning) => console.log(`Warning: ${warning}`))
   console.log(`Model 2 handoff: ${result.outputPath}`)
   if (values.gold) printEvaluation(result.runPath, readTags(result.runPath), values.gold)

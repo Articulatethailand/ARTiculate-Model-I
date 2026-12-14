@@ -296,3 +296,17 @@ test('evaluation counts acceptable alternatives as right but only gold features 
   assert.equal(report.recall, 0)
   assert.equal(report.irrelevant_notes_correct, 1)
 })
+
+test('a double-checked command line run writes the second opinion and a review file', async () => {
+  const outDir = mkdtempSync(join(tmpdir(), 'model1-run-'))
+  const result = await runPipeline(fakeOllama(), { catalogue: pipelineCatalogue, annotations: pipelineNotes, model: 'fake', checkModel: 'fake-check', outDir, dataStatus: 'x', log: () => {} })
+  const checks = readFileSync(join(result.runPath, 'second_opinion.jsonl'), 'utf8').trim().split('\n')
+  assert.equal(checks.length, 4)
+  const review = JSON.parse(readFileSync(join(result.runPath, 'review.json'), 'utf8'))
+  // both readings agree in this fake, so nothing is flagged
+  assert.equal(review.summary.notes_flagged, 0)
+  assert.equal(review.summary.second_opinion_used, true)
+  const output = JSON.parse(readFileSync(result.outputPath, 'utf8'))
+  assert.equal(output.provenance.check_model, 'fake-check')
+  assert.equal(output.categories[0].signals[0].needs_review, false)
+})

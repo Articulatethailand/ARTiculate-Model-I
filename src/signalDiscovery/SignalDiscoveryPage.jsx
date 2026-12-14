@@ -4,6 +4,7 @@ import { createOllamaClient } from '../../model1/src/ollama.js'
 import { notesFromExportBook, notesFromJson, notesFromSessions, prepareNotes } from '../../model1/src/notes.js'
 import { DEFAULT_DATA_STATUS, MEASURED, MODELS } from '../../model1/src/defaults.js'
 import { selectSignals, selectedIdsFor } from '../../model1/src/selection.js'
+import { findReviewItems } from '../../model1/src/review.js'
 import { formatTime } from '../lib/annotationData'
 import { loadAppSessions } from './appData.js'
 import { catalogueFromFile, forgetCatalogue, readSavedCatalogue, saveCatalogue, sha256Hex } from './catalogueSource.js'
@@ -160,21 +161,24 @@ function InputsCard({ previewMode, sessionsState, source, setSource, fileNotes, 
 }
 
 // 3. run, with progress while it works
-function RunCard({ canRun, blockers, prepared, live, running, onRun, onStop }) {
-  const estimate = prepared ? (prepared.notes.length * MEASURED.secondsPerNote) / 60 + MEASURED.catalogueMinutes : 0
+function RunCard({ canRun, blockers, prepared, live, running, onRun, onStop, doubleCheck, setDoubleCheck }) {
+  const perNote = MEASURED.secondsPerNote + (doubleCheck ? MEASURED.checkSecondsPerNote : 0)
+  const estimate = prepared ? (prepared.notes.length * perNote) / 60 + MEASURED.catalogueMinutes : 0
   const percent = live.total ? Math.round((live.done / live.total) * 100) : 0
-  const stageLabels = { tagging: 'Reading notes', counting: 'Counting', grouping: 'Grouping into categories', writing: 'Writing signals' }
+  const counting = live.stage === 'tagging' || live.stage === 'checking'
+  const stageLabels = { tagging: 'Reading notes', checking: 'Double-checking notes', counting: 'Counting', grouping: 'Grouping into categories', writing: 'Writing signals' }
   return <section className="sd-card">
     <div className="sd-card-head"><div><div className="section-kicker">STEP 3</div><h2>Run</h2></div></div>
     {running
       ? <div className="sd-progress">
-        <div className="sd-progress-top"><strong>{stageLabels[live.stage] || 'Working'}</strong><span>{live.stage === 'tagging' ? `${live.done} of ${live.total} notes` : live.message}</span></div>
-        <div className="sd-bar"><span style={{ width: `${live.stage === 'tagging' ? percent : 100}%` }} className={live.stage === 'tagging' ? '' : 'sd-bar-pulse'} /></div>
+        <div className="sd-progress-top"><strong>{stageLabels[live.stage] || 'Working'}</strong><span>{counting ? `${live.done} of ${live.total} notes` : live.message}</span></div>
+        <div className="sd-bar"><span style={{ width: `${counting ? percent : 100}%` }} className={counting ? '' : 'sd-bar-pulse'} /></div>
         {live.lastTag && <p className="sd-muted">Last note: {live.lastTag.recording_id} at {formatTime(live.lastTag.timestamp_seconds)} {'->'} {live.lastTag.features?.map((f) => f.feature_id).join(', ') || (live.lastTag.relevant === false ? 'off-topic' : 'nothing found')}</p>}
         <p className="sd-help">Keep this tab open. You can switch to Review and come back. If the tab closes, open the run below and press Resume.</p>
         <button className="button button-secondary" type="button" onClick={onStop}>Stop</button>
       </div>
       : <>
+        <label className="sd-toggle sd-toggle-block"><input type="checkbox" checked={doubleCheck} onChange={(event) => setDoubleCheck(event.target.checked)} /> <span><strong>Double-check every note</strong> with a second model and flag disagreements for review (recommended, about {MEASURED.checkSecondsPerNote} s more per note)</span></label>
         <p className="sd-help">{prepared ? `${prepared.notes.length} notes will take ${minutes(estimate)} on a laptop like the team's.` : 'Choose the notes and the feature list first.'}</p>
         {blockers.length > 0 && <ul className="sd-blockers">{blockers.map((text) => <li key={text}>{text}</li>)}</ul>}
         <button className="button button-primary" type="button" disabled={!canRun} onClick={onRun}>Find signals <span>↗</span></button>
@@ -182,7 +186,21 @@ function RunCard({ canRun, blockers, prepared, live, running, onRun, onStop }) {
   </section>
 }
 
-function SignalRow({ signal, run, notesById, facilitatorLabels, catalogueById, selected, onToggle }) {
+// the review reasons that matter to one signal: those about its notes, and about its features where a reason names one
+function signalReasons(signal, reviewByNote) {
+  const found = new Map()
+  for (const noteId of signal.evidence_note_ids || []) {
+    const item = reviewByNote.get(noteId)
+    if (!item) continue
+    const reasons = item.reasons.filter((reason) => !reason.feature_id || (signal.source_feature_ids || []).includes(reason.feature_id))
+    if (reasons.length) found.set(noteId, reasons)
+  }
+  return found
+}
+
+function SignalRow({ signal, run, notesById, facilitatorLabels, catalogueById, selected, onToggle, reviewByNote, reviewed }) {
+  const doubts = signalReasons(signal, reviewByNote)
+  const open = [...doubts.keys()].filter((id) => !reviewed.has(id)).length
   const tags = Object.values(run.tags || {})
   const quotesByNote = {}
   for (const tag of tags) {
@@ -199,7 +217,7 @@ function SignalRow({ signal, run, notesById, facilitatorLabels, catalogueById, s
     <details className="sd-signal">
     <summary>
       <span className="sd-rank">{signal.rank}</span>
-      <span className="sd-signal-text">{signal.signal}{signal.is_new_candidate && <span className="sd-new">New</span>}</span>
+      <span className="sd-signal-text">{signal.signal}{signal.is_new_candidate && <span className="sd-new">New</span>}{doubts.size > 0 && <span className={open ? 'sd-flag' : 'sd-flag sd-flag-done'} title="Notes behind this signal that were flagged for review">{open ? `${open} to review` : 'Reviewed'}</span>}</span>
       <span className="sd-score" title="Importance from 1 to 5, set by the model"><span className="sd-score-bar"><span style={{ width: `${(signal.importance_score / 5) * 100}%` }} /></span>{signal.importance_score}</span>
       <span className="sd-counts">{signal.facilitator_count ?? '?'} facilitator{signal.facilitator_count === 1 ? '' : 's'} · {signal.recording_count ?? '?'} recording{signal.recording_count === 1 ? '' : 's'}</span>
     </summary>
@@ -213,7 +231,7 @@ function SignalRow({ signal, run, notesById, facilitatorLabels, catalogueById, s
           const note = notesById.get(id)
           return <div key={id} className="sd-note">
             {note
-              ? <><div className="sd-note-meta"><strong>{note.recording_id}</strong><span>{formatTime(note.timestamp_seconds)}</span><span>{facilitatorLabels.get(note.facilitator_id) || `Facilitator ${shortId(note.facilitator_id)}`}</span></div><p><Highlighted text={note.text} quotes={quotesByNote[id] || []} /></p></>
+              ? <><div className="sd-note-meta"><strong>{note.recording_id}</strong><span>{formatTime(note.timestamp_seconds)}</span><span>{facilitatorLabels.get(note.facilitator_id) || `Facilitator ${shortId(note.facilitator_id)}`}</span></div><p><Highlighted text={note.text} quotes={quotesByNote[id] || []} /></p>{doubts.has(id) && <ul className="sd-doubts">{doubts.get(id).map((reason) => <li key={reason.text}>{reason.text}</li>)}</ul>}</>
               : <p className="sd-muted">Note {shortId(id)} is not available here (it may have been deleted or came from another dataset).</p>}
           </div>
         })}
@@ -231,8 +249,49 @@ function CategoryPick({ ids, selected, onChange, label }) {
   return <input ref={box} className="sd-pick" type="checkbox" checked={count === ids.length} onChange={() => onChange(ids, count < ids.length)} aria-label={`Send all of ${label} to Model 2`} title="Send this whole category to Model 2" />
 }
 
-function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById, onResume, onDelete, canResume, onSelectionChange }) {
+const REASON_LABELS = { second_opinion: 'Second check disagrees', doubt: 'Model unsure', quote: 'Quote not in note', new: 'Not in the Excel', failed: 'Could not read' }
+
+// notes flagged for a person to check, with a tick to mark each one reviewed
+function ReviewPanel({ items, run, notesById, facilitatorLabels, catalogueById, reviewed, onReviewedChange }) {
+  const [showDone, setShowDone] = useState(false)
+  const left = items.filter((item) => !reviewed.has(item.note_id))
+  const shown = showDone ? items : left
+  const toggle = (id) => {
+    const next = new Set(reviewed)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    onReviewedChange([...next])
+  }
+  const secondOpinionUsed = Boolean(run.config?.checkModel || run.output?.provenance?.check_model || Object.keys(run.checks || {}).length)
+  return <details className="sd-review" open={left.length > 0}>
+    <summary>
+      <span className="sd-review-title">Needs review</span>
+      <span className="sd-muted">{left.length} of {items.length} flagged note{items.length === 1 ? '' : 's'} still to check{secondOpinionUsed ? '' : '. This run had no second check, so only the model\'s own doubts and code checks are flagged.'}</span>
+    </summary>
+    <div className="sd-review-body">
+      <div className="sd-review-tools"><label className="sd-toggle"><input type="checkbox" checked={showDone} onChange={(event) => setShowDone(event.target.checked)} /> Show notes already reviewed</label></div>
+      {!shown.length && <p className="sd-muted">{items.length ? 'Every flagged note has been reviewed.' : 'Nothing was flagged.'}</p>}
+      {shown.map((item) => {
+        const note = notesById.get(item.note_id)
+        const tag = run.tags?.[item.note_id]
+        return <div key={item.note_id} className={reviewed.has(item.note_id) ? 'sd-review-item sd-review-done' : 'sd-review-item'}>
+          <div className="sd-note-meta"><strong>{item.recording_id || note?.recording_id}</strong><span>{formatTime(item.timestamp_seconds ?? note?.timestamp_seconds ?? 0)}</span><span>{facilitatorLabels.get(item.facilitator_id) || `Facilitator ${shortId(item.facilitator_id)}`}</span></div>
+          <p className="sd-review-note">{note ? <Highlighted text={note.text} quotes={(tag?.features || []).map((f) => f.evidence)} /> : <span className="sd-muted">Note {shortId(item.note_id)} is not available here.</span>}</p>
+          <div className="sd-sources"><span className="sd-label">Model tagged</span>{item.feature_ids.length ? item.feature_ids.map((id) => <span key={id} className="sd-feature">{id}{catalogueById.get(id) ? ` ${catalogueById.get(id).name}` : ''}</span>) : <span className="sd-muted">nothing</span>}</div>
+          <ul className="sd-doubts">{item.reasons.map((reason) => <li key={reason.text}><span className="sd-reason-kind">{REASON_LABELS[reason.kind] || reason.kind}</span>{reason.text}</li>)}</ul>
+          <label className="sd-toggle"><input type="checkbox" checked={reviewed.has(item.note_id)} onChange={() => toggle(item.note_id)} /> Reviewed</label>
+        </div>
+      })}
+    </div>
+  </details>
+}
+
+function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById, onResume, onDelete, canResume, onSelectionChange, onReviewedChange }) {
   const output = run.output
+  // app runs keep the flags worked out during the run, opened or older runs work them out from their tags
+  const reviewItems = output ? (run.review || findReviewItems(Object.values(run.tags || {}), run.checks || {}, catalogueById)) : []
+  const reviewByNote = new Map(reviewItems.map((item) => [item.note_id, item]))
+  const reviewed = new Set(run.reviewed_note_ids || [])
   const selectedIds = output ? selectedIdsFor(output, run.excluded_signal_ids) : []
   const selected = new Set(selectedIds)
   const allIds = output ? selectedIdsFor(output) : []
@@ -280,10 +339,12 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
           ['Recordings', provenance.recordings],
           ['Categories', output.categories.length],
           ['Signals', signals],
+          ['Notes to review', reviewItems.filter((item) => !reviewed.has(item.note_id)).length],
         ].map(([label, value]) => <div key={label} className="sd-tile"><strong>{value ?? '?'}</strong><span>{label}</span></div>)}
       </div>
       <div className="sd-info"><span className="sd-info-icon">i</span><span>{output.data_status} Scores are the model's judgement and need facilitator review{totals.unverified_tags ? `. ${totals.unverified_tags} tag(s) were left out because the quoted words were not in the note` : ''}{totals.irrelevant_notes ? `. ${totals.irrelevant_notes} note(s) were off-topic` : ''}.</span></div>
       {run.evaluation && <div className="sd-eval">Against the fake answers: precision {Math.round(run.evaluation.precision * 100)}%, recall {Math.round(run.evaluation.recall * 100)}%, F1 {Math.round(run.evaluation.f1 * 100)}%.</div>}
+      <ReviewPanel items={reviewItems} run={run} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} reviewed={reviewed} onReviewedChange={onReviewedChange} />
       <div className="sd-pickbar">
         <span><strong>{selectedIds.length}</strong> of {allIds.length} signals will go to Model 2. Tick the ones to keep.</span>
         <span className="sd-pickbar-actions">
@@ -296,7 +357,7 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
         const kept = ids.filter((id) => selected.has(id)).length
         return <div key={category.category_id} className="sd-category">
           <div className="sd-category-head"><CategoryPick ids={ids} selected={selected} onChange={setMany} label={category.category} /><span className="sd-cat-id">{category.category_id}</span><h3>{category.category}</h3><span className="sd-muted">{kept} of {ids.length} signal{ids.length === 1 ? '' : 's'} selected</span></div>
-          {category.signals.map((signal) => <SignalRow key={signal.signal_id} signal={signal} run={run} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} selected={selected.has(signal.signal_id)} onToggle={() => toggle(signal.signal_id)} />)}
+          {category.signals.map((signal) => <SignalRow key={signal.signal_id} signal={signal} run={run} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} selected={selected.has(signal.signal_id)} onToggle={() => toggle(signal.signal_id)} reviewByNote={reviewByNote} reviewed={reviewed} />)}
         </div>
       })}
     </>}
@@ -310,6 +371,7 @@ export default function SignalDiscoveryPage({ previewMode = false }) {
   const [source, setSource] = useState('app')
   const [fileNotes, setFileNotes] = useState(null)
   const [includeDrafts, setIncludeDrafts] = useState(false)
+  const [doubleCheck, setDoubleCheck] = useState(true)
   const [selectedCodes, setSelectedCodes] = useState(() => new Set())
   const [catalogue, setCatalogue] = useState(() => readSavedCatalogue())
   const [inputError, setInputError] = useState('')
@@ -443,6 +505,7 @@ export default function SignalDiscoveryPage({ previewMode = false }) {
       config: {
         model: MODELS.tagging,
         synthesisModel: MODELS.catalogue,
+        checkModel: doubleCheck ? MODELS.check : undefined,
         includeDrafts,
         recordingCodes: [...selectedCodes],
         dataStatus: previewMode && !fromFile ? 'Local preview notes saved in this browser. Not research findings.' : DEFAULT_DATA_STATUS,
@@ -473,6 +536,14 @@ export default function SignalDiscoveryPage({ previewMode = false }) {
   }
 
   // the choice of signals for model 2 is saved with the run, so it is still there after a reload
+  // which flagged notes a person has checked, saved with the run
+  function onReviewedChange(noteIds) {
+    const run = readRun(selectedRun.id)
+    run.reviewed_note_ids = noteIds
+    saveRun(run)
+    setRunVersion((n) => n + 1)
+  }
+
   function onSelectionChange(excludedIds) {
     const run = readRun(selectedRun.id)
     run.excluded_signal_ids = excludedIds
@@ -516,7 +587,7 @@ export default function SignalDiscoveryPage({ previewMode = false }) {
     <div className="sd-steps">
       <ComputerCheck host={host} setHost={setHost} ollama={ollama} onCheck={checkOllama} />
       <InputsCard previewMode={previewMode} sessionsState={sessionsState} source={source} setSource={setSource} fileNotes={fileNotes} onNotesFile={onNotesFile} includeDrafts={includeDrafts} setIncludeDrafts={setIncludeDrafts} recordingCodes={recordingCodes} selectedCodes={selectedCodes} toggleCode={toggleCode} prepared={prepared} catalogue={catalogue} onCatalogueFile={onCatalogueFile} onForgetCatalogue={() => { forgetCatalogue(); setCatalogue(null) }} inputError={inputError} />
-      <RunCard canRun={canRun} blockers={blockers} prepared={prepared} live={live} running={running} onRun={onRun} onStop={stopRun} />
+      <RunCard canRun={canRun} blockers={blockers} prepared={prepared} live={live} running={running} onRun={onRun} onStop={stopRun} doubleCheck={doubleCheck} setDoubleCheck={setDoubleCheck} />
     </div>
 
     <section className="sd-runs">
@@ -536,6 +607,6 @@ export default function SignalDiscoveryPage({ previewMode = false }) {
         : <div className="queue-empty"><h3>No runs yet</h3><p>Run Signal Discovery above, or open the files from a command line run (signal_catalogue.json and tags.jsonl).</p></div>}
     </section>
 
-    {selectedRun && <Results run={selectedRun} interrupted={interrupted} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} onResume={onResume} onDelete={onDelete} canResume={!running && ollama.status === 'ready'} onSelectionChange={onSelectionChange} />}
+    {selectedRun && <Results run={selectedRun} interrupted={interrupted} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} onResume={onResume} onDelete={onDelete} canResume={!running && ollama.status === 'ready'} onSelectionChange={onSelectionChange} onReviewedChange={onReviewedChange} />}
   </>
 }

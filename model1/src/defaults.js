@@ -4,11 +4,14 @@
 export const MODELS = {
   tagging: 'qwen3:8b',
   catalogue: 'qwen3.5:4b',
+  // reads every note a second time; where it disagrees, the note is flagged for a person to check
+  check: 'qwen3.5:4b',
 }
 
 // measured on the team laptop (4 GB GPU) with these models, used for rough time estimates
 export const MEASURED = {
   secondsPerNote: 29,
+  checkSecondsPerNote: 16,
   catalogueMinutes: 10,
 }
 

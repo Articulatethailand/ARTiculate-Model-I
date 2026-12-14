@@ -49,7 +49,7 @@ export function cleanTagReply(reply, note) {
   for (const tag of reply.features) {
     if (seen.has(tag.feature_id)) continue
     seen.add(tag.feature_id)
-    features.push({ ...tag, evidence: String(tag.evidence).trim(), evidence_verified: evidenceInNote(tag.evidence, note.text) })
+    features.push({ ...tag, evidence: String(tag.evidence).trim(), doubt: String(tag.doubt || '').trim(), evidence_verified: evidenceInNote(tag.evidence, note.text) })
   }
   const newBehaviour = String(reply.new_behaviour || '').trim()
   return {

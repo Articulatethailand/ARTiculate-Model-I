@@ -36,6 +36,7 @@ export async function runPipeline(client, {
   annotations,
   model,
   synthesisModel = model,
+  checkModel,
   outDir = 'model1/output',
   runDir,
   dataStatus,
@@ -48,12 +49,14 @@ export async function runPipeline(client, {
   const runPath = runDir || join(outDir, `${timestampId()}_${safeName(model)}`)
   mkdirSync(runPath, { recursive: true })
   const tagsPath = join(runPath, 'tags.jsonl')
+  const checksPath = join(runPath, 'second_opinion.jsonl')
   const notes = limit ? annotations.notes.slice(0, limit) : annotations.notes
   if (!notes.length) throw new Error('No annotations to analyse (draft sessions are skipped unless --include-drafts is set)')
 
   // resume: notes already tagged in this run folder are not sent again, failed ones are retried
   const done = new Map(readTagFile(tagsPath).filter((result) => !result.error).map((result) => [result.note_id, result]))
-  if (done.size) log(`Resuming from ${runPath}`)
+  const doneChecks = new Map(readTagFile(checksPath).filter((result) => !result.error).map((result) => [result.note_id, result]))
+  if (done.size || doneChecks.size) log(`Resuming from ${runPath}`)
 
   const result = await runModel1(client, {
     catalogue,
@@ -76,6 +79,12 @@ export async function runPipeline(client, {
       const seconds = (tag.attempts.reduce((sum, attempt) => sum + attempt.duration_ms, 0) / 1000).toFixed(1)
       log(`  [${index + 1}/${total}] ${tag.recording_id} @${Math.round(tag.timestamp_seconds)}s -> ${describeTag(tag)} (${seconds}s)`)
     },
+    checkModel,
+    doneChecks,
+    onChecked: (tag, index, total) => {
+      appendFileSync(checksPath, `${JSON.stringify(tag)}\n`)
+      log(`  check [${index + 1}/${total}] ${tag.recording_id} @${Math.round(tag.timestamp_seconds)}s -> ${describeTag(tag)}`)
+    },
     onCounted: (counted) => writeFileSync(join(runPath, 'feature_counts.json'), `${JSON.stringify(counted, null, 2)}\n`),
     progress: (message, stage) => { if (stage !== 'done') log(message) },
   })
@@ -83,6 +92,7 @@ export async function runPipeline(client, {
   const outputPath = join(runPath, 'signal_catalogue.json')
   writeFileSync(outputPath, `${JSON.stringify(result.catalogue, null, 2)}\n`)
   writeFileSync(join(runPath, 'run_log.json'), `${JSON.stringify(result.runLog, null, 2)}\n`)
+  writeFileSync(join(runPath, 'review.json'), `${JSON.stringify({ summary: result.catalogue.review_summary, notes: result.reviewItems }, null, 2)}\n`)
 
-  return { runPath, outputPath, catalogue: result.catalogue, counted: result.counted, warnings: result.warnings, timing: result.runLog.timing_seconds }
+  return { runPath, outputPath, catalogue: result.catalogue, review: result.reviewItems, counted: result.counted, warnings: result.warnings, timing: result.runLog.timing_seconds }
 }

@@ -72,7 +72,7 @@
 .sd-results-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; flex-wrap: wrap; margin-bottom: 18px; }
 .sd-results-head h2 { margin: 7px 0 8px; color: var(--ink-deep); font: 700 22px/1.2 Manrope, sans-serif; letter-spacing: -0.045em; }
 .sd-run-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--muted); font-size: 11px; }
-.sd-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.sd-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
 .sd-tile { display: grid; gap: 2px; padding: 12px 14px; background: var(--paper-warm); border-radius: 10px; }
 .sd-tile strong { color: var(--ink-deep); font: 800 24px Manrope, sans-serif; letter-spacing: -0.04em; }
 .sd-tile span { color: var(--muted); font-size: 11px; }
@@ -85,6 +85,22 @@
 .sd-category-head h3 { margin: 0; color: var(--ink-deep); font: 700 16px Manrope, sans-serif; letter-spacing: -0.03em; }
 .sd-cat-id { color: var(--orange-dark); font: 500 10px DM Mono, monospace; }
 
+.sd-toggle-block { align-items: flex-start; margin: 0 0 10px; line-height: 1.45; }
+.sd-toggle-block input { margin-top: 3px; }
+.sd-flag { margin-left: 8px; padding: 2px 7px; color: #8a5a00; background: #fff1cc; border: 1px solid #f1d58a; border-radius: 999px; font: 500 9px DM Mono, monospace; text-transform: uppercase; white-space: nowrap; }
+.sd-flag-done { color: #2f7a52; background: var(--green-pale); border-color: #cfe7d8; }
+.sd-doubts { margin: 6px 0 0; padding: 7px 10px 7px 26px; color: #7a5300; background: #fff8e1; border-radius: 6px; font-size: 11px; line-height: 1.5; }
+.sd-reason-kind { margin-right: 6px; font-weight: 700; }
+.sd-review { margin-bottom: 16px; background: #fffdf5; border: 1px solid #f1d58a; border-radius: 10px; }
+.sd-review > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; padding: 12px 14px; cursor: pointer; }
+.sd-review-title { color: #7a5300; font: 700 14px Manrope, sans-serif; }
+.sd-review-body { display: grid; gap: 10px; padding: 0 14px 14px; }
+.sd-review-tools { display: flex; justify-content: flex-end; }
+.sd-review-tools .sd-toggle { margin: 0; }
+.sd-review-item { padding: 10px 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
+.sd-review-item .sd-toggle { margin-top: 8px; }
+.sd-review-done { opacity: .6; }
+.sd-review-note { margin: 4px 0 6px; color: var(--ink); font-size: 12px; line-height: 1.5; }
 .sd-pickbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; padding: 10px 12px; color: var(--ink-soft); background: var(--orange-pale); border: 1px solid var(--line); border-radius: 8px; font-size: 12px; }
 .sd-pickbar strong { color: var(--ink-deep); }
 .sd-pickbar-actions { display: flex; gap: 14px; }

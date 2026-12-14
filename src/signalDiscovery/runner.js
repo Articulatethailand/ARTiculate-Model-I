@@ -40,11 +40,14 @@ export async function startRun({ run, notes, catalogue, ollamaHost, storage = wi
 
   // notes tagged in an earlier attempt are reused, their text comes from the current notes
   const notesById = new Map(notes.map((note) => [note.note_id, note]))
-  const done = new Map(Object.values(run.tags || {})
+  const reuse = (saved) => new Map(Object.values(saved || {})
     .filter((tag) => !tag.error && notesById.has(tag.note_id))
     .map((tag) => [tag.note_id, { ...tag, text: notesById.get(tag.note_id).text }]))
+  const done = reuse(run.tags)
+  const doneChecks = reuse(run.checks)
 
   run.tags = run.tags || {}
+  run.checks = run.checks || {}
   run.status = 'running'
   run.error = null
   run.updated_at = new Date().toISOString()
@@ -69,12 +72,22 @@ export async function startRun({ run, notes, catalogue, ollamaHost, storage = wi
         saveRun(run, storage)
         emit({ done: index + 1, total, lastTag: tag })
       },
+      checkModel: run.config.checkModel,
+      doneChecks,
+      onChecked: (tag, index, total) => {
+        run.checks[tag.note_id] = withoutText(tag)
+        run.updated_at = new Date().toISOString()
+        saveRun(run, storage)
+        emit({ done: index + 1, total, lastTag: tag })
+      },
       progress: (message, stage) => {
         run.stage = stage
-        emit({ stage, message: message.trim() })
+        // the second pass counts notes again from the start
+        emit({ stage, message: message.trim(), ...(stage === 'checking' ? { done: doneChecks.size, lastTag: null } : {}) })
       },
     })
     run.output = result.catalogue
+    run.review = result.reviewItems
     run.runLog = result.runLog
     run.totals = result.counted.totals
     run.status = 'done'
