@@ -242,3 +242,15 @@ test('a command line run folder with a second opinion opens with its checks', as
   assert.deepEqual(Object.keys(run.tags), ['n1'])
   assert.deepEqual(Object.keys(run.checks), ['n1'])
 })
+
+test('running locally, the feature list is read from the repo file', async () => {
+  const { loadRepoCatalogue, REPO_CATALOGUE_URL } = await import('../src/signalDiscovery/catalogueSource.js')
+  const bytes = readFileSync('model1/catalogue/feature_catalogue.json')
+  let asked = null
+  const fakeFetch = async (url) => { asked = url; return new Response(bytes, { status: 200 }) }
+  const catalogue = await loadRepoCatalogue(fakeFetch)
+  assert.equal(asked, REPO_CATALOGUE_URL)
+  assert.equal(catalogue.features.length, 102)
+  assert.equal(catalogue.source, 'repo')
+  await assert.rejects(loadRepoCatalogue(async () => new Response('missing', { status: 404 })), /404/)
+})

@@ -31,6 +31,18 @@ export async function catalogueFromFile(file) {
   }
 }
 
+// when the app runs on a researcher's own laptop (npm run dev), the feature list is read
+// from the repo automatically. the built website never contains this file, so it stays
+// hidden from facilitators on the deployed site
+export const REPO_CATALOGUE_URL = '/model1/catalogue/feature_catalogue.json'
+
+export async function loadRepoCatalogue(fetchImpl = fetch) {
+  const response = await fetchImpl(REPO_CATALOGUE_URL)
+  if (!response.ok) throw new Error(`Could not read ${REPO_CATALOGUE_URL} (${response.status})`)
+  const catalogue = await catalogueFromFile(new File([await response.arrayBuffer()], 'feature_catalogue.json'))
+  return { ...catalogue, label: 'feature_catalogue.json from the repo', source: 'repo' }
+}
+
 export function saveCatalogue(catalogue, storage = window.localStorage) {
   storage.setItem(STORAGE_KEY, JSON.stringify(catalogue))
 }

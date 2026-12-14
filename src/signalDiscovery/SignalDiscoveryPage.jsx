@@ -7,7 +7,10 @@ import { selectSignals, selectedIdsFor } from '../../model1/src/selection.js'
 import { findReviewItems } from '../../model1/src/review.js'
 import { formatTime } from '../lib/annotationData'
 import { loadAppSessions } from './appData.js'
-import { catalogueFromFile, forgetCatalogue, readSavedCatalogue, saveCatalogue, sha256Hex } from './catalogueSource.js'
+import { catalogueFromFile, forgetCatalogue, loadRepoCatalogue, readSavedCatalogue, saveCatalogue, sha256Hex } from './catalogueSource.js'
+
+// true only when running with npm run dev; the built website leaves this out
+const LOCAL_DEV = import.meta.env.DEV
 import { deleteRun, listRuns, newRunId, readRun, saveRun } from './runStore.js'
 import { activeRunId, startRun, stopRun, subscribe } from './runner.js'
 import { importRunFiles } from './importRun.js'
@@ -150,11 +153,13 @@ function InputsCard({ previewMode, sessionsState, source, setSource, fileNotes, 
     <h3 className="sd-subhead">Feature list</h3>
     <div className="sd-source-body">
       {catalogue
-        ? <div className="sd-catalogue"><strong>{catalogue.label}</strong><span>{catalogue.features.length} features, loaded {new Date(catalogue.loaded_at).toLocaleDateString()}</span><button className="text-button" type="button" onClick={onForgetCatalogue}>Remove</button></div>
-        : <p className="sd-muted">Load the research workbook (.xlsx) or model1/catalogue/feature_catalogue.json.</p>}
+        ? <div className="sd-catalogue"><strong>{catalogue.label}</strong><span>{catalogue.features.length} features{catalogue.source === 'repo' ? ', loaded automatically because the app is running locally' : `, loaded ${new Date(catalogue.loaded_at).toLocaleDateString()}`}</span>{catalogue.source !== 'repo' && <button className="text-button" type="button" onClick={onForgetCatalogue}>Remove</button>}</div>
+        : <p className="sd-muted">{LOCAL_DEV ? 'Reading model1/catalogue/feature_catalogue.json from the repo...' : 'Load the research workbook (.xlsx) or model1/catalogue/feature_catalogue.json.'}</p>}
       <input ref={catalogueInput} className="visually-hidden" type="file" accept=".xlsx,.json" onChange={onCatalogueFile} />
       <button className="button button-secondary" type="button" onClick={() => catalogueInput.current?.click()}>{catalogue ? 'Load a newer version' : 'Load feature list'}</button>
-      <p className="sd-help">Kept only in this browser. It is not part of the app, so facilitators never see the feature list.</p>
+      <p className="sd-help">{LOCAL_DEV
+        ? 'Running locally, so the list from the repo is used unless you load another file. The deployed site never contains it, so facilitators never see the feature list.'
+        : 'Kept only in this browser. It is not part of the app, so facilitators never see the feature list.'}</p>
     </div>
     {inputError && <div className="upload-error" role="alert">{inputError}</div>}
   </section>
@@ -375,6 +380,21 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   const [doubleCheck, setDoubleCheck] = useState(true)
   const [selectedCodes, setSelectedCodes] = useState(() => new Set())
   const [catalogue, setCatalogue] = useState(() => readSavedCatalogue())
+
+  // running locally: use the repo's feature list, refreshed on every visit so a re-extracted
+  // workbook is picked up, unless the researcher loaded a different file themselves
+  useEffect(() => {
+    if (!LOCAL_DEV || (catalogue && catalogue.source !== 'repo')) return
+    let active = true
+    loadRepoCatalogue()
+      .then((loaded) => {
+        if (!active) return
+        saveCatalogue(loaded)
+        setCatalogue(loaded)
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [catalogue?.source])
   const [inputError, setInputError] = useState('')
   const [runs, setRuns] = useState(() => listRuns())
   const [selectedRunId, setSelectedRunId] = useState(() => listRuns()[0]?.id || null)
