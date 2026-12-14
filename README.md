@@ -6,13 +6,27 @@ This prototype collects independent, timestamped free-text observations. Facilit
 
 The frontend includes Supabase integration, but shared saving is inactive until a Supabase project is configured. If no Vite Supabase variables are present, the app opens a clearly labelled local preview mode. Preview data is not authenticated, shared, or suitable for research collection.
 
-## Run locally
+## Run locally (preview only)
+
+Use Node.js 20 or newer. In Terminal, enter the repository directory and install the locked dependencies:
 
 ```bash
-npm install
-cp .env.example .env.local
-npm run dev
+cd /path/to/ARTiculate-Model-I
+npm ci
+VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= npm run dev
 ```
+
+The last command runs the local preview with backend variables blank for that process. It does not edit environment files or backend settings, and it also overrides any placeholder values in an existing `.env.local`. Leave `.env.example` as a template; copying its placeholder values into `.env.local` and running a plain `npm run dev` enables backend mode instead of the preview.
+
+Open the Local URL printed in Terminal (normally `http://localhost:5173/`). Choose **Preview facilitator workflow locally**, select a demo recording, then **Select local video** using a synthetic or approved sample. Once the video is playable, capture a timestamp, write an observation, choose **Add note**, then **Save session**. Notes stay in that browser; after refresh, select the video file again. This preview is not shared or authenticated and is not suitable for research collection.
+
+If a saved preview cannot be opened, use **Retry opening preview** or choose another recording. **Reset saved local preview…** requires confirmation and removes only the selected recording’s saved local session. No data is reset automatically.
+
+Press **Control+C** to stop the server. On later runs, enter the repository directory and repeat the startup command; reinstall dependencies only when needed after dependency changes.
+
+## Configure Supabase
+
+For an approved shared workspace, copy `.env.example` to `.env.local`.
 
 Set these values in `.env.local`:
 
@@ -22,8 +36,6 @@ VITE_SUPABASE_ANON_KEY=your-publishable-anon-key
 ```
 
 Only the public Supabase URL and publishable/anon key belong in frontend environment variables. Never put a service-role key in `.env.local`, source code, or a deployed frontend.
-
-## Configure Supabase
 
 1. Create a Supabase project.
 2. In the Supabase SQL editor, run [`supabase/migrations/20261211000000_trusted_advisor_annotations.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261211000000_trusted_advisor_annotations.sql>) and then [`supabase/migrations/20261212000000_private_recording_videos.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261212000000_private_recording_videos.sql>). The second migration creates the private `trusted-advisor-videos` bucket, recording metadata fields and storage policies.
@@ -55,7 +67,7 @@ npx playwright install chromium
 npm run test:ui
 ```
 
-If Google Chrome is already installed, `PLAYWRIGHT_CHANNEL=chrome npm run test:ui` can use it instead of installing Chromium. Browser tests run a localhost preview, block non-local requests and use generated synthetic video and observations. They cover unsaved-change warnings, unfinished observations, local save failures and reopening saved notes. Export tests round-trip an Excel workbook in memory to check reviewer identity, sheet/column compatibility, zero-note sessions and literal free text. These checks do not verify authentication, shared saving, permissions or live video storage.
+If Google Chrome is already installed, `PLAYWRIGHT_CHANNEL=chrome npm run test:ui` can use it instead of installing Chromium. Browser tests run a localhost preview, block non-local requests and use generated synthetic video and observations. They cover unsaved-change warnings, unfinished observations, playback-gated timestamp capture, damaged-preview recovery, keyboard-accessible dialogs, local save failures and reopening saved notes. Export tests round-trip an Excel workbook in memory to check reviewer identity, sheet/column compatibility, zero-note sessions and literal free text. These checks do not verify authentication, shared saving, permissions or live video storage.
 
 ## Security model
 

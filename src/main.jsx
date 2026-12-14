@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import * as XLSX from 'xlsx'
 import { buildWorkbook, formatTime, sortNotes, SESSION_STATUS_LABELS } from './lib/annotationData'
 import { supabase, supabaseAnonKey, supabaseConfigured, supabaseUrl, VIDEO_BUCKET } from './lib/supabaseClient'
+import { previewStorageKey, readPreviewSession } from './lib/previewSession'
 import './styles.css'
 
 const DEMO_RECORDINGS = [
@@ -267,6 +268,10 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
   const [toast, setToast] = useState(null)
   const [pendingRecordingId, setPendingRecordingId] = useState('')
   const [switchDialogOpen, setSwitchDialogOpen] = useState(false)
+  const [previewLoadFailure, setPreviewLoadFailure] = useState(null)
+  const [resetDialogOpen, setResetDialogOpen] = useState(false)
+  const [resettingPreview, setResettingPreview] = useState(false)
+  const [resetPreviewError, setResetPreviewError] = useState('')
 
   const notify = useCallback((message, tone = 'info') => {
     setToast({ message, tone })
@@ -348,20 +353,27 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
     setSelectedRecordingId(recordingId)
     setLoadingSession(true)
     setSaveError('')
+    setPreviewLoadFailure(null)
     setSession(null)
     setDraft(null)
     clearVideo()
     let loadedSession = null
     if (previewMode) {
-      const raw = window.localStorage.getItem(`articulate-preview-session-${recording.id}`)
-      loadedSession = raw ? JSON.parse(raw) : null
-      const next = loadedSession || emptySession(recording, user.id)
-      if (!next.videoFilename) next.videoFilename = recording.original_filename || ''
-      setSession(next)
-      setVideoFileName(next.videoFilename || '')
-      setSaveState(loadedSession ? 'saved' : 'idle')
-      setLoadingSession(false)
-      return true
+      try {
+        loadedSession = readPreviewSession(window.localStorage, recording, user.id)
+        const next = loadedSession || emptySession(recording, user.id)
+        if (!next.videoFilename) next.videoFilename = recording.original_filename || ''
+        setSession(next)
+        setVideoFileName(next.videoFilename || '')
+        setSaveState(loadedSession ? 'saved' : 'idle')
+        return true
+      } catch (error) {
+        setPreviewLoadFailure({ recordingId: recording.id, message: notifyError(error) })
+        setSaveState('idle')
+        return false
+      } finally {
+        setLoadingSession(false)
+      }
     }
     const { data: sessionRow, error: sessionError } = await supabase.from('annotation_sessions').select('*').eq('recording_id', recording.id).eq('facilitator_id', user.id).maybeSingle()
     if (sessionError) {
@@ -387,6 +399,22 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
     await loadSignedVideo(recording)
     setLoadingSession(false)
     return true
+  }
+
+  async function resetSavedPreview() {
+    if (!previewMode || !previewLoadFailure || resettingPreview) return
+    const recordingId = previewLoadFailure.recordingId
+    setResettingPreview(true)
+    setResetPreviewError('')
+    try {
+      window.localStorage.removeItem(previewStorageKey(recordingId))
+      setResetDialogOpen(false)
+      await openSession(recordingId)
+    } catch {
+      setResetPreviewError('The saved preview could not be reset. Browser storage may be unavailable. Your saved data has not been changed.')
+    } finally {
+      setResettingPreview(false)
+    }
   }
 
   function requestRecordingChange(nextId, reload = false) {
@@ -500,7 +528,7 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
     return loadSignedVideo(selectedRecording)
   }
 
-  return <><section className="page-intro"><div><div className="eyebrow">FACILITATOR WORKSPACE <span className="eyebrow-line" /></div><h1>Watch closely.<br /><em>Write what you notice.</em></h1><p className="intro-copy">Review the interaction independently, capture the moments that stand out, and preserve your observations for later research analysis.</p></div><div className="intro-note"><div className="note-label">INDEPENDENT ANNOTATION</div><p>Record any observations you consider relevant to the interaction. No predefined signals, examples, model suggestions or automatic scores appear here.</p></div></section><section className="session-card recording-picker-card"><div className="session-card-top"><div><div className="section-kicker">ASSIGNED RECORDING</div><h2>Choose a recording to annotate</h2></div><div className="signed-in-meta">Signed in as <strong>{profile.display_name || profile.email || user.email}</strong></div></div><div className="recording-picker-row"><label className="field-label">Recording<select value={selectedRecordingId} onChange={(event) => requestRecordingChange(event.target.value)} disabled={loadingRecordings || loadingSession || saving}><option value="">{loadingRecordings ? 'Loading assigned recordings…' : recordings.length ? 'Select a recording' : 'No recordings assigned'}</option>{recordings.map((recording) => <option key={recording.id} value={recording.id}>{recording.recording_code}{recording.display_name ? ` — ${recording.display_name}` : ''}</option>)}</select></label><button className="button button-primary session-submit" type="button" onClick={() => requestRecordingChange(selectedRecordingId, true)} disabled={!selectedRecording || loadingSession || saving}>{loadingSession ? 'Opening…' : session ? 'Reload session' : 'Open session'} <span>↗</span></button></div>{!previewMode && !loadingRecordings && !recordings.length && <p className="setup-inline-note">No ready recordings are assigned to this account yet. A researcher must upload a video and add an assignment in Supabase.</p>}</section>{!session ? <section className="empty-workspace"><div className="empty-number">01</div><div><h2>Choose an assigned recording to begin</h2><p>Your session and notes are private to your authenticated facilitator account. Other facilitators’ notes never appear here.</p></div><div className="empty-next">Select a Recording above <span>↗</span></div></section> : <AnnotationWorkspace onCancelDraft={cancelDraft} draft={draft} setDraft={setDraft} session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={retryPlayback} handleVideoFile={previewMode ? handleVideoFile : null} addNote={addNote} updateNote={updateNote} deleteNote={deleteNote} updateStatus={updateStatus} onSave={saveSession} saveState={draft && ['idle', 'saved'].includes(saveState) ? 'unsaved' : saveState} saveError={saveError} previewMode={previewMode} notify={notify} />}{switchDialogOpen && <SwitchDialog saving={saving} onSave={() => confirmSwitch(true)} onDiscard={() => confirmSwitch(false)} onCancel={() => { setSwitchDialogOpen(false); setPendingRecordingId('') }} />}{toast && <div className={`toast toast-${toast.tone}`} role="status" aria-live="polite">{toast.message}</div>}</>
+  return <><section className="page-intro"><div><div className="eyebrow">FACILITATOR WORKSPACE <span className="eyebrow-line" /></div><h1>Watch closely.<br /><em>Write what you notice.</em></h1><p className="intro-copy">Review the interaction independently, capture the moments that stand out, and preserve your observations for later research analysis.</p></div><div className="intro-note"><div className="note-label">INDEPENDENT ANNOTATION</div><p>Record any observations you consider relevant to the interaction. No predefined signals, examples, model suggestions or automatic scores appear here.</p></div></section><section className="session-card recording-picker-card"><div className="session-card-top"><div><div className="section-kicker">ASSIGNED RECORDING</div><h2>Choose a recording to annotate</h2></div><div className="signed-in-meta">Signed in as <strong>{profile.display_name || profile.email || user.email}</strong></div></div><div className="recording-picker-row"><label className="field-label">Recording<select value={selectedRecordingId} onChange={(event) => requestRecordingChange(event.target.value)} disabled={loadingRecordings || loadingSession || saving}><option value="">{loadingRecordings ? 'Loading assigned recordings…' : recordings.length ? 'Select a recording' : 'No recordings assigned'}</option>{recordings.map((recording) => <option key={recording.id} value={recording.id}>{recording.recording_code}{recording.display_name ? ` — ${recording.display_name}` : ''}</option>)}</select></label><button className="button button-primary session-submit" type="button" onClick={() => requestRecordingChange(selectedRecordingId, true)} disabled={!selectedRecording || loadingSession || saving}>{loadingSession ? 'Opening…' : session ? 'Reload session' : 'Open session'} <span>↗</span></button></div>{!previewMode && !loadingRecordings && !recordings.length && <p className="setup-inline-note">No ready recordings are assigned to this account yet. A researcher must upload a video and add an assignment in Supabase.</p>}</section>{previewLoadFailure && <section className="preview-recovery" aria-label="Local preview recovery"><div role="alert"><h2>Could not open saved local preview</h2><p>{previewLoadFailure.message}</p></div><p>Your saved data has not been changed. You can retry, choose another recording, or explicitly reset only this recording’s saved local preview.</p><div className="confirm-actions"><button className="button button-secondary" type="button" onClick={() => openSession(previewLoadFailure.recordingId)} disabled={loadingSession}>Retry opening preview</button><button className="button button-secondary" type="button" onClick={() => { setResetPreviewError(''); setResetDialogOpen(true) }}>Reset saved local preview…</button></div></section>}{!session && !previewLoadFailure ? <section className="empty-workspace"><div className="empty-number">01</div><div><h2>Choose an assigned recording to begin</h2><p>Your session and notes are private to your authenticated facilitator account. Other facilitators’ notes never appear here.</p></div><div className="empty-next">Select a Recording above <span>↗</span></div></section> : session ? <AnnotationWorkspace onCancelDraft={cancelDraft} draft={draft} setDraft={setDraft} session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={retryPlayback} handleVideoFile={previewMode ? handleVideoFile : null} addNote={addNote} updateNote={updateNote} deleteNote={deleteNote} updateStatus={updateStatus} onSave={saveSession} saveState={draft && ['idle', 'saved'].includes(saveState) ? 'unsaved' : saveState} saveError={saveError} previewMode={previewMode} notify={notify} /> : null}{resetDialogOpen && <PreviewResetDialog busy={resettingPreview} error={resetPreviewError} onCancel={() => setResetDialogOpen(false)} onReset={resetSavedPreview} />}{switchDialogOpen && <SwitchDialog saving={saving} onSave={() => confirmSwitch(true)} onDiscard={() => confirmSwitch(false)} onCancel={() => { setSwitchDialogOpen(false); setPendingRecordingId('') }} />}{toast && <div className={`toast toast-${toast.tone}`} role="status" aria-live="polite">{toast.message}</div>}</>
 }
 
 function AnnotationWorkspace({ onCancelDraft, draft, setDraft, session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, addNote, updateNote, deleteNote, updateStatus, onSave, saveState, saveError, previewMode, notify }) {
@@ -508,15 +536,23 @@ function AnnotationWorkspace({ onCancelDraft, draft, setDraft, session, videoUrl
   const composerRef = useRef(null)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
+  const [readyVideoUrl, setReadyVideoUrl] = useState(null)
   const notes = sortNotes(session.notes)
 
-  useEffect(() => { setCurrentTime(0); setDuration(0) }, [videoUrl])
+  useEffect(() => { setCurrentTime(0); setDuration(0); setReadyVideoUrl(null) }, [videoUrl])
   useEffect(() => { if (draft) window.requestAnimationFrame(() => composerRef.current?.focus()) }, [draft?.id])
+
+  const canCapture = Boolean(videoUrl && readyVideoUrl === videoUrl && !loadingVideo && !playbackError)
+
+  function playbackReady() {
+    const video = videoRef.current
+    if (video && video.readyState >= 2 && !video.error && !video.seeking) setReadyVideoUrl(videoUrl)
+  }
 
   function captureNote() {
     if (draft) { composerRef.current?.focus(); return }
     const seconds = videoRef.current?.currentTime
-    if (!videoRef.current || !Number.isFinite(seconds)) { notify('Open a playable video before capturing a timestamp.', 'error'); return }
+    if (!canCapture || !videoRef.current || videoRef.current.readyState < 2 || videoRef.current.error || videoRef.current.seeking || !Number.isFinite(seconds)) { notify('Open a playable video before capturing a timestamp.', 'error'); return }
     setDraft({ id: makeUuid(), timestampSeconds: Math.round(seconds * 100) / 100, text: '' })
   }
   function saveDraft() {
@@ -527,11 +563,50 @@ function AnnotationWorkspace({ onCancelDraft, draft, setDraft, session, videoUrl
   }
   function seekTo(seconds) { if (videoRef.current) { videoRef.current.currentTime = seconds; videoRef.current.focus(); setCurrentTime(seconds) } }
 
-  return <fieldset className="annotation-fields" disabled={saveState === 'saving'}><div className="annotation-layout"><VideoPanel session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={onRetryPlayback} handleVideoFile={handleVideoFile} videoRef={videoRef} currentTime={currentTime} duration={duration} onTimeUpdate={setCurrentTime} onDuration={setDuration} previewMode={previewMode} /><section className="annotation-column notes-column" aria-label="Facilitator free-text observations"><div className="annotation-toolbar notes-toolbar"><div><div className="section-kicker">FREE-TEXT NOTES</div><h2>Facilitator observations</h2><p className="toolbar-copy">Describe what you notice without selecting a predefined label.</p></div><div className="toolbar-actions"><label className="session-status-control">Session status<select value={session.status} onChange={(event) => updateStatus(event.target.value)} aria-label="Session status"><option value="draft">Draft</option><option value="completed">Completed</option></select></label><SaveStateBadge state={saveState} /></div></div><div className="guidance-strip"><span className="guidance-icon">i</span><span>Record any observations you consider relevant to the interaction. Notes are preserved as written for later analysis.</span></div><div className="note-action-row"><div><strong>{notes.length} observation{notes.length === 1 ? '' : 's'}</strong><span>Sorted by timestamp · multiple notes may share a timestamp</span></div><button className="button button-primary" type="button" onClick={captureNote} disabled={!videoUrl || loadingVideo || Boolean(draft)}>Add note at current time <span>◷</span></button></div>{draft && <NoteComposer draft={draft} setDraft={setDraft} composerRef={composerRef} onCancel={onCancelDraft} onSave={saveDraft} />}{notes.length ? <div className="notes-list">{notes.map((note) => <NoteCard key={note.id} note={note} updateNote={updateNote} deleteNote={deleteNote} seekTo={seekTo} />)}</div> : <div className="no-results notes-empty"><div className="empty-number">∴</div><h3>No observations yet</h3><p>Start the video, pause when something stands out, then capture the current time and write what you noticed.</p></div>}<SavePanel onSave={onSave} saveState={saveState} saveError={saveError} previewMode={previewMode} noteCount={notes.length} /></section></div></fieldset>
+  return <fieldset className="annotation-fields" disabled={saveState === 'saving'}><div className="annotation-layout"><VideoPanel session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={onRetryPlayback} handleVideoFile={handleVideoFile} videoRef={videoRef} currentTime={currentTime} duration={duration} onTimeUpdate={setCurrentTime} onDuration={setDuration} onPlaybackReady={playbackReady} onPlaybackUnavailable={() => setReadyVideoUrl(null)} previewMode={previewMode} /><section className="annotation-column notes-column" aria-label="Facilitator free-text observations"><div className="annotation-toolbar notes-toolbar"><div><div className="section-kicker">FREE-TEXT NOTES</div><h2>Facilitator observations</h2><p className="toolbar-copy">Describe what you notice without selecting a predefined label.</p></div><div className="toolbar-actions"><label className="session-status-control">Session status<select value={session.status} onChange={(event) => updateStatus(event.target.value)} aria-label="Session status"><option value="draft">Draft</option><option value="completed">Completed</option></select></label><SaveStateBadge state={saveState} /></div></div><div className="guidance-strip"><span className="guidance-icon">i</span><span>Record any observations you consider relevant to the interaction. Notes are preserved as written for later analysis.</span></div><div className="note-action-row"><div><strong>{notes.length} observation{notes.length === 1 ? '' : 's'}</strong><span>Sorted by timestamp · multiple notes may share a timestamp</span></div><button className="button button-primary" type="button" onClick={captureNote} disabled={!canCapture || Boolean(draft)}>Add note at current time <span>◷</span></button></div>{draft && <NoteComposer draft={draft} setDraft={setDraft} composerRef={composerRef} onCancel={onCancelDraft} onSave={saveDraft} />}{notes.length ? <div className="notes-list">{notes.map((note) => <NoteCard key={note.id} note={note} updateNote={updateNote} deleteNote={deleteNote} seekTo={seekTo} />)}</div> : <div className="no-results notes-empty"><div className="empty-number">∴</div><h3>No observations yet</h3><p>Start the video, pause when something stands out, then capture the current time and write what you noticed.</p></div>}<SavePanel onSave={onSave} saveState={saveState} saveError={saveError} previewMode={previewMode} noteCount={notes.length} /></section></div></fieldset>
+}
+
+function ConfirmationDialog({ labelId, descriptionId, busy, onCancel, children }) {
+  const dialogRef = useRef(null)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    const previousFocus = document.activeElement
+    dialog.showModal()
+    dialog.querySelector('[autofocus]')?.focus()
+    return () => {
+      if (dialog.open) dialog.close()
+      if (previousFocus?.isConnected) previousFocus.focus()
+    }
+  }, [])
+
+  function keepFocusInDialog(event) {
+    if (event.key !== 'Tab') return
+    const controls = [...dialogRef.current.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')]
+      .filter(element => element.getClientRects().length > 0)
+    const first = controls[0]
+    const last = controls[controls.length - 1]
+    if (!first) {
+      event.preventDefault()
+      dialogRef.current.focus()
+    } else if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && (document.activeElement === last || document.activeElement === dialogRef.current)) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
+
+  return <dialog ref={dialogRef} className="confirm-dialog" tabIndex="-1" aria-labelledby={labelId} aria-describedby={descriptionId} onKeyDown={keepFocusInDialog} onCancel={(event) => { event.preventDefault(); if (!busy) onCancel() }}>{children}</dialog>
 }
 
 function SwitchDialog({ saving, onSave, onDiscard, onCancel }) {
-  return <div className="modal-backdrop" role="presentation"><section className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="switch-dialog-title"><div className="section-kicker">UNSAVED CHANGES</div><h2 id="switch-dialog-title">Save before continuing?</h2><p>Your current observations or session changes have not been saved. Save them or discard them before continuing. Add or cancel any unfinished observation first.</p><div className="confirm-actions"><button className="button button-secondary" type="button" onClick={onCancel} disabled={saving}>Cancel</button><button className="button button-secondary" type="button" onClick={onDiscard} disabled={saving}>Discard changes</button><button className="button button-primary" type="button" onClick={onSave} disabled={saving}>{saving ? 'Saving…' : 'Save and continue'}</button></div></section></div>
+  return <ConfirmationDialog labelId="switch-dialog-title" descriptionId="switch-dialog-description" busy={saving} onCancel={onCancel}><div className="section-kicker">UNSAVED CHANGES</div><h2 id="switch-dialog-title">Save before continuing?</h2><p id="switch-dialog-description">Your current observations or session changes have not been saved. Save them or discard them before continuing. Add or cancel any unfinished observation first.</p><div className="confirm-actions"><button className="button button-secondary" type="button" autoFocus onClick={onCancel} disabled={saving}>Cancel</button><button className="button button-secondary" type="button" onClick={onDiscard} disabled={saving}>Discard changes</button><button className="button button-primary" type="button" onClick={onSave} disabled={saving}>{saving ? 'Saving…' : 'Save and continue'}</button></div></ConfirmationDialog>
+}
+
+function PreviewResetDialog({ busy, error, onCancel, onReset }) {
+  return <ConfirmationDialog labelId="preview-reset-title" descriptionId="preview-reset-description" busy={busy} onCancel={onCancel}><div className="section-kicker">LOCAL PREVIEW ONLY</div><h2 id="preview-reset-title">Reset this recording’s saved preview?</h2><p id="preview-reset-description">This removes only the selected recording’s saved local session and observations from this browser. It cannot be undone. Other recordings and video files are unaffected. Cancel keeps the saved data.</p>{error && <p className="save-error" role="alert">{error}</p>}<div className="confirm-actions"><button className="button button-secondary" type="button" autoFocus onClick={onCancel} disabled={busy}>Cancel</button><button className="button button-primary" type="button" onClick={onReset} disabled={busy}>{busy ? 'Resetting…' : 'Reset local preview'}</button></div></ConfirmationDialog>
 }
 
 function SaveStateBadge({ state }) {
@@ -539,9 +614,9 @@ function SaveStateBadge({ state }) {
   return <span className={`save-state save-state-${state}`}><span className="save-state-dot" />{labels[state] || labels.idle}</span>
 }
 
-function VideoPanel({ session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, videoRef, currentTime, duration, onTimeUpdate, onDuration, previewMode }) {
+function VideoPanel({ session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, videoRef, currentTime, duration, onTimeUpdate, onDuration, onPlaybackReady, onPlaybackUnavailable, previewMode }) {
   const fileInputRef = useRef(null)
-  return <aside className="video-panel"><div className="video-panel-heading"><div><div className="section-kicker">RECORDING</div><h2>{session.recordingCode}</h2></div><span className="local-pill">{videoIsRemote ? 'Private playback' : 'Local preview'}</span></div><div className="video-frame">{videoUrl ? <video ref={videoRef} src={videoUrl} controls onError={playbackError ? undefined : onRetryPlayback} onTimeUpdate={(event) => onTimeUpdate(event.currentTarget.currentTime)} onLoadedMetadata={(event) => onDuration(event.currentTarget.duration)} aria-label={`Video for ${session.recordingCode}`} /> : <div className="video-placeholder"><div className="play-glyph">{loadingVideo ? '…' : '▶'}</div><strong>{loadingVideo ? 'Opening private video…' : 'Video unavailable'}</strong><span>{loadingVideo ? 'Refreshing secure playback access.' : 'The researcher may need to finish the upload or restore access.'}</span></div>}</div><div className="video-time-row"><span className="time-current">{formatTime(currentTime)}</span><span className="time-divider">/</span><span>{formatTime(duration)}</span><span className="time-help">Use the native player controls to play, pause and seek</span></div>{playbackError && <div className="playback-error" role="alert"><strong>Playback unavailable.</strong><span>{playbackError}</span><button className="text-button" type="button" onClick={onRetryPlayback}>Retry playback</button></div>}{handleVideoFile && <><input ref={fileInputRef} className="visually-hidden" type="file" accept="video/*" onChange={handleVideoFile} /><button className="button button-secondary select-video-button" type="button" onClick={() => fileInputRef.current?.click()}><span className="button-icon">＋</span>{videoUrl ? 'Replace local video' : 'Select local video'}</button></>}<div className="filename-block"><span className="file-icon">▧</span><div><span className="file-label">Original filename</span><strong>{videoFileName || session.videoFilename || 'Not available'}</strong></div></div>{!videoIsRemote && !videoUrl && session.videoFilename && <div className="video-reselect-note"><strong>Select this file again after refresh.</strong><span>A matching filename does not prove it is the correct recording.</span></div>}<div className="video-evidence-note"><span className="evidence-dot" />{previewMode ? 'This preview keeps video local.' : 'Private video playback uses a short-lived signed URL. The file is not stored in the browser.'}</div><div className="video-session-meta"><span>Recording</span><strong>{session.recordingCode}</strong><span>Facilitator</span><strong>{session.facilitatorId}</strong><span>Status</span><strong>{SESSION_STATUS_LABELS[session.status]}</strong></div></aside>
+  return <aside className="video-panel"><div className="video-panel-heading"><div><div className="section-kicker">RECORDING</div><h2>{session.recordingCode}</h2></div><span className="local-pill">{videoIsRemote ? 'Private playback' : 'Local preview'}</span></div><div className="video-frame">{videoUrl ? <video key={videoUrl} ref={videoRef} src={videoUrl} controls onError={() => { onPlaybackUnavailable(); if (!playbackError) onRetryPlayback() }} onEmptied={onPlaybackUnavailable} onSeeking={onPlaybackUnavailable} onSeeked={onPlaybackReady} onLoadedData={onPlaybackReady} onCanPlay={onPlaybackReady} onTimeUpdate={(event) => onTimeUpdate(event.currentTarget.currentTime)} onLoadedMetadata={(event) => onDuration(event.currentTarget.duration)} aria-label={`Video for ${session.recordingCode}`} /> : <div className="video-placeholder"><div className="play-glyph">{loadingVideo ? '…' : '▶'}</div><strong>{loadingVideo ? 'Opening private video…' : 'Video unavailable'}</strong><span>{loadingVideo ? 'Refreshing secure playback access.' : 'The researcher may need to finish the upload or restore access.'}</span></div>}</div><div className="video-time-row"><span className="time-current">{formatTime(currentTime)}</span><span className="time-divider">/</span><span>{formatTime(duration)}</span><span className="time-help">Use the native player controls to play, pause and seek</span></div>{playbackError && <div className="playback-error" role="alert"><strong>Playback unavailable.</strong><span>{playbackError}</span><button className="text-button" type="button" onClick={onRetryPlayback}>Retry playback</button></div>}{handleVideoFile && <><input ref={fileInputRef} className="visually-hidden" type="file" accept="video/*" onChange={handleVideoFile} /><button className="button button-secondary select-video-button" type="button" onClick={() => fileInputRef.current?.click()}><span className="button-icon">＋</span>{videoUrl ? 'Replace local video' : 'Select local video'}</button></>}<div className="filename-block"><span className="file-icon">▧</span><div><span className="file-label">Original filename</span><strong>{videoFileName || session.videoFilename || 'Not available'}</strong></div></div>{!videoIsRemote && !videoUrl && session.videoFilename && <div className="video-reselect-note"><strong>Select this file again after refresh.</strong><span>A matching filename does not prove it is the correct recording.</span></div>}<div className="video-evidence-note"><span className="evidence-dot" />{previewMode ? 'This preview keeps video local.' : 'Private video playback uses a short-lived signed URL. The file is not stored in the browser.'}</div><div className="video-session-meta"><span>Recording</span><strong>{session.recordingCode}</strong><span>Facilitator</span><strong>{session.facilitatorId}</strong><span>Status</span><strong>{SESSION_STATUS_LABELS[session.status]}</strong></div></aside>
 }
 
 function NoteComposer({ draft, setDraft, composerRef, onCancel, onSave }) {

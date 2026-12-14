@@ -409,11 +409,14 @@ h1 em { color: var(--orange); font-style: normal; }
 .catalog-pending { color: #987332; background: var(--yellow-pale); }
 .catalog-failed { color: #a34e47; background: var(--red-pale); }
 .catalog-empty { margin: 14px 0 0; color: var(--muted); font-size: 11px; }
-.modal-backdrop { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(16,35,47,.45); z-index: 30; }
-.confirm-dialog { width: min(470px, 100%); padding: 24px; background: var(--paper); border-radius: 13px; box-shadow: var(--shadow); }
+.confirm-dialog { width: 470px; max-width: calc(100vw - 40px); max-height: calc(100dvh - 40px); margin: auto; padding: 24px; overflow: auto; color: var(--ink); background: var(--paper); border: 0; border-radius: 13px; box-shadow: var(--shadow); }
+.confirm-dialog::backdrop { background: rgba(16,35,47,.45); }
 .confirm-dialog h2 { margin: 7px 0 8px; color: var(--ink-deep); font: 700 22px Manrope, sans-serif; letter-spacing: -.05em; }
 .confirm-dialog p { margin-bottom: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
 .confirm-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.preview-recovery { margin-bottom: 24px; padding: 20px; background: var(--paper); border: 1px solid var(--line); border-radius: 13px; }
+.preview-recovery h2 { margin: 0 0 10px; font-size: 20px; }
+.preview-recovery p { color: var(--ink-soft); font-size: 13px; line-height: 1.55; }
 .toolbar-actions { display: flex; align-items: center; gap: 10px; }
 .save-state { display: inline-flex; align-items: center; gap: 6px; padding: 7px 8px; color: var(--muted); background: #eff2ef; border-radius: 6px; font: 500 9px DM Mono, monospace; white-space: nowrap; }
 .save-state-dot { width: 6px; height: 6px; display: inline-block; border-radius: 50%; background: var(--muted-light); }
