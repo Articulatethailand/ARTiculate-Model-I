@@ -64,7 +64,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .brand-lockup.auth-brand { display: block; min-width: 0; }
 .brand-lockup.header-brand { min-width: 78px; }
 .brand-logo { display: block; flex: none; width: 78px; height: 60px; object-fit: contain; }
-.auth-brand .brand-logo { width: 150px; height: 110px; margin: -10px 0 0 -10px; }
+.auth-brand .brand-logo { width: 150px; height: 110px; margin: -10px 0 0 -30px; object-position: left center; }
 .brand-mark {
   width: 36px;
   height: 36px;
