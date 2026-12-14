@@ -141,3 +141,22 @@ test('a stopped run keeps its progress and resumes without re-reading finished n
   const retagged = second.calls.filter((content) => content.startsWith('Facilitator note')).length
   assert.equal(retagged, 3 - tagged)
 })
+
+test('only the chosen signals go to model 2, re-ranked within each category with their ids kept', async () => {
+  const { selectSignals, selectedIdsFor } = await import('../model1/src/selection.js')
+  const sample = JSON.parse(readFileSync('model1/contract/sample_signal_catalogue.json', 'utf8'))
+  assert.equal(selectedIdsFor(sample).length, 12)
+  assert.deepEqual(selectedIdsFor(sample, ['SIG-001', 'SIG-005']).slice(0, 3), ['SIG-002', 'SIG-003', 'SIG-004'])
+
+  // keep SIG-002 and SIG-003 from the first category, nothing from the second, SIG-009 from the third
+  const picked = selectSignals(sample, ['SIG-002', 'SIG-003', 'SIG-009'], { selectedAt: '2026-12-14T09:00:00Z' })
+  assert.deepEqual(picked.categories.map((category) => category.category_id), ['CAT-01', 'CAT-03'])
+  assert.deepEqual(picked.categories[0].signals.map((signal) => [signal.signal_id, signal.rank]), [['SIG-002', 1], ['SIG-003', 2]])
+  assert.deepEqual(picked.categories[1].signals.map((signal) => [signal.signal_id, signal.rank]), [['SIG-009', 1]])
+  assert.equal(picked.selection.selected_signals, 3)
+  assert.equal(picked.selection.total_signals, 12)
+  assert.equal(picked.selection.excluded_signal_ids.length, 9)
+  assert.equal(picked.output_type, 'communication_signal_catalogue')
+  // the original catalogue is left untouched
+  assert.equal(sample.categories[0].signals[1].rank, 2)
+})

@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx'
 import { createOllamaClient } from '../../model1/src/ollama.js'
 import { notesFromExportBook, notesFromJson, notesFromSessions, prepareNotes } from '../../model1/src/notes.js'
 import { DEFAULT_DATA_STATUS, MEASURED, MODELS } from '../../model1/src/defaults.js'
+import { selectSignals, selectedIdsFor } from '../../model1/src/selection.js'
 import { formatTime } from '../lib/annotationData'
 import { loadAppSessions } from './appData.js'
 import { catalogueFromFile, forgetCatalogue, readSavedCatalogue, saveCatalogue, sha256Hex } from './catalogueSource.js'
@@ -181,7 +182,7 @@ function RunCard({ canRun, blockers, prepared, live, running, onRun, onStop }) {
   </section>
 }
 
-function SignalRow({ signal, run, notesById, facilitatorLabels, catalogueById }) {
+function SignalRow({ signal, run, notesById, facilitatorLabels, catalogueById, selected, onToggle }) {
   const tags = Object.values(run.tags || {})
   const quotesByNote = {}
   for (const tag of tags) {
@@ -192,7 +193,10 @@ function SignalRow({ signal, run, notesById, facilitatorLabels, catalogueById })
       }
     }
   }
-  return <details className="sd-signal">
+  // the tick box sits outside the details so ticking it does not open the signal
+  return <div className={selected ? 'sd-signal-row' : 'sd-signal-row sd-off'}>
+    <input className="sd-pick" type="checkbox" checked={selected} onChange={onToggle} aria-label={`Send to Model 2: ${signal.signal}`} title="Send to Model 2" />
+    <details className="sd-signal">
     <summary>
       <span className="sd-rank">{signal.rank}</span>
       <span className="sd-signal-text">{signal.signal}{signal.is_new_candidate && <span className="sd-new">New</span>}</span>
@@ -215,11 +219,37 @@ function SignalRow({ signal, run, notesById, facilitatorLabels, catalogueById })
         })}
       </div>
     </div>
-  </details>
+    </details>
+  </div>
 }
 
-function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById, onResume, onDelete, canResume }) {
+// ticks every signal in a category, shows a dash when only some are ticked
+function CategoryPick({ ids, selected, onChange, label }) {
+  const box = useRef(null)
+  const count = ids.filter((id) => selected.has(id)).length
+  useEffect(() => { if (box.current) box.current.indeterminate = count > 0 && count < ids.length }, [count, ids.length])
+  return <input ref={box} className="sd-pick" type="checkbox" checked={count === ids.length} onChange={() => onChange(ids, count < ids.length)} aria-label={`Send all of ${label} to Model 2`} title="Send this whole category to Model 2" />
+}
+
+function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById, onResume, onDelete, canResume, onSelectionChange }) {
   const output = run.output
+  const selectedIds = output ? selectedIdsFor(output, run.excluded_signal_ids) : []
+  const selected = new Set(selectedIds)
+  const allIds = output ? selectedIdsFor(output) : []
+  // the run stores what was left out, so this turns a set of ticked ids back into that list
+  const setSelected = (next) => onSelectionChange(allIds.filter((id) => !next.has(id)))
+  const toggle = (id) => {
+    const next = new Set(selected)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setSelected(next)
+  }
+  const setMany = (ids, include) => {
+    const next = new Set(selected)
+    ids.forEach((id) => (include ? next.add(id) : next.delete(id)))
+    setSelected(next)
+  }
+  const forModel2 = () => selectSignals(output, selectedIds)
   const totals = run.totals || {}
   const provenance = output?.provenance || {}
   const signals = output ? output.categories.reduce((sum, category) => sum + category.signals.length, 0) : 0
@@ -233,8 +263,8 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
       </div>
       <div className="dashboard-actions">
         {(status === 'stopped' || status === 'failed' || status === 'interrupted') && <button className="button button-primary" type="button" disabled={!canResume} onClick={onResume}>Resume</button>}
-        {output && <button className="button button-primary" type="button" onClick={() => download(`signal_catalogue_${run.id}.json`, output)}>Download for Model 2 <span>↓</span></button>}
-        {output && <button className="button button-secondary" type="button" onClick={() => download(`signal_discovery_run_${run.id}.json`, { signal_catalogue: output, tags: Object.values(run.tags || {}), totals: run.totals || null, run_log: run.runLog || null, evaluation: run.evaluation || null })}>Download everything</button>}
+        {output && <button className="button button-primary" type="button" disabled={!selectedIds.length} onClick={() => download(`signal_catalogue_${run.id}${selectedIds.length < allIds.length ? `_${selectedIds.length}-signals` : ''}.json`, forModel2())}>Download for Model 2 ({selectedIds.length}) <span>↓</span></button>}
+        {output && <button className="button button-secondary" type="button" onClick={() => download(`signal_discovery_run_${run.id}.json`, { signal_catalogue: output, for_model_2: forModel2(), tags: Object.values(run.tags || {}), totals: run.totals || null, run_log: run.runLog || null, evaluation: run.evaluation || null })}>Download everything</button>}
         <button className="button button-secondary" type="button" onClick={onDelete}>Delete</button>
       </div>
     </div>
@@ -254,10 +284,21 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
       </div>
       <div className="sd-info"><span className="sd-info-icon">i</span><span>{output.data_status} Scores are the model's judgement and need facilitator review{totals.unverified_tags ? `. ${totals.unverified_tags} tag(s) were left out because the quoted words were not in the note` : ''}{totals.irrelevant_notes ? `. ${totals.irrelevant_notes} note(s) were off-topic` : ''}.</span></div>
       {run.evaluation && <div className="sd-eval">Against the fake answers: precision {Math.round(run.evaluation.precision * 100)}%, recall {Math.round(run.evaluation.recall * 100)}%, F1 {Math.round(run.evaluation.f1 * 100)}%.</div>}
-      {output.categories.map((category) => <div key={category.category_id} className="sd-category">
-        <div className="sd-category-head"><span className="sd-cat-id">{category.category_id}</span><h3>{category.category}</h3><span className="sd-muted">{category.signals.length} signal{category.signals.length === 1 ? '' : 's'}</span></div>
-        {category.signals.map((signal) => <SignalRow key={signal.signal_id} signal={signal} run={run} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} />)}
-      </div>)}
+      <div className="sd-pickbar">
+        <span><strong>{selectedIds.length}</strong> of {allIds.length} signals will go to Model 2. Tick the ones to keep.</span>
+        <span className="sd-pickbar-actions">
+          <button className="text-button" type="button" onClick={() => setSelected(new Set(allIds))}>Select all</button>
+          <button className="text-button" type="button" onClick={() => setSelected(new Set())}>Clear all</button>
+        </span>
+      </div>
+      {output.categories.map((category) => {
+        const ids = category.signals.map((signal) => signal.signal_id)
+        const kept = ids.filter((id) => selected.has(id)).length
+        return <div key={category.category_id} className="sd-category">
+          <div className="sd-category-head"><CategoryPick ids={ids} selected={selected} onChange={setMany} label={category.category} /><span className="sd-cat-id">{category.category_id}</span><h3>{category.category}</h3><span className="sd-muted">{kept} of {ids.length} signal{ids.length === 1 ? '' : 's'} selected</span></div>
+          {category.signals.map((signal) => <SignalRow key={signal.signal_id} signal={signal} run={run} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} selected={selected.has(signal.signal_id)} onToggle={() => toggle(signal.signal_id)} />)}
+        </div>
+      })}
     </>}
   </section>
 }
@@ -431,6 +472,15 @@ export default function SignalDiscoveryPage({ previewMode = false }) {
     launch(run, notes)
   }
 
+  // the choice of signals for model 2 is saved with the run, so it is still there after a reload
+  function onSelectionChange(excludedIds) {
+    const run = readRun(selectedRun.id)
+    run.excluded_signal_ids = excludedIds
+    saveRun(run)
+    setRuns(listRuns())
+    setRunVersion((n) => n + 1)
+  }
+
   function onDelete() {
     if (!window.confirm('Delete this run from this browser? This cannot be undone.')) return
     deleteRun(selectedRun.id)
@@ -481,11 +531,11 @@ export default function SignalDiscoveryPage({ previewMode = false }) {
         ? <div className="sd-run-list">{runs.map((entry) => <button key={entry.id} type="button" className={entry.id === selectedRunId ? 'sd-run active' : 'sd-run'} onClick={() => setSelectedRunId(entry.id)}>
           <strong>{entry.label}</strong>
           <span>{new Date(entry.created_at).toLocaleString()}</span>
-          <span><StatusBadge status={entry.status === 'running' && activeRunId() !== entry.id ? 'interrupted' : entry.source === 'imported' ? 'imported' : entry.status} />{entry.signal_count ? ` ${entry.signal_count} signals` : ''}</span>
+          <span><StatusBadge status={entry.status === 'running' && activeRunId() !== entry.id ? 'interrupted' : entry.source === 'imported' ? 'imported' : entry.status} />{entry.signal_count ? ` ${entry.selected_count ?? entry.signal_count} of ${entry.signal_count} signals for Model 2` : ''}</span>
         </button>)}</div>
         : <div className="queue-empty"><h3>No runs yet</h3><p>Run Signal Discovery above, or open the files from a command line run (signal_catalogue.json and tags.jsonl).</p></div>}
     </section>
 
-    {selectedRun && <Results run={selectedRun} interrupted={interrupted} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} onResume={onResume} onDelete={onDelete} canResume={!running && ollama.status === 'ready'} />}
+    {selectedRun && <Results run={selectedRun} interrupted={interrupted} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} onResume={onResume} onDelete={onDelete} canResume={!running && ollama.status === 'ready'} onSelectionChange={onSelectionChange} />}
   </>
 }

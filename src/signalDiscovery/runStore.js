@@ -28,6 +28,7 @@ export function summariseRun(run) {
     note_count: run.note_ids?.length || run.output?.provenance?.notes_analysed || 0,
     tagged_count: Object.keys(run.tags || {}).length,
     signal_count: run.output ? run.output.categories.reduce((sum, category) => sum + category.signals.length, 0) : 0,
+    selected_count: run.output ? run.output.categories.reduce((sum, category) => sum + category.signals.length, 0) - (run.excluded_signal_ids?.length || 0) : 0,
     model: run.config?.model || run.output?.provenance?.tagging_model || '',
   }
 }
