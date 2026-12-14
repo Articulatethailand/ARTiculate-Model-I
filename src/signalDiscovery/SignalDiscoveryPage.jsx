@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as XLSX from 'xlsx'
 import { createOllamaClient } from '../../model1/src/ollama.js'
-import { notesFromExportBook, notesFromJson, notesFromSessions, prepareNotes } from '../../model1/src/notes.js'
+import { notesFromExportBook, notesFromJson, notesFromSample, notesFromSessions, prepareNotes } from '../../model1/src/notes.js'
+import { evaluateRun, goldByNote } from '../../model1/src/evaluate.js'
+import sampleAnnotations from '../../model1/sample-data/fake_annotations.json'
 import { DEFAULT_DATA_STATUS, MEASURED, MODELS } from '../../model1/src/defaults.js'
 import { selectSignals, selectedIdsFor } from '../../model1/src/selection.js'
 import { findReviewItems } from '../../model1/src/review.js'
@@ -14,6 +16,12 @@ import { deleteRun, listRuns, newRunId, readRun, saveRun } from './runStore.js'
 import { activeRunId, startRun, stopRun, subscribe } from './runner.js'
 import { importRunFiles } from './importRun.js'
 import './signalDiscovery.css'
+
+// fake facilitator notes for trying things out, with expected answers to score sample runs against
+const SAMPLE_NOTES = notesFromSample(sampleAnnotations)
+const SAMPLE_LABELS = new Map(sampleAnnotations.facilitators.map((f) => [f.id, f.label]))
+const SAMPLE_GOLD = goldByNote(sampleAnnotations)
+const SAMPLE_RECORDINGS = [...new Set(SAMPLE_NOTES.map((note) => note.recording_id))].sort()
 
 const HOST_KEY = 'signal-discovery-ollama-host'
 const DEFAULT_HOST = 'http://localhost:11434'
@@ -120,6 +128,10 @@ function InputsCard({ previewMode, sessionsState, source, setSource, fileNotes, 
         <input type="radio" name="sd-source" checked={source === 'app'} onChange={() => setSource('app')} />
         <span><strong>Saved in the app</strong><em>{previewMode ? 'Notes saved in this browser\'s local preview.' : 'Every session facilitators saved, the same as the Review page.'}</em></span>
       </label>
+      <label className={source === 'sample' ? 'sd-option active' : 'sd-option'}>
+        <input type="radio" name="sd-source" checked={source === 'sample'} onChange={() => setSource('sample')} />
+        <span><strong>Sample notes (fake)</strong><em>{SAMPLE_NOTES.length} invented notes from 3 fake facilitators on 4 fake recordings, for trying things out. Runs are scored against the expected answers.</em></span>
+      </label>
       <label className={source === 'file' ? 'sd-option active' : 'sd-option'}>
         <input type="radio" name="sd-source" checked={source === 'file'} onChange={() => setSource('file')} />
         <span><strong>From a file</strong><em>An Excel export from the Review page, or a notes JSON file.</em></span>
@@ -134,6 +146,11 @@ function InputsCard({ previewMode, sessionsState, source, setSource, fileNotes, 
               <span className="sd-label">Recordings (none selected means all)</span>
               <div className="sd-chips">{recordingCodes.map((code) => <button key={code} type="button" className={selectedCodes.has(code) ? 'sd-chip active' : 'sd-chip'} onClick={() => toggleCode(code)}>{code}</button>)}</div>
             </>}
+    </div>}
+
+    {source === 'sample' && <div className="sd-source-body">
+      <span className="sd-label">Recordings (none selected means all, pick one for a quick run)</span>
+      <div className="sd-chips">{recordingCodes.map((code) => <button key={code} type="button" className={selectedCodes.has(code) ? 'sd-chip active' : 'sd-chip'} onClick={() => toggleCode(code)}>{code}</button>)}</div>
     </div>}
 
     {source === 'file' && <div className="sd-source-body">
@@ -293,6 +310,7 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
   // app runs keep the flags worked out during the run, opened or older runs work them out from their tags
   const reviewItems = output ? (run.review || findReviewItems(Object.values(run.tags || {}), run.checks || {}, catalogueById)) : []
   const reviewByNote = new Map(reviewItems.map((item) => [item.note_id, item]))
+  const evaluation = run.evaluation || (output && run.source === 'sample' ? evaluateRun(Object.values(run.tags || {}), SAMPLE_GOLD) : null)
   const reviewed = new Set(run.reviewed_note_ids || [])
   const selectedIds = output ? selectedIdsFor(output, run.excluded_signal_ids) : []
   const selected = new Set(selectedIds)
@@ -346,7 +364,7 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
         ].map(([label, value]) => <div key={label} className="sd-tile"><strong>{value ?? '?'}</strong><span>{label}</span></div>)}
       </div>
       <div className="sd-info"><span className="sd-info-icon">i</span><span>{output.data_status} Scores are the model's judgement and need facilitator review{totals.unverified_tags ? `. ${totals.unverified_tags} tag(s) were left out because the quoted words were not in the note` : ''}{totals.irrelevant_notes ? `. ${totals.irrelevant_notes} note(s) were off-topic` : ''}.</span></div>
-      {run.evaluation && <div className="sd-eval">Against the fake answers: precision {Math.round(run.evaluation.precision * 100)}%, recall {Math.round(run.evaluation.recall * 100)}%, F1 {Math.round(run.evaluation.f1 * 100)}%.</div>}
+      {evaluation && <div className="sd-eval">Against the fake answers: precision {Math.round(evaluation.precision * 100)}%, recall {Math.round(evaluation.recall * 100)}%, F1 {Math.round(evaluation.f1 * 100)}% over {evaluation.notes} notes.</div>}
       <ReviewPanel items={reviewItems} run={run} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} reviewed={reviewed} onReviewedChange={onReviewedChange} />
       <div className="sd-pickbar">
         <span><strong>{selectedIds.length}</strong> of {allIds.length} signals will go to Model 2. Tick the ones to keep.</span>
@@ -426,14 +444,15 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   useEffect(() => subscribe((state) => { setLive(state); setRuns(listRuns()); setRunVersion((n) => n + 1) }), [])
 
   const sessions = sessionsState.sessions
-  const recordingCodes = useMemo(() => [...new Set(sessions.filter((s) => s.notes.length).map((s) => s.recordingCode))].sort(), [sessions])
-  const facilitatorLabels = useMemo(() => new Map(sessions.map((s) => [s.facilitatorId, s.facilitatorLabel])), [sessions])
+  const recordingCodes = useMemo(() => (source === 'sample' ? SAMPLE_RECORDINGS : [...new Set(sessions.filter((s) => s.notes.length).map((s) => s.recordingCode))].sort()), [sessions, source])
+  const facilitatorLabels = useMemo(() => new Map([...SAMPLE_LABELS, ...sessions.map((s) => [s.facilitatorId, s.facilitatorLabel])]), [sessions])
   const appNotes = useMemo(() => notesFromSessions(sessions), [sessions])
 
   const prepared = useMemo(() => {
     try {
       if (source === 'file') return fileNotes ? prepareNotes(fileNotes.notes, { includeDrafts }) : null
-      const chosen = selectedCodes.size ? appNotes.filter((note) => selectedCodes.has(note.recording_id)) : appNotes
+      const pool = source === 'sample' ? SAMPLE_NOTES : appNotes
+      const chosen = selectedCodes.size ? pool.filter((note) => selectedCodes.has(note.recording_id)) : pool
       return chosen.length ? prepareNotes(chosen, { includeDrafts }) : null
     } catch (error) {
       return { notes: [], skipped: { drafts: 0, empty: 0 }, error: error.message }
@@ -447,6 +466,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   // every note the results might point to: the app's notes, the uploaded file and any opened tags
   const notesById = useMemo(() => {
     const map = new Map(appNotes.map((note) => [note.note_id, note]))
+    for (const note of SAMPLE_NOTES) map.set(note.note_id, note)
     for (const note of fileNotes?.notes || []) map.set(note.note_id, note)
     for (const note of selectedRun?.file_notes || []) map.set(note.note_id, note)
     for (const tag of Object.values(selectedRun?.tags || {})) if (tag.text) map.set(tag.note_id, tag)
@@ -463,6 +483,12 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
     prepared?.error,
   ].filter(Boolean)
   const canRun = !running && !blockers.length
+
+  // picked recordings belong to one source, so switching source clears them
+  function chooseSource(value) {
+    setSource(value)
+    setSelectedCodes(new Set())
+  }
 
   function toggleCode(code) {
     setSelectedCodes((current) => {
@@ -512,10 +538,11 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
     const notes = prepared.notes
     const annotationsHash = source === 'file' ? fileNotes.sha256 : await sha256Hex(new TextEncoder().encode(JSON.stringify(notes)))
     const fromFile = source === 'file'
+    const fromSample = source === 'sample'
     const run = {
       id: newRunId(),
-      source: fromFile ? 'file' : 'app',
-      label: fromFile ? `${notes.length} notes from ${fileNotes.label}` : `${notes.length} notes ${previewMode ? 'from local preview' : 'saved in the app'}`,
+      source,
+      label: fromFile ? `${notes.length} notes from ${fileNotes.label}` : fromSample ? `${notes.length} sample notes (fake)` : `${notes.length} notes ${previewMode ? 'from local preview' : 'saved in the app'}`,
       status: 'running',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -525,9 +552,9 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
         checkModel: doubleCheck ? MODELS.check : undefined,
         includeDrafts,
         recordingCodes: [...selectedCodes],
-        dataStatus: previewMode && !fromFile ? 'Local preview notes saved in this browser. Not research findings.' : DEFAULT_DATA_STATUS,
+        dataStatus: fromSample ? 'Synthetic sample notes invented for testing. Not research findings.' : previewMode && !fromFile ? 'Local preview notes saved in this browser. Not research findings.' : DEFAULT_DATA_STATUS,
         catalogue: { label: catalogue.label, sha256: catalogue.sha256 },
-        annotations: { source: fromFile ? fileNotes.label : previewMode ? 'local preview' : 'app database', sha256: annotationsHash, skipped: prepared.skipped },
+        annotations: { source: fromFile ? fileNotes.label : fromSample ? 'sample notes (fake)' : previewMode ? 'local preview' : 'app database', sha256: annotationsHash, skipped: prepared.skipped },
       },
       note_ids: notes.map((note) => note.note_id),
       // notes from a file are kept with the run so it can be resumed after the file is gone
@@ -545,7 +572,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
       setInputError(`To resume, load the same feature list this run started with (${run.config.catalogue.label}).`)
       return
     }
-    const pool = run.file_notes || appNotes
+    const pool = run.file_notes || (run.source === 'sample' ? SAMPLE_NOTES : appNotes)
     const wanted = new Set(run.note_ids)
     const notes = pool.filter((note) => wanted.has(note.note_id))
     if (!notes.length) { setInputError('The notes for this run are no longer available.'); return }
@@ -603,7 +630,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
 
     <div className="sd-steps">
       <ComputerCheck host={host} setHost={setHost} ollama={ollama} onCheck={checkOllama} />
-      <InputsCard previewMode={previewMode} sessionsState={sessionsState} source={source} setSource={setSource} fileNotes={fileNotes} onNotesFile={onNotesFile} includeDrafts={includeDrafts} setIncludeDrafts={setIncludeDrafts} recordingCodes={recordingCodes} selectedCodes={selectedCodes} toggleCode={toggleCode} prepared={prepared} catalogue={catalogue} onCatalogueFile={onCatalogueFile} onForgetCatalogue={() => { forgetCatalogue(); setCatalogue(null) }} inputError={inputError} />
+      <InputsCard previewMode={previewMode} sessionsState={sessionsState} source={source} setSource={chooseSource} fileNotes={fileNotes} onNotesFile={onNotesFile} includeDrafts={includeDrafts} setIncludeDrafts={setIncludeDrafts} recordingCodes={recordingCodes} selectedCodes={selectedCodes} toggleCode={toggleCode} prepared={prepared} catalogue={catalogue} onCatalogueFile={onCatalogueFile} onForgetCatalogue={() => { forgetCatalogue(); setCatalogue(null) }} inputError={inputError} />
       <RunCard canRun={canRun} blockers={blockers} prepared={prepared} live={live} running={running} onRun={onRun} onStop={stopRun} doubleCheck={doubleCheck} setDoubleCheck={setDoubleCheck} />
     </div>
 

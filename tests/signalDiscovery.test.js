@@ -253,3 +253,14 @@ test('the built-in feature list loads from the json text with the same hash as t
   assert.equal(fromFile.sha256, builtIn.sha256)
   assert.equal(fromFile.source, 'file')
 })
+
+test('the fake sample becomes notes without its expected answers', async () => {
+  const { notesFromSample } = await import('../model1/src/notes.js')
+  const sample = JSON.parse(readFileSync('model1/sample-data/fake_annotations.json', 'utf8'))
+  const notes = notesFromSample(sample)
+  assert.equal(notes.length, 54)
+  assert.equal(prepareNotes(notes).notes.length, 52)
+  assert.equal(new Set(notes.map((note) => note.recording_id)).size, 4)
+  assert.equal('gold' in notes[0], false)
+  assert.deepEqual(Object.keys(notes[0]).sort(), ['facilitator_id', 'note_id', 'recording_id', 'session_status', 'text', 'timestamp_seconds'])
+})

@@ -53,6 +53,19 @@ export function notesFromSessions(sessions) {
   })))
 }
 
+// the fake sample (model1/sample-data/fake_annotations.json) turned into model 1 notes.
+// toNote keeps only the note fields, so the expected answers never reach the model
+export function notesFromSample(sample) {
+  return sample.sessions.flatMap((session) => session.notes.map((note) => toNote({
+    note_id: note.id,
+    recording_id: session.recording,
+    facilitator_id: session.facilitator,
+    session_status: session.status,
+    timestamp_seconds: note.t,
+    text: note.text,
+  })))
+}
+
 // checks the notes and drops empty ones and draft sessions unless asked not to
 export function prepareNotes(all, { includeDrafts = false } = {}) {
   const problems = []
