@@ -356,7 +356,7 @@ h1 em { color: var(--orange); font-style: normal; }
 
 .auth-shell { min-height: 100vh; display: grid; place-items: center; padding: 30px; background: var(--cream); }
 .auth-card { width: min(430px, 100%); padding: 34px; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
-.auth-card.setup-card { width: min(520px, 100%); }
+.auth-card.setup-card { width: min(620px, 100%); }
 .auth-brand { margin-bottom: 37px; }
 .auth-card h1 { margin: 10px 0 15px; font-size: clamp(38px, 6vw, 56px); }
 .auth-copy { margin-bottom: 22px; color: var(--ink-soft); font-size: 13px; line-height: 1.65; }
@@ -368,6 +368,10 @@ h1 em { color: var(--orange); font-style: normal; }
 .auth-loading { color: var(--muted); text-align: center; }
 .setup-status { display: flex; align-items: center; gap: 9px; margin: 19px 0 14px; padding: 10px 11px; color: #8b672b; background: var(--yellow-pale); border: 1px solid #ead79e; border-radius: 7px; font: 500 10px DM Mono, monospace; }
 .setup-status .status-dot { background: #c9973d; box-shadow: 0 0 0 4px rgba(201,151,61,.12); }
+.setup-list { display: grid; gap: 8px; margin: 15px 0; }
+.setup-list > div { display: grid; gap: 3px; padding: 11px 12px; background: var(--paper-warm); border: 1px solid var(--line); border-radius: 8px; }
+.setup-list strong { color: var(--ink); font-size: 11px; }
+.setup-list span { color: var(--muted); font-size: 11px; line-height: 1.45; }
 .preview-alert { display: flex; align-items: center; gap: 10px; margin: -21px 0 24px; padding: 11px 14px; color: #7f5e2d; background: var(--yellow-pale); border: 1px solid #edd99e; border-radius: 10px; font-size: 12px; }
 .topbar-account { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 .account-name { max-width: 180px; overflow: hidden; color: #d2deda; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
