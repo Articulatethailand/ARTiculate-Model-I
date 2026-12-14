@@ -15,7 +15,6 @@ export async function blockExternalRequests(page) {
 export async function openPreview(page, { expectSession = true } = {}) {
   await blockExternalRequests(page)
   await page.goto('/')
-  await page.getByRole('button', { name: /Preview facilitator workflow locally/ }).click()
   await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption(firstRecording)
   if (expectSession) await expect(page.getByRole('heading', { name: 'Facilitator observations' })).toBeVisible()
 }

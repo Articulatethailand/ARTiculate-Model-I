@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { firstRecording, secondRecording, storageKey, openPreview, savedSession, attachSyntheticVideo } from './helpers/preview.js'
+import { firstRecording, secondRecording, storageKey, openPreview, savedSession, attachSyntheticVideo, blockExternalRequests } from './helpers/preview.js'
 
 function syntheticSession(recordingId = firstRecording) {
   return {
@@ -17,6 +17,27 @@ async function seedPreview(page, raw, other = null) {
     if (other !== null) localStorage.setItem(otherKey, other)
   }, { key: storageKey, raw, otherKey: `articulate-preview-session-${secondRecording}`, other })
 }
+
+test('failed external playback shows an error and retries the media request', async ({ page }) => {
+  await blockExternalRequests(page)
+  let requests = 0
+  await page.route('**/synthetic-external.webm', route => {
+    requests++
+    return route.fulfill({ status: 404, contentType: 'text/plain', headers: { 'cache-control': 'no-store' }, body: 'Synthetic unavailable video' })
+  })
+  await page.addInitScript(() => localStorage.setItem('articulate-preview-recordings', JSON.stringify([{
+    id: 'preview-external', recording_code: 'SYNTHETIC-EXTERNAL', display_name: 'Synthetic external playback',
+    external_video_url: `${location.origin}/synthetic-external.webm`, video_status: 'ready',
+  }])))
+  await page.goto('/')
+  await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption('preview-external')
+  await expect(page.getByRole('alert')).toContainText('This video link could not be played')
+  await expect(page.getByRole('button', { name: /Add note at current time/ })).toBeDisabled()
+  const previousRequests = requests
+  await page.getByRole('button', { name: 'Retry playback', exact: true }).click()
+  await expect.poll(() => requests).toBeGreaterThan(previousRequests)
+  await expect(page.getByRole('alert')).toContainText('This video link could not be played')
+})
 
 test('invalid video cannot produce a timestamp, and valid replacement restores capture', async ({ page }) => {
   await openPreview(page)
@@ -51,7 +72,7 @@ test('capture resumes after seeking and saves the actual playback timestamp', as
   const composer = page.getByRole('region', { name: 'New observation' })
   await composer.getByRole('textbox').fill('Synthetic timestamp check.')
   await composer.getByRole('button', { name: /Add note/ }).click()
-  await page.getByRole('button', { name: /Save session/ }).click()
+  await page.getByRole('button', { name: /Save notes/ }).click()
   const saved = await savedSession(page)
   expect(saved.notes[0].timestampSeconds).toBeCloseTo(0.2, 2)
   expect(saved.notes[0].text).toBe('Synthetic timestamp check.')
@@ -155,7 +176,7 @@ test('failed reset stays in the dialog and preserves the damaged data', async ({
 test('unsaved-changes dialog keeps keyboard focus inside and restores its trigger', async ({ page }) => {
   await openPreview(page)
   await page.getByLabel('Session status', { exact: true }).selectOption('completed')
-  const trigger = page.getByRole('button', { name: /Reload session/ })
+  const trigger = page.getByRole('button', { name: /^Reload\b/ })
   await trigger.click()
   const dialog = page.getByRole('dialog', { name: 'Save before continuing?' })
   const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true })

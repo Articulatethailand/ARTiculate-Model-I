@@ -18,7 +18,7 @@ VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= npm run dev
 
 The last command runs the local preview with backend variables blank for that process. It does not edit environment files or backend settings, and it also overrides any placeholder values in an existing `.env.local`. Leave `.env.example` as a template; copying its placeholder values into `.env.local` and running a plain `npm run dev` enables backend mode instead of the preview.
 
-Open the Local URL printed in Terminal (normally `http://localhost:5173/`). Choose **Preview facilitator workflow locally**, select a demo recording, then **Select local video** using a synthetic or approved sample. Once the video is playable, capture a timestamp, write an observation, choose **Add note**, then **Save session**. Notes stay in that browser; after refresh, select the video file again. This preview is not shared or authenticated and is not suitable for research collection.
+Open the Local URL printed in Terminal (normally `http://localhost:5173/`). The local preview opens directly. Select a demo recording, then **Select local video** using a synthetic or approved sample. Once the video is playable, capture a timestamp, write an observation, choose **Add note**, then **Save notes**. Notes stay in that browser; after refresh, select the video file again. This preview is not shared or authenticated and is not suitable for research collection.
 
 If a saved preview cannot be opened, use **Retry opening preview** or choose another recording. **Reset saved local preview…** requires confirmation and removes only the selected recording’s saved local session. No data is reset automatically.
 
@@ -38,21 +38,21 @@ VITE_SUPABASE_ANON_KEY=your-publishable-anon-key
 Only the public Supabase URL and publishable/anon key belong in frontend environment variables. Never put a service-role key in `.env.local`, source code, or a deployed frontend.
 
 1. Create a Supabase project.
-2. In the Supabase SQL editor, run [`supabase/migrations/20261211000000_trusted_advisor_annotations.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261211000000_trusted_advisor_annotations.sql>) and then [`supabase/migrations/20261212000000_private_recording_videos.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261212000000_private_recording_videos.sql>). The second migration creates the private `trusted-advisor-videos` bucket, recording metadata fields and storage policies.
+2. In the Supabase SQL editor, run [`supabase/migrations/20261211000000_trusted_advisor_annotations.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261211000000_trusted_advisor_annotations.sql>), [`supabase/migrations/20261212000000_private_recording_videos.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261212000000_private_recording_videos.sql>) and [`supabase/migrations/20261214000000_external_video_links.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261214000000_external_video_links.sql>). The final migration adds the external playback-link field so video binaries do not need to use Supabase Storage.
 3. Enable Email/Password in Authentication > Sign In / Providers. Disable public sign-up if the research team will provision accounts manually.
 4. Create approved users in Authentication > Users. The migration creates a facilitator profile automatically for a new Auth user.
 5. Promote a coordinator by setting their profile role to `researcher`.
-6. Add rows to `recordings` and `recording_assignments` for each facilitator. Facilitators only see ready recordings assigned to their authenticated user ID. Researchers can also create recordings and upload videos from the Researcher dashboard.
+6. Add rows to `recordings` and `recording_assignments` for each facilitator. Facilitators only see ready recordings assigned to their authenticated user ID. Researchers can register a Recording ID, display name and private external video link from the Researcher dashboard. The video remains in the external storage platform; Supabase stores the link and annotation data.
 
 Example provisioning statements are included at the bottom of the migration. Run them from the Supabase SQL editor with real UUIDs.
 
 ## Workflow
 
-Facilitators sign in, choose an assigned Recording ID, and the associated private video loads automatically. They add timestamped observations and press **Save session**. A session is unique per Recording ID and authenticated facilitator. Draft and Completed status are stored in the database. Preview mode still supports local video selection, but it is not shared.
+Facilitators sign in, choose an assigned Recording ID, and the associated private video loads automatically. They add timestamped observations and press **Save notes**. A session is unique per Recording ID and authenticated facilitator. Draft and Completed status are stored in the database. Preview mode still supports local video selection, but it is not shared.
 
 Finish each observation with **Add note**, or cancel it, before saving the session. A new timestamp cannot replace an unfinished observation. Reloading a session or changing recordings offers Save, Discard and Cancel; leaving the workspace warns before discarding unsaved work. Browser refresh and tab closure use the browser's own unsaved-changes warning where supported. Failed local saves retain the open observations and allow another save attempt.
 
-Researchers sign in with a profile whose role is `researcher`, open the Researcher dashboard, add a unique Recording ID and display name, and upload a video. Upload progress is shown; larger files use chunked resumable Storage upload. The recording is not marked ready until the private Storage object and metadata update both succeed. Failed uploads remain marked failed and can be retried without replacing a ready recording. Researchers can then filter saved sessions by Recording ID, facilitator and status, and export the visible sessions. The workbook contains `Notes`, `Sessions`, and `Summary` sheets. Sessions with zero notes remain visible and are not interpreted as negative evidence.
+Researchers sign in with a profile whose role is `researcher`, open the Researcher dashboard, and register a unique Recording ID, display name and private external video link. The facilitator receives the link through the app, while notes and session metadata remain in Supabase. Researchers can filter saved sessions by Recording ID, facilitator and status, and export the visible sessions. The workbook contains `Notes`, `Sessions`, and `Summary` sheets. Sessions with zero notes remain visible and are not interpreted as negative evidence.
 
 The existing export sheets, column names and column order are preserved. **Facilitator ID** contains the authenticated reviewer UUID, including in Summary, so reviewers who share a display name remain distinct.
 
@@ -71,7 +71,7 @@ If Google Chrome is already installed, `PLAYWRIGHT_CHANNEL=chrome npm run test:u
 
 ## Security model
 
-Row Level Security and Storage policies are included in the migrations. Facilitators can read and write only their own sessions and notes for assigned recordings, and can request signed playback only for ready videos assigned to them. Researchers can read the combined data and manage recordings/video objects. The facilitator identity comes from Supabase Auth and cannot be changed by editing an Assessor ID field because the workflow does not expose one. The bucket is private; no public video URL or service-role key is used.
+Row Level Security policies are included in the migrations. Facilitators can read and write only their own sessions and notes for assigned recordings. Researchers can read the combined data and manage recording metadata. The facilitator identity comes from Supabase Auth and cannot be changed by editing an Assessor ID field because the workflow does not expose one. External video links must be restricted by the chosen storage platform; the app does not make a private link public or use a service-role key.
 
 ## Deployment
 
