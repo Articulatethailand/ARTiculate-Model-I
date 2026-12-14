@@ -6,6 +6,9 @@ import { supabase, supabaseAnonKey, supabaseConfigured, supabaseUrl, VIDEO_BUCKE
 import { previewStorageKey, readPreviewSession } from './lib/previewSession'
 import './styles.css'
 
+// researcher only, loaded on demand so facilitators never download it
+const SignalDiscoveryPage = React.lazy(() => import('./signalDiscovery/SignalDiscoveryPage'))
+
 const DEMO_RECORDINGS = [
   { id: 'demo-recording-001', recording_code: 'TA-DEMO-001', expected_video_filename: '' },
   { id: 'demo-recording-002', recording_code: 'TA-DEMO-002', expected_video_filename: '' },
@@ -298,7 +301,7 @@ function AppShell({ user, profile, previewMode, onSignOut, onPreviewRoleChange }
     onPreviewRoleChange(role)
     setPage(role === 'researcher' ? 'research' : 'annotate')
   }
-  return <div className="app-shell"><header className="topbar"><BrandLockup />{isResearcher && <nav className="topnav" aria-label="Researcher navigation"><button className={page === 'research' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('research')}>Review</button></nav>}<div className="topbar-account">{previewMode ? <label className="preview-role-switch"><span>Preview as</span><select value={profile.role} onChange={(event) => changePreviewRole(event.target.value)} aria-label="Preview as"><option value="facilitator">Facilitator</option><option value="researcher">Researcher</option></select></label> : <><span className="account-name">{profile.display_name || profile.email || user.email}</span><span className="role-pill">{profile.role}</span><button className="logout-button" type="button" onClick={requestSignOut}>Sign out</button></>}</div></header><main className="page-shell">{page === 'research' && isResearcher ? <ResearcherDashboard previewMode={previewMode} /> : <FacilitatorPage user={user} profile={profile} previewMode={previewMode} registerLeaveGuard={registerLeaveGuard} />}</main></div>
+  return <div className="app-shell"><header className="topbar"><BrandLockup />{isResearcher && <nav className="topnav" aria-label="Researcher navigation"><button className={page === 'research' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('research')}>Review</button><button className={page === 'discovery' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('discovery')}>Signal Discovery</button></nav>}<div className="topbar-account">{previewMode ? <label className="preview-role-switch"><span>Preview as</span><select value={profile.role} onChange={(event) => changePreviewRole(event.target.value)} aria-label="Preview as"><option value="facilitator">Facilitator</option><option value="researcher">Researcher</option></select></label> : <><span className="account-name">{profile.display_name || profile.email || user.email}</span><span className="role-pill">{profile.role}</span><button className="logout-button" type="button" onClick={requestSignOut}>Sign out</button></>}</div></header><main className="page-shell">{page === 'discovery' && isResearcher ? <React.Suspense fallback={<div className="queue-empty"><h3>Loading Signal Discovery…</h3></div>}><SignalDiscoveryPage previewMode={previewMode} /></React.Suspense> : page === 'research' && isResearcher ? <ResearcherDashboard previewMode={previewMode} /> : <FacilitatorPage user={user} profile={profile} previewMode={previewMode} registerLeaveGuard={registerLeaveGuard} />}</main></div>
 }
 
 function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {

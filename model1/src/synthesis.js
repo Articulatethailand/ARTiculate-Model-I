@@ -56,7 +56,7 @@ function dedupeKeys(groups, keys) {
   return keys.filter((key) => !seen.has(key))
 }
 
-async function groupItems(client, { model, catalogue, items, options, think, log, warnings }) {
+async function groupItems(client, { model, catalogue, items, options, think, log, warnings, signal }) {
   const keys = items.map((item) => item.key)
   const system = groupingSystemPrompt(catalogue, items.length)
   const user = groupingUserPrompt(items)
@@ -65,13 +65,13 @@ async function groupItems(client, { model, catalogue, items, options, think, log
   let categories
   try {
     const { value } = await chatJson(client, {
-      model, system, user, schema: groupingSchema(keys), options, think,
+      model, system, user, schema: groupingSchema(keys), options, think, signal,
       check: (reply) => checkGrouping(reply, keys),
       onAttempt: (attempt) => entry.attempts.push(attempt),
     })
     categories = value.categories
   } catch (error) {
-    if (!error.lastValue?.categories?.length) throw error
+    if (error.name === 'AbortError' || !error.lastValue?.categories?.length) throw error
     categories = error.lastValue.categories
     warnings.push(`grouping still had problems after retries (${error.message}), repaired in code`)
   }
@@ -89,7 +89,7 @@ async function groupItems(client, { model, catalogue, items, options, think, log
   }))
 }
 
-async function writeSignals(client, { model, category, items, options, think, log, warnings }) {
+async function writeSignals(client, { model, category, items, options, think, log, warnings, signal }) {
   const keys = items.map((item) => item.key)
   const system = signalSystemPrompt()
   const user = signalUserPrompt(category, items)
@@ -98,13 +98,13 @@ async function writeSignals(client, { model, category, items, options, think, lo
   let signals
   try {
     const { value } = await chatJson(client, {
-      model, system, user, schema: signalSchema(keys), options, think,
+      model, system, user, schema: signalSchema(keys), options, think, signal,
       check: (reply) => checkSignals(reply, keys),
       onAttempt: (attempt) => entry.attempts.push(attempt),
     })
     signals = value.signals
   } catch (error) {
-    if (!error.lastValue?.signals?.length) throw error
+    if (error.name === 'AbortError' || !error.lastValue?.signals?.length) throw error
     signals = error.lastValue.signals
     warnings.push(`signals for "${category.category}" still had problems after retries (${error.message}), repaired in code`)
   }
@@ -176,7 +176,7 @@ export function assembleSignalCatalogue({ categories, items, meta }) {
 }
 
 // step 3: group the counted items into categories, then write ranked signals for each category
-export async function synthesise(client, { model, catalogue, items, options, think, meta, progress = () => {} }) {
+export async function synthesise(client, { model, catalogue, items, options, think, meta, progress = () => {}, signal }) {
   const log = []
   const warnings = []
   if (!items.length) {
@@ -185,13 +185,13 @@ export async function synthesise(client, { model, catalogue, items, options, thi
   }
 
   progress(`  grouping ${items.length} item(s) into categories...`)
-  const groups = await groupItems(client, { model, catalogue, items, options, think, log, warnings })
+  const groups = await groupItems(client, { model, catalogue, items, options, think, log, warnings, signal })
   const itemByKey = new Map(items.map((item) => [item.key, item]))
   const categories = []
   for (const group of groups) {
     const groupItemsList = group.item_keys.map((key) => itemByKey.get(key))
     progress(`  writing signals for "${group.category}" (${groupItemsList.length} item(s))...`)
-    const signals = await writeSignals(client, { model, category: group, items: groupItemsList, options, think, log, warnings })
+    const signals = await writeSignals(client, { model, category: group, items: groupItemsList, options, think, log, warnings, signal })
     categories.push({ category: group.category, description: group.description, signals })
   }
   return { catalogue: assembleSignalCatalogue({ categories, items, meta }), log, warnings, groups }

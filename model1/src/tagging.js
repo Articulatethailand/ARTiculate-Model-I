@@ -60,7 +60,12 @@ export function cleanTagReply(reply, note) {
   }
 }
 
-export async function tagNotes(client, { model, catalogue, notes, options, think, done = new Map(), onResult }) {
+// a run that was stopped throws this, the notes tagged so far are kept by the caller
+export function stoppedError() {
+  return Object.assign(new Error('Stopped'), { name: 'AbortError' })
+}
+
+export async function tagNotes(client, { model, catalogue, notes, options, think, done = new Map(), onResult, signal }) {
   const featureIds = catalogue.features.map((feature) => feature.id)
   const idSet = new Set(featureIds)
   const system = taggingSystemPrompt(catalogue)
@@ -72,6 +77,7 @@ export async function tagNotes(client, { model, catalogue, notes, options, think
       results.push(done.get(note.note_id))
       continue
     }
+    if (signal?.aborted) throw stoppedError()
     const attempts = []
     const base = {
       note_id: note.note_id,
@@ -83,12 +89,13 @@ export async function tagNotes(client, { model, catalogue, notes, options, think
     let result
     try {
       const { value } = await chatJson(client, {
-        model, system, user: taggingUserPrompt(note), schema, options, think,
+        model, system, user: taggingUserPrompt(note), schema, options, think, signal,
         check: (reply) => checkTagReply(reply, idSet),
         onAttempt: (attempt) => attempts.push(attempt),
       })
       result = { ...base, ...cleanTagReply(value, note), attempts }
     } catch (error) {
+      if (error.name === 'AbortError') throw error
       result = { ...base, features: [], new_behaviour: '', relevant: null, error: error.message, attempts }
     }
     results.push(result)

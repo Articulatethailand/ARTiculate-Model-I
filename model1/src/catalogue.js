@@ -1,4 +1,4 @@
-import { readTable, readWorkbookFile } from './workbook.js'
+import { readTable } from './workbook.js'
 
 // turns text like "Maps to G1; G010–G013, G020." into a list of ids,
 // expanding ranges such as G010–G013 into G010, G011, G012, G013
@@ -109,9 +109,4 @@ export function buildCatalogue(book, { industries = ['insurance'] } = {}) {
   }
 
   return { features, competencies, rubric, labelling_guide: labellingGuide, industries: wanted }
-}
-
-export function loadCatalogue(path, options) {
-  const { book, sha256 } = readWorkbookFile(path)
-  return { ...buildCatalogue(book, options), source: { file: path, sha256 } }
 }

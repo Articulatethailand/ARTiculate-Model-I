@@ -1,0 +1,143 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { notesFromSessions, prepareNotes } from '../model1/src/notes.js'
+import { catalogueFromFile } from '../src/signalDiscovery/catalogueSource.js'
+import { deleteRun, listRuns, readRun, saveRun } from '../src/signalDiscovery/runStore.js'
+import { importRunFiles } from '../src/signalDiscovery/importRun.js'
+import { startRun, stopRun } from '../src/signalDiscovery/runner.js'
+
+// a stand-in for window.localStorage, optionally with a size limit to imitate a full browser
+function memoryStorage(limit = Infinity) {
+  const items = new Map()
+  return {
+    getItem: (key) => (items.has(key) ? items.get(key) : null),
+    setItem: (key, value) => {
+      if (String(value).length > limit) throw new Error('QuotaExceededError')
+      items.set(key, String(value))
+    },
+    removeItem: (key) => items.delete(key),
+    keys: () => [...items.keys()],
+  }
+}
+
+const sessions = [
+  { recordingCode: 'TA-1', facilitatorId: 'fac-a', status: 'completed', notes: [{ id: 'n1', timestampSeconds: 12, text: 'Reflected the cost worry.' }, { id: 'n2', timestampSeconds: 40, text: '' }] },
+  { recordingCode: 'TA-1', facilitatorId: 'fac-b', status: 'draft', notes: [{ id: 'n3', timestampSeconds: 15, text: 'Brushed off her worry.' }] },
+]
+
+test('app sessions become model 1 notes, drafts and empty notes left out by default', () => {
+  const notes = notesFromSessions(sessions)
+  assert.deepEqual(notes[0], { note_id: 'n1', recording_id: 'TA-1', facilitator_id: 'fac-a', session_status: 'completed', timestamp_seconds: 12, text: 'Reflected the cost worry.' })
+  const prepared = prepareNotes(notes)
+  assert.deepEqual(prepared.notes.map((note) => note.note_id), ['n1'])
+  assert.deepEqual(prepared.skipped, { drafts: 1, empty: 1 })
+  assert.equal(prepareNotes(notes, { includeDrafts: true }).notes.length, 2)
+})
+
+test('the feature list loads from the extracted json and keeps a hash of the file', async () => {
+  const bytes = readFileSync('model1/catalogue/feature_catalogue.json')
+  const catalogue = await catalogueFromFile(new File([bytes], 'feature_catalogue.json'))
+  assert.equal(catalogue.features.length, 102)
+  assert.equal(catalogue.label, 'feature_catalogue.json')
+  assert.match(catalogue.sha256, /^[0-9a-f]{64}$/)
+  await assert.rejects(catalogueFromFile(new File(['{"features":[]}'], 'empty.json')), /no features/)
+})
+
+test('saved runs are listed newest first, capped, deleted, and slimmed when storage is full', () => {
+  const storage = memoryStorage()
+  for (let i = 0; i < 12; i += 1) saveRun({ id: `run-${i}`, label: `Run ${i}`, status: 'done', created_at: `2026-12-${String(i + 1).padStart(2, '0')}T00:00:00Z`, tags: {} }, storage)
+  const runs = listRuns(storage)
+  assert.equal(runs.length, 10)
+  assert.equal(runs[0].id, 'run-11')
+  assert.equal(readRun('run-0', storage), null)
+  deleteRun('run-11', storage)
+  assert.equal(listRuns(storage)[0].id, 'run-10')
+
+  const tight = memoryStorage(400)
+  saveRun({ id: 'big', label: 'Big', status: 'done', created_at: '2026-12-14T00:00:00Z', tags: {}, runLog: { run_id: 'big', prompts: { tagging_system: 'x'.repeat(1000) }, synthesis_calls: [] } }, tight)
+  assert.equal(readRun('big', tight).runLog.prompts, undefined)
+  assert.match(readRun('big', tight).runLog.trimmed, /storage was full/)
+})
+
+test('results from a command line run folder can be opened in the app', async () => {
+  const output = JSON.parse(readFileSync('model1/contract/sample_signal_catalogue.json', 'utf8'))
+  output.provenance = { run_id: 'cli-run', tagging_model: 'qwen3:8b', synthesis_model: 'qwen3.5:4b', generated_at: '2026-12-14T05:00:00Z' }
+  const tags = [
+    { note_id: 'n1', text: 'first', features: [] },
+    { note_id: 'n1', text: 'first again after resume', features: [] },
+    { note_id: 'n2', text: 'second', features: [] },
+  ].map((tag) => JSON.stringify(tag)).join('\n')
+  const run = await importRunFiles([
+    new File([JSON.stringify(output)], 'signal_catalogue.json'),
+    new File([tags], 'tags.jsonl'),
+    new File([JSON.stringify({ precision: 0.9, recall: 0.7, f1: 0.79 })], 'evaluation.json'),
+  ])
+  assert.equal(run.source, 'imported')
+  assert.equal(run.label, 'cli-run (opened from files)')
+  assert.deepEqual(Object.keys(run.tags), ['n1', 'n2'])
+  assert.equal(run.tags.n1.text, 'first again after resume')
+  assert.equal(run.evaluation.f1, 0.79)
+  await assert.rejects(importRunFiles([new File([tags], 'tags.jsonl')]), /signal_catalogue\.json/)
+})
+
+// fake ollama that answers every step, with an optional pause so a run can be stopped part way
+function fakeOllama({ pauseMs = 0 } = {}) {
+  const calls = []
+  return {
+    calls,
+    host: 'http://fake',
+    version: async () => ({ version: 'fake' }),
+    show: async () => ({ details: {}, capabilities: ['completion'] }),
+    tags: async () => ({ models: [] }),
+    chat: async ({ messages, signal }) => {
+      calls.push(messages[1].content)
+      if (pauseMs) await new Promise((resolve) => setTimeout(resolve, pauseMs))
+      if (signal?.aborted) throw Object.assign(new Error('Stopped'), { name: 'AbortError' })
+      const system = messages[0].content
+      if (system.includes('Decide which communication features')) {
+        const text = messages[1].content.split('"""\n')[1].split('\n"""')[0]
+        return { message: { content: JSON.stringify({ features: [{ evidence: text.slice(0, 8), feature_id: 'G010', occurrence: 'present', facilitator_view: 'positive', confidence: 'high' }], new_behaviour: '', relevant: true }) } }
+      }
+      if (system.includes('Group them into broader competency categories')) {
+        return { message: { content: JSON.stringify({ categories: [{ category: 'Listening', description: 'x', item_keys: ['G010'] }] }) } }
+      }
+      return { message: { content: JSON.stringify({ signals: [{ signal: 'Restates the customer\'s concern.', item_keys: ['G010'], importance_score: 4.5, rationale: 'Noticed often.' }] }) } }
+    },
+  }
+}
+
+const catalogue = { features: [{ id: 'G010', name: 'Simple reflection', behaviour: 'Restates the meaning', category: 'Listening', competency_ids: [], lg_ids: [] }], competencies: [] }
+const notes = [1, 2, 3].map((n) => ({ note_id: `n${n}`, recording_id: 'TA-1', facilitator_id: `fac-${n}`, session_status: 'completed', timestamp_seconds: n * 100, text: `Reflected worry number ${n}.` }))
+function newRun(id) {
+  return { id, source: 'app', label: 'test', status: 'running', created_at: '2026-12-14T00:00:00Z', config: { model: 'fake', synthesisModel: 'fake', dataStatus: 'Test.', catalogue: { label: 'c', sha256: 'c' }, annotations: { sha256: 'a' } }, note_ids: notes.map((n) => n.note_id), tags: {} }
+}
+
+test('a run in the app saves each tag without the note text and finishes with the model 2 output', async () => {
+  const storage = memoryStorage()
+  const run = await startRun({ run: newRun('r1'), notes, catalogue, storage, client: fakeOllama() })
+  assert.equal(run.status, 'done')
+  const saved = readRun('r1', storage)
+  assert.equal(Object.keys(saved.tags).length, 3)
+  assert.equal('text' in saved.tags.n1, false)
+  assert.equal(saved.output.output_type, 'communication_signal_catalogue')
+  assert.equal(saved.output.categories[0].signals[0].facilitator_count, 3)
+  assert.equal(saved.runLog.models.tagging.name, 'fake')
+})
+
+test('a stopped run keeps its progress and resumes without re-reading finished notes', async () => {
+  const storage = memoryStorage()
+  const first = fakeOllama({ pauseMs: 30 })
+  const running = startRun({ run: newRun('r2'), notes, catalogue, storage, client: first })
+  setTimeout(stopRun, 45)
+  const stopped = await running
+  assert.equal(stopped.status, 'stopped')
+  const tagged = Object.keys(readRun('r2', storage).tags).length
+  assert.ok(tagged >= 1 && tagged < 3, `expected a partial run, got ${tagged} tags`)
+
+  const second = fakeOllama()
+  const resumed = await startRun({ run: readRun('r2', storage), notes, catalogue, storage, client: second })
+  assert.equal(resumed.status, 'done')
+  const retagged = second.calls.filter((content) => content.startsWith('Facilitator note')).length
+  assert.equal(retagged, 3 - tagged)
+})

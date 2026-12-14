@@ -8,10 +8,29 @@ export function normaliseHost(value) {
 }
 
 function connectionError(base, path, error, timeoutMs) {
+  if (error.name === 'AbortError') return Object.assign(new Error('Stopped'), { name: 'AbortError' })
   if (error.name === 'TimeoutError') return new Error(`Ollama did not finish within ${Math.round(timeoutMs / 1000)}s (${path})`)
   const code = error.cause?.code || ''
   if (code === 'ECONNREFUSED') return new Error(`Cannot reach Ollama at ${base}. Start the Ollama app or run "ollama serve".`)
   return new Error(`Request to Ollama at ${base}${path} failed: ${error.cause?.message || error.message}${code ? ` (${code})` : ''}`)
+}
+
+// browsers do not all let you loop over a response body directly, so read it chunk by chunk
+async function* chunksOf(body) {
+  if (!body.getReader) {
+    yield* body
+    return
+  }
+  const reader = body.getReader()
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) return
+      yield value
+    }
+  } finally {
+    reader.releaseLock()
+  }
 }
 
 // reads ollama's streamed reply (one json object per line) and joins it into one answer.
@@ -29,7 +48,7 @@ export async function readChatStream(body) {
     content += part.message?.content ?? ''
     if (part.done) final = part
   }
-  for await (const chunk of body) {
+  for await (const chunk of chunksOf(body)) {
     buffer += decoder.decode(chunk, { stream: true })
     const lines = buffer.split('\n')
     buffer = lines.pop()
@@ -43,14 +62,16 @@ export async function readChatStream(body) {
 export function createOllamaClient({ host = process.env.OLLAMA_HOST, timeoutMs = 30 * 60 * 1000, fetchImpl = fetch } = {}) {
   const base = normaliseHost(host)
 
-  async function send(method, path, body) {
+  // stop is an optional AbortSignal so a run can be stopped part way through a reply
+  async function send(method, path, body, stop) {
+    const timeout = AbortSignal.timeout(timeoutMs)
     let response
     try {
       response = await fetchImpl(`${base}${path}`, {
         method,
         headers: body ? { 'Content-Type': 'application/json' } : undefined,
         body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: stop ? AbortSignal.any([timeout, stop]) : timeout,
       })
     } catch (error) {
       throw connectionError(base, path, error, timeoutMs)
@@ -72,7 +93,7 @@ export function createOllamaClient({ host = process.env.OLLAMA_HOST, timeoutMs =
     version: () => call('GET', '/api/version'),
     tags: () => call('GET', '/api/tags'),
     show: (model) => call('POST', '/api/show', { model }),
-    chat: async ({ model, messages, format, options, think, keepAlive = '15m' }) => {
+    chat: async ({ model, messages, format, options, think, keepAlive = '15m', signal }) => {
       const path = '/api/chat'
       const response = await send('POST', path, {
         model,
@@ -83,7 +104,7 @@ export function createOllamaClient({ host = process.env.OLLAMA_HOST, timeoutMs =
         keep_alive: keepAlive,
         // only send "think" to models that support it, older ollama builds reject it otherwise
         ...(think === undefined ? {} : { think }),
-      })
+      }, signal)
       try {
         return await readChatStream(response.body)
       } catch (error) {

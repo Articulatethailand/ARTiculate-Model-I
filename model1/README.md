@@ -2,6 +2,21 @@
 
 Model 1 reads the facilitators' free-text video annotations and finds which features from the research workbook they describe. It counts how often each feature was noticed, groups the features into competency categories, ranks them, and writes a signal catalogue for Model 2. Everything runs on a local model through [Ollama](https://ollama.com), so no annotation text leaves the computer.
 
+There are two ways to run it: the **Signal Discovery** page inside the app (for researchers), or the command line below. Both use the same code in `model1/src/` and the same models (`model1/src/defaults.js`).
+
+## In the app: Signal Discovery
+
+1. Install Ollama and the two models (see Setup below). Ollama must be running on the researcher's own computer.
+2. Open the app and sign in as a researcher (or, in local preview, set **Preview as** to Researcher), then open **Signal Discovery** in the top bar. Facilitators do not see this page.
+3. **Step 1** checks that Ollama and both models are ready. On the deployed site, Ollama also needs to accept requests from the site's address once: run `setx OLLAMA_ORIGINS "https://your-site-address"` in PowerShell, then quit and restart Ollama. If the browser asks to let the site reach devices on your local network, choose Allow. Running the app on `localhost` needs neither.
+4. **Step 2** uses the notes facilitators saved in the app (or an Excel export / notes JSON file). Load the feature list once: the research workbook `.xlsx` or `model1/catalogue/feature_catalogue.json`. It is kept only in that researcher's browser and is not bundled into the app.
+5. **Step 3**: press **Find signals**. Keep the tab open; you can switch to Review and back. If the tab closes, open the run and press **Resume**.
+6. Results show the categories and ranked signals. Open a signal to see why it scored as it did, the workbook features it came from, and the facilitator notes behind it with the quoted words highlighted. **Download for Model 2** saves `signal_catalogue.json`.
+
+Runs are saved in that browser (the last 10). To look at a command line run in the app, use **Open results from files** and choose `signal_catalogue.json` and `tags.jsonl` from its folder in `model1/output/` (`run_log.json` and `evaluation.json` add detail).
+
+## On the command line
+
 **Inputs**
 
 1. The feature catalogue, extracted from the research workbook (`Trusted_Advisor_Combined_With_Labelling_Guide.xlsx`): signals G001 to G063, the insurance rows I001 to I039, competencies and LG-1.0 links. See [`catalogue/feature_catalogue.md`](catalogue/feature_catalogue.md).

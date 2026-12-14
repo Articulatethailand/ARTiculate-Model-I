@@ -1,16 +1,4 @@
-import { readFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
 import * as XLSX from 'xlsx'
-
-// read an xlsx file and keep its hash so a run can record exactly which file it used
-export function readWorkbookFile(path) {
-  const buffer = readFileSync(path)
-  return { book: XLSX.read(buffer, { type: 'buffer' }), sha256: sha256(buffer) }
-}
-
-export function sha256(buffer) {
-  return createHash('sha256').update(buffer).digest('hex')
-}
 
 function clean(value) {
   if (value === null || value === undefined) return ''

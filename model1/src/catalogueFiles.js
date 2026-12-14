@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { sha256 } from './workbook.js'
+import { sha256 } from './nodeFiles.js'
 
 function escapeCell(value) {
   return String(value ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')

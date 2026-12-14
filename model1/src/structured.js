@@ -1,13 +1,13 @@
 // asks the model for json that matches a schema, checks it, and retries with the problems if it is wrong.
 // every attempt (prompt, raw reply, timing) is passed to onAttempt so the run log can keep it
-export async function chatJson(client, { model, system, user, schema, check, options, think, retries = 2, onAttempt }) {
+export async function chatJson(client, { model, system, user, schema, check, options, think, retries = 2, onAttempt, signal }) {
   let messages = [{ role: 'system', content: system }, { role: 'user', content: user }]
   let problems = []
   let lastValue = null
 
   for (let attempt = 1; attempt <= retries + 1; attempt += 1) {
     const started = Date.now()
-    const response = await client.chat({ model, messages, format: schema, options, think })
+    const response = await client.chat({ model, messages, format: schema, options, think, signal })
     const raw = response?.message?.content ?? ''
     let value = null
     try {

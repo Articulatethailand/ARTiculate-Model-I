@@ -1,0 +1,51 @@
+// opens the files from a command line run folder (model1/output/<run>/) so the results
+// can be looked at in the app: signal_catalogue.json is needed, the others add detail
+import { newRunId } from './runStore.js'
+
+async function readText(file) {
+  return new TextDecoder().decode(await file.arrayBuffer())
+}
+
+function parseJsonLines(text) {
+  return text.split('\n').filter((line) => line.trim()).map((line) => JSON.parse(line))
+}
+
+export async function importRunFiles(files) {
+  const parsed = {}
+  for (const file of files) {
+    const text = await readText(file)
+    try {
+      if (file.name.endsWith('.jsonl')) parsed.tags = parseJsonLines(text)
+      else {
+        const data = JSON.parse(text)
+        if (data.output_type === 'communication_signal_catalogue') parsed.output = data
+        else if (data.run_id && data.models) parsed.runLog = data
+        else if (data.items && data.totals) parsed.counts = data
+        else if ('precision' in data && 'recall' in data) parsed.evaluation = data
+      }
+    } catch (error) {
+      throw new Error(`Could not read ${file.name}: ${error.message}`)
+    }
+  }
+  if (!parsed.output) throw new Error('Choose signal_catalogue.json from a run folder (tags.jsonl, run_log.json and evaluation.json are optional).')
+
+  const provenance = parsed.output.provenance || {}
+  // a resumed run can repeat a note in tags.jsonl, keep the latest line for each note
+  const tags = {}
+  for (const tag of parsed.tags || []) tags[tag.note_id] = tag
+  return {
+    id: newRunId(),
+    source: 'imported',
+    label: `${provenance.run_id || files[0].name} (opened from files)`,
+    status: 'done',
+    created_at: provenance.generated_at || new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    config: { model: provenance.tagging_model, synthesisModel: provenance.synthesis_model },
+    note_ids: Object.keys(tags),
+    tags,
+    output: parsed.output,
+    totals: parsed.runLog?.totals || parsed.counts?.totals || null,
+    runLog: parsed.runLog || null,
+    evaluation: parsed.evaluation || null,
+  }
+}
