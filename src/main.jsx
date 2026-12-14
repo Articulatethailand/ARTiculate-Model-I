@@ -260,7 +260,7 @@ function App() {
 }
 
 function AppShell({ user, profile, previewMode, onSignOut, onPreviewRoleChange }) {
-  const [page, setPage] = useState('annotate')
+  const [page, setPage] = useState(profile.role === 'researcher' ? 'research' : 'annotate')
   const isResearcher = profile.role === 'researcher'
   const leaveGuardRef = useRef(() => true)
   const registerLeaveGuard = useCallback((guard) => { leaveGuardRef.current = guard }, [])
@@ -362,6 +362,7 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
 
   async function loadSignedVideo(recording) {
     if (recording?.external_video_url) {
+      setPlaybackError('')
       setVideoUrl(recording.external_video_url)
       setVideoIsRemote(true)
       setVideoFileName(recording.original_filename || '')
@@ -564,7 +565,14 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
     await openSession(nextId)
   }
 
-  async function retryPlayback() {
+  async function retryPlayback(playbackFailed = false) {
+    if (selectedRecording?.external_video_url) {
+      if (playbackFailed === true) {
+        setPlaybackError('This video link could not be played. Check that it links directly to a playable video and that you have access.')
+        return false
+      }
+      return loadSignedVideo(selectedRecording)
+    }
     if (previewMode) {
       setPlaybackError('This local video could not be played. Select a different file.')
       return false
@@ -666,7 +674,7 @@ function SaveStateBadge({ state }) {
 
 function VideoPanel({ session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, videoRef, currentTime, duration, onTimeUpdate, onDuration, onPlaybackReady, onPlaybackUnavailable, previewMode }) {
   const fileInputRef = useRef(null)
-  return <aside className="video-panel"><div className="video-panel-heading"><div><div className="section-kicker">RECORDING</div><h2>{session.recordingCode}</h2></div><span className="local-pill">{videoIsRemote ? 'Private playback' : 'Local preview'}</span></div><div className="video-frame">{videoUrl ? <video key={videoUrl} ref={videoRef} src={videoUrl} controls onError={() => { onPlaybackUnavailable(); if (!playbackError) onRetryPlayback() }} onEmptied={onPlaybackUnavailable} onSeeking={onPlaybackUnavailable} onSeeked={onPlaybackReady} onLoadedData={onPlaybackReady} onCanPlay={onPlaybackReady} onTimeUpdate={(event) => onTimeUpdate(event.currentTarget.currentTime)} onLoadedMetadata={(event) => onDuration(event.currentTarget.duration)} aria-label={`Video for ${session.recordingCode}`} /> : <div className="video-placeholder"><div className="play-glyph">{loadingVideo ? '…' : '▶'}</div><strong>{loadingVideo ? 'Opening private video…' : 'Video unavailable'}</strong><span>{loadingVideo ? 'Refreshing secure playback access.' : 'The researcher may need to finish the upload or restore access.'}</span></div>}</div><div className="video-time-row"><span className="time-current">{formatTime(currentTime)}</span><span className="time-divider">/</span><span>{formatTime(duration)}</span><span className="time-help">Use the native player controls to play, pause and seek</span></div>{playbackError && <div className="playback-error" role="alert"><strong>Playback unavailable.</strong><span>{playbackError}</span><button className="text-button" type="button" onClick={onRetryPlayback}>Retry playback</button></div>}{handleVideoFile && <><input ref={fileInputRef} className="visually-hidden" type="file" accept="video/*" onChange={handleVideoFile} /><button className="button button-secondary select-video-button" type="button" onClick={() => fileInputRef.current?.click()}><span className="button-icon">＋</span>{videoUrl ? 'Replace local video' : 'Select local video'}</button></>}<div className="filename-block"><span className="file-icon">▧</span><div><span className="file-label">Original filename</span><strong>{videoFileName || session.videoFilename || 'Not available'}</strong></div></div>{!videoIsRemote && !videoUrl && session.videoFilename && <div className="video-reselect-note"><strong>Select this file again after refresh.</strong><span>A matching filename does not prove it is the correct recording.</span></div>}<div className="video-evidence-note"><span className="evidence-dot" />{previewMode ? 'This preview keeps video local.' : 'Private video playback uses a short-lived signed URL. The file is not stored in the browser.'}</div><div className="video-session-meta"><span>Recording</span><strong>{session.recordingCode}</strong><span>Facilitator</span><strong>{session.facilitatorId}</strong><span>Status</span><strong>{SESSION_STATUS_LABELS[session.status]}</strong></div></aside>
+  return <aside className="video-panel"><div className="video-panel-heading"><div><div className="section-kicker">RECORDING</div><h2>{session.recordingCode}</h2></div><span className="local-pill">{videoIsRemote ? 'Private playback' : 'Local preview'}</span></div><div className="video-frame">{videoUrl ? <video key={videoUrl} ref={videoRef} src={videoUrl} controls onError={() => { onPlaybackUnavailable(); if (!playbackError) onRetryPlayback(true) }} onEmptied={onPlaybackUnavailable} onSeeking={onPlaybackUnavailable} onSeeked={onPlaybackReady} onLoadedData={onPlaybackReady} onCanPlay={onPlaybackReady} onTimeUpdate={(event) => onTimeUpdate(event.currentTarget.currentTime)} onLoadedMetadata={(event) => onDuration(event.currentTarget.duration)} aria-label={`Video for ${session.recordingCode}`} /> : <div className="video-placeholder"><div className="play-glyph">{loadingVideo ? '…' : '▶'}</div><strong>{loadingVideo ? 'Opening private video…' : 'Video unavailable'}</strong><span>{loadingVideo ? 'Refreshing secure playback access.' : 'The researcher may need to finish the upload or restore access.'}</span></div>}</div><div className="video-time-row"><span className="time-current">{formatTime(currentTime)}</span><span className="time-divider">/</span><span>{formatTime(duration)}</span><span className="time-help">Use the native player controls to play, pause and seek</span></div>{playbackError && <div className="playback-error" role="alert"><strong>Playback unavailable.</strong><span>{playbackError}</span><button className="text-button" type="button" onClick={() => { onRetryPlayback(); videoRef.current?.load() }}>Retry playback</button></div>}{handleVideoFile && <><input ref={fileInputRef} className="visually-hidden" type="file" accept="video/*" onChange={handleVideoFile} /><button className="button button-secondary select-video-button" type="button" onClick={() => fileInputRef.current?.click()}><span className="button-icon">＋</span>{videoUrl ? 'Replace local video' : 'Select local video'}</button></>}<div className="filename-block"><span className="file-icon">▧</span><div><span className="file-label">Original filename</span><strong>{videoFileName || session.videoFilename || 'Not available'}</strong></div></div>{!videoIsRemote && !videoUrl && session.videoFilename && <div className="video-reselect-note"><strong>Select this file again after refresh.</strong><span>A matching filename does not prove it is the correct recording.</span></div>}<div className="video-evidence-note"><span className="evidence-dot" />{previewMode ? 'This preview keeps video local.' : 'Private video playback uses a short-lived signed URL. The file is not stored in the browser.'}</div><div className="video-session-meta"><span>Recording</span><strong>{session.recordingCode}</strong><span>Facilitator</span><strong>{session.facilitatorId}</strong><span>Status</span><strong>{SESSION_STATUS_LABELS[session.status]}</strong></div></aside>
 }
 
 function NoteComposer({ draft, setDraft, composerRef, onCancel, onSave }) {
@@ -782,22 +790,22 @@ function ResearcherRecordingManager({ previewMode = false, recordings, onChanged
     if (!code || !name || !link) { setError('Enter a Recording ID, display name and video link.'); return }
     setState('uploading')
     setError('')
-    if (previewMode) {
-      if (readPreviewRecordings().some((recording) => recording.recording_code.toLowerCase() === code.toLowerCase())) {
-        setState('error')
-        setError('That Recording ID already exists. Choose a different ID.')
+    try {
+      if (previewMode) {
+        if (readPreviewRecordings().some((recording) => recording.recording_code.toLowerCase() === code.toLowerCase())) {
+          setState('error')
+          setError('That Recording ID already exists. Choose a different ID.')
+          return
+        }
+        const id = `preview-recording-${makeUuid()}`
+        savePreviewRecording({ id, recording_code: code, display_name: name, external_video_url: link, original_filename: '', video_status: 'ready' })
+        setState('success')
+        notify(`${code} is ready in preview.`)
+        resetForm()
+        setOpen(false)
+        await onChanged()
         return
       }
-      const id = `preview-recording-${makeUuid()}`
-      savePreviewRecording({ id, recording_code: code, display_name: name, external_video_url: link, original_filename: '', video_status: 'ready' })
-      setState('success')
-      notify(`${code} is ready in preview.`)
-      resetForm()
-      setOpen(false)
-      await onChanged()
-      return
-    }
-    try {
       const { error: insertError } = await supabase.from('recordings').insert({ recording_code: code, display_name: name, external_video_url: link, video_status: 'ready', uploaded_at: new Date().toISOString() })
       if (insertError) {
         if (insertError.code === '23505') throw new Error('That Recording ID already exists. Choose a different ID.')

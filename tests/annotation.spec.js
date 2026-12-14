@@ -37,53 +37,63 @@ test('recording switch preserves changes when cancelled and saves before switchi
   expect((await savedSession(page)).status).toBe('completed')
 })
 
-async function openResearcherFixture(page) {
-  await blockExternalRequests(page)
-  await page.goto('/tests/fixtures/researcher.html')
-  await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption(firstRecording)
-  await expect(page.getByRole('heading', { name: 'Facilitator observations' })).toBeVisible()
-}
-
-// Preview mode has no exit button, so leaving is exercised through the Review tab,
-// which uses the same unsaved-changes guard as Sign out.
-test('leaving the workspace warns before discarding and stops warning after a successful save', async ({ page }) => {
-  await openResearcherFixture(page)
+test('changing preview role warns before discarding and stops warning after a successful save', async ({ page }) => {
+  await openPreview(page)
   await page.getByLabel('Session status', { exact: true }).selectOption('completed')
   page.once('dialog', dialog => dialog.dismiss())
-  await page.getByRole('button', { name: 'Review', exact: true }).click()
+  await page.getByLabel('Preview as', { exact: true }).selectOption('researcher')
   await expect(page.getByRole('heading', { name: 'Facilitator observations' })).toBeVisible()
-  await page.getByRole('button', { name: /Save session/ }).click()
+  await expect(page.getByLabel('Preview as', { exact: true })).toHaveValue('facilitator')
+  await page.getByRole('button', { name: /Save notes/ }).click()
   await expect(page.locator('.save-state')).toHaveText('Saved')
   let prompted = false
   page.once('dialog', dialog => { prompted = true; return dialog.dismiss() })
-  await page.getByRole('button', { name: 'Review', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Facilitator observations' })).toBeHidden()
+  await page.getByLabel('Preview as', { exact: true }).selectOption('researcher')
+  await expect(page.getByRole('heading', { name: 'Recordings and notes.' })).toBeVisible()
   expect(prompted).toBe(false)
 })
 
-test('leaving the workspace discards changes only after explicit confirmation', async ({ page }) => {
-  await openResearcherFixture(page)
+test('changing preview role discards changes only after explicit confirmation', async ({ page }) => {
+  await openPreview(page)
   await page.getByLabel('Session status', { exact: true }).selectOption('completed')
   page.once('dialog', dialog => dialog.accept())
-  await page.getByRole('button', { name: 'Review', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Facilitator observations' })).toBeHidden()
+  await page.getByLabel('Preview as', { exact: true }).selectOption('researcher')
+  await expect(page.getByRole('heading', { name: 'Recordings and notes.' })).toBeVisible()
   expect(await savedSession(page)).toBeNull()
 })
 
-test('dashboard navigation warns and preserves the annotation when cancelled', async ({ page }) => {
+test('a researcher starts on Review without opening the facilitator workspace', async ({ page }) => {
   await blockExternalRequests(page)
   await page.goto('/tests/fixtures/researcher.html')
-  await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption(firstRecording)
-  await page.getByLabel('Session status', { exact: true }).selectOption('completed')
-  const prompt = page.waitForEvent('dialog')
-  const navigation = page.getByRole('button', { name: 'Review', exact: true }).click()
-  const dialog = await prompt
-  expect(dialog.type()).toBe('confirm')
-  await dialog.dismiss()
-  await navigation
-  await expect(page.getByRole('heading', { name: 'Facilitator observations' })).toBeVisible()
-  await expect(page.getByLabel('Session status', { exact: true })).toHaveValue('completed')
-  await expect(page.locator('.save-state')).toHaveText('Unsaved changes')
+  await expect(page.getByRole('heading', { name: 'Recordings and notes.' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Recording', exact: true })).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Choose a recording.' })).toBeHidden()
+})
+
+test('a failed preview recording save shows an error and allows retry', async ({ page }) => {
+  await openPreview(page)
+  await page.getByLabel('Preview as', { exact: true }).selectOption('researcher')
+  await page.getByRole('button', { name: /^Add recording/ }).click()
+  await page.getByLabel('Recording ID', { exact: true }).fill('SYNTHETIC-RETRY-001')
+  await page.getByLabel('Display name', { exact: true }).fill('Synthetic retry check')
+  await page.getByLabel('Video link', { exact: true }).fill('https://example.test/synthetic.webm')
+  await page.evaluate(() => {
+    window.originalRecordingWrite = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'articulate-preview-recordings') throw new DOMException('Synthetic storage quota failure', 'QuotaExceededError')
+      return window.originalRecordingWrite.call(this, key, value)
+    }
+  })
+  await page.locator('form').getByRole('button', { name: /^Add recording/ }).click()
+  await expect(page.getByRole('alert')).toContainText('Synthetic storage quota failure')
+  await expect(page.getByLabel('Recording ID', { exact: true })).toBeEnabled()
+  await expect(page.getByLabel('Recording ID', { exact: true })).toHaveValue('SYNTHETIC-RETRY-001')
+  await expect(page.getByRole('button', { name: /Try again/ })).toBeEnabled()
+  expect(await page.evaluate(() => localStorage.getItem('articulate-preview-recordings'))).toBeNull()
+  await page.evaluate(() => { Storage.prototype.setItem = window.originalRecordingWrite })
+  await page.getByRole('button', { name: /Try again/ }).click()
+  await expect(page.locator('form')).toBeHidden()
+  await expect(page.locator('.catalog-row').filter({ hasText: 'SYNTHETIC-RETRY-001' })).toBeVisible()
 })
 
 test('browser refresh warns about unsaved changes and preserves them when cancelled', async ({ page }) => {
@@ -95,7 +105,7 @@ test('browser refresh warns about unsaved changes and preserves them when cancel
   expect(dialog.type()).toBe('beforeunload')
   await dialog.dismiss()
   await expect(page.getByLabel('Session status', { exact: true })).toHaveValue('completed')
-  await page.getByRole('button', { name: /Save session/ }).click()
+  await page.getByRole('button', { name: /Save notes/ }).click()
   await expect(page.locator('.save-state')).toHaveText('Saved')
   await page.reload()
   await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption(firstRecording)
@@ -105,7 +115,7 @@ test('browser refresh warns about unsaved changes and preserves them when cancel
 test('unfinished note cannot be omitted from a save or overwritten by another capture', async ({ page }) => {
   await openPreview(page)
   await attachSyntheticVideo(page)
-  await page.getByRole('button', { name: /Save session/ }).click()
+  await page.getByRole('button', { name: /Save notes/ }).click()
   await expect(page.locator('.save-state')).toHaveText('Saved')
   const capture = page.getByRole('button', { name: /Add note at current time/ })
   await capture.click()
@@ -114,7 +124,7 @@ test('unfinished note cannot be omitted from a save or overwritten by another ca
   await expect(capture).toBeDisabled()
   await expect(page.locator('.save-state')).toHaveText('Unsaved changes')
 
-  await page.getByRole('button', { name: /Save session/ }).click()
+  await page.getByRole('button', { name: /Save notes/ }).click()
   await expect(page.getByRole('alert')).toContainText('Add or cancel the unfinished observation')
   expect((await savedSession(page)).notes).toHaveLength(0)
   await expect(composer.getByRole('textbox')).toHaveValue('An independent synthetic observation.')
@@ -130,7 +140,7 @@ test('unfinished note cannot be omitted from a save or overwritten by another ca
   await expect(composer.getByRole('textbox')).toHaveValue('An independent synthetic observation.')
 
   await composer.getByRole('button', { name: /Add note/, exact: false }).click()
-  await page.getByRole('button', { name: /Save session/ }).click()
+  await page.getByRole('button', { name: /Save notes/ }).click()
   await expect(page.locator('.save-state')).toHaveText('Saved')
   const saved = await savedSession(page)
   expect(saved.notes).toHaveLength(1)
@@ -143,11 +153,11 @@ test('unfinished note cannot be omitted from a save or overwritten by another ca
 test('cancelled unfinished note is not saved and clears its dirty warning', async ({ page }) => {
   await openPreview(page)
   await attachSyntheticVideo(page)
-  await page.getByRole('button', { name: /Save session/ }).click()
+  await page.getByRole('button', { name: /Save notes/ }).click()
   await page.getByRole('button', { name: /Add note at current time/ }).click()
   const composer = page.getByRole('region', { name: 'New observation' })
   await composer.getByRole('textbox').fill('Deliberately cancelled synthetic draft.')
-  await page.getByRole('button', { name: /Save session/ }).click()
+  await page.getByRole('button', { name: /Save notes/ }).click()
   await expect(page.getByRole('alert')).toContainText('Add or cancel the unfinished observation')
   await composer.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(composer).toBeHidden()
@@ -168,10 +178,10 @@ test('failed local save retains observations, blocks save-and-switch, and can be
     window.originalStorageWrite = Storage.prototype.setItem
     Storage.prototype.setItem = function () { throw new DOMException('Synthetic quota failure', 'QuotaExceededError') }
   })
-  await page.getByRole('button', { name: /Save session/ }).click()
+  await page.getByRole('button', { name: /Save notes/ }).click()
   await expect(page.locator('.save-state')).toHaveText('Save failed')
   await expect(page.getByRole('alert')).toContainText('Your observations are still open')
-  await expect(page.getByRole('button', { name: /Save session/ })).toBeEnabled()
+  await expect(page.getByRole('button', { name: /Save notes/ })).toBeEnabled()
   await expect(page.getByLabel(/Observation at/)).toHaveValue('Keep this observation after storage failure.')
   expect(await savedSession(page)).toBeNull()
 
@@ -181,7 +191,7 @@ test('failed local save retains observations, blocks save-and-switch, and can be
   await expect(page.getByRole('combobox', { name: 'Recording', exact: true })).toHaveValue(firstRecording)
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click()
   await page.evaluate(() => { Storage.prototype.setItem = window.originalStorageWrite })
-  await page.getByRole('button', { name: /Save session/ }).click()
+  await page.getByRole('button', { name: /Save notes/ }).click()
   await expect(page.locator('.save-state')).toHaveText('Saved')
   expect((await savedSession(page)).notes[0].text).toBe('Keep this observation after storage failure.')
   await page.getByRole('button', { name: /^Reload\b/ }).click()

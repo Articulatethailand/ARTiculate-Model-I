@@ -18,7 +18,7 @@ VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= npm run dev
 
 The last command runs the local preview with backend variables blank for that process. It does not edit environment files or backend settings, and it also overrides any placeholder values in an existing `.env.local`. Leave `.env.example` as a template; copying its placeholder values into `.env.local` and running a plain `npm run dev` enables backend mode instead of the preview.
 
-Open the Local URL printed in Terminal (normally `http://localhost:5173/`). Choose **Preview facilitator workflow locally**, select a demo recording, then **Select local video** using a synthetic or approved sample. Once the video is playable, capture a timestamp, write an observation, choose **Add note**, then **Save session**. Notes stay in that browser; after refresh, select the video file again. This preview is not shared or authenticated and is not suitable for research collection.
+Open the Local URL printed in Terminal (normally `http://localhost:5173/`). The local preview opens directly. Select a demo recording, then **Select local video** using a synthetic or approved sample. Once the video is playable, capture a timestamp, write an observation, choose **Add note**, then **Save notes**. Notes stay in that browser; after refresh, select the video file again. This preview is not shared or authenticated and is not suitable for research collection.
 
 If a saved preview cannot be opened, use **Retry opening preview** or choose another recording. **Reset saved local preview…** requires confirmation and removes only the selected recording’s saved local session. No data is reset automatically.
 
@@ -48,7 +48,7 @@ Example provisioning statements are included at the bottom of the migration. Run
 
 ## Workflow
 
-Facilitators sign in, choose an assigned Recording ID, and the associated private video loads automatically. They add timestamped observations and press **Save session**. A session is unique per Recording ID and authenticated facilitator. Draft and Completed status are stored in the database. Preview mode still supports local video selection, but it is not shared.
+Facilitators sign in, choose an assigned Recording ID, and the associated private video loads automatically. They add timestamped observations and press **Save notes**. A session is unique per Recording ID and authenticated facilitator. Draft and Completed status are stored in the database. Preview mode still supports local video selection, but it is not shared.
 
 Finish each observation with **Add note**, or cancel it, before saving the session. A new timestamp cannot replace an unfinished observation. Reloading a session or changing recordings offers Save, Discard and Cancel; leaving the workspace warns before discarding unsaved work. Browser refresh and tab closure use the browser's own unsaved-changes warning where supported. Failed local saves retain the open observations and allow another save attempt.
 
