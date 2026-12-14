@@ -1,0 +1,106 @@
+{
+  "output_type": "communication_signal_catalogue",
+  "version": "1.0",
+  "purpose": "Support the development of an effective communication rubric",
+  "data_status": "Illustrative example: categories, signals, rankings and scores are not research findings.",
+  "score_description": "Average expert importance rating from 1 to 5",
+  "review_status": "pending_facilitator_review",
+  "categories": [
+    {
+      "category_id": "CAT-01",
+      "category": "Understanding the Customer",
+      "signals": [
+        {
+          "signal_id": "SIG-001",
+          "signal": "Asks the customer about their main goal before making a recommendation.",
+          "rank": 1,
+          "importance_score": 4.8
+        },
+        {
+          "signal_id": "SIG-002",
+          "signal": "Asks the customer about a constraint that may affect their decision.",
+          "rank": 2,
+          "importance_score": 4.5
+        },
+        {
+          "signal_id": "SIG-003",
+          "signal": "Confirms which customer need is the highest priority.",
+          "rank": 3,
+          "importance_score": 4.2
+        }
+      ]
+    },
+    {
+      "category_id": "CAT-02",
+      "category": "Listening and Responding",
+      "signals": [
+        {
+          "signal_id": "SIG-004",
+          "signal": "Restates the customer's main concern and asks whether the summary is correct.",
+          "rank": 1,
+          "importance_score": 4.7
+        },
+        {
+          "signal_id": "SIG-005",
+          "signal": "Responds directly to a concern raised by the customer.",
+          "rank": 2,
+          "importance_score": 4.6
+        },
+        {
+          "signal_id": "SIG-006",
+          "signal": "Asks a follow-up question about a concern raised by the customer.",
+          "rank": 3,
+          "importance_score": 4.1
+        }
+      ]
+    },
+    {
+      "category_id": "CAT-03",
+      "category": "Explaining and Guiding",
+      "signals": [
+        {
+          "signal_id": "SIG-007",
+          "signal": "Explains how the recommendation relates to a need stated by the customer.",
+          "rank": 1,
+          "importance_score": 4.8
+        },
+        {
+          "signal_id": "SIG-008",
+          "signal": "Explains at least one relevant cost, limitation or trade-off of the recommendation.",
+          "rank": 2,
+          "importance_score": 4.5
+        },
+        {
+          "signal_id": "SIG-009",
+          "signal": "Asks the customer to explain a key point back in their own words.",
+          "rank": 3,
+          "importance_score": 4.2
+        }
+      ]
+    },
+    {
+      "category_id": "CAT-04",
+      "category": "Supporting the Customer's Decision",
+      "signals": [
+        {
+          "signal_id": "SIG-010",
+          "signal": "Allows the customer time to consider the recommendation when requested.",
+          "rank": 1,
+          "importance_score": 4.9
+        },
+        {
+          "signal_id": "SIG-011",
+          "signal": "Accepts the customer's refusal without urging them to commit immediately.",
+          "rank": 2,
+          "importance_score": 4.8
+        },
+        {
+          "signal_id": "SIG-012",
+          "signal": "Agrees on a next step with the customer before ending the conversation.",
+          "rank": 3,
+          "importance_score": 4.3
+        }
+      ]
+    }
+  ]
+}

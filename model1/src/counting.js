@@ -1,0 +1,139 @@
+// step 2 (plain code, no model): count how often each feature was noticed in the annotations
+
+function emptyCounts() {
+  return { notes: 0, events: 0, facilitators: 0, recordings: 0, present: 0, absent: 0, positive: 0, negative: 0, neutral: 0 }
+}
+
+// tags for the same feature in the same recording that are close in time (from any facilitator)
+// are treated as one event, so one moment noted by three facilitators counts once
+function countEvents(tags, windowSeconds) {
+  const byRecording = new Map()
+  for (const tag of tags) {
+    if (!byRecording.has(tag.recording_id)) byRecording.set(tag.recording_id, [])
+    byRecording.get(tag.recording_id).push(tag.timestamp_seconds)
+  }
+  let events = 0
+  for (const times of byRecording.values()) {
+    times.sort((a, b) => a - b)
+    let last = -Infinity
+    for (const time of times) {
+      if (time - last > windowSeconds) events += 1
+      last = time
+    }
+  }
+  return events
+}
+
+// picks up to `limit` example quotes, from different facilitators first
+function pickExamples(tags, limit) {
+  const examples = []
+  const usedFacilitators = new Set()
+  for (const tag of tags) {
+    if (examples.length >= limit) break
+    if (usedFacilitators.has(tag.facilitator_id)) continue
+    usedFacilitators.add(tag.facilitator_id)
+    examples.push(tag)
+  }
+  for (const tag of tags) {
+    if (examples.length >= limit) break
+    if (!examples.includes(tag)) examples.push(tag)
+  }
+  return examples.map((tag) => tag.evidence)
+}
+
+export function summariseTags(tags) {
+  const counts = emptyCounts()
+  counts.notes = new Set(tags.map((tag) => tag.note_id)).size
+  counts.facilitators = new Set(tags.map((tag) => tag.facilitator_id)).size
+  counts.recordings = new Set(tags.map((tag) => tag.recording_id)).size
+  for (const tag of tags) {
+    if (tag.occurrence in counts) counts[tag.occurrence] += 1
+    if (tag.facilitator_view in counts) counts[tag.facilitator_view] += 1
+  }
+  return counts
+}
+
+// builds one item per feature that was noticed, plus one item per new behaviour.
+// tags whose evidence could not be found in the note are left out and reported separately
+export function countFeatures(results, catalogue, { eventWindowSeconds = 20, exampleLimit = 3 } = {}) {
+  const byId = new Map(catalogue.features.map((feature) => [feature.id, feature]))
+  const tagsByFeature = new Map()
+  const unverified = []
+
+  for (const result of results) {
+    for (const tag of result.features || []) {
+      const row = {
+        ...tag,
+        note_id: result.note_id,
+        recording_id: result.recording_id,
+        facilitator_id: result.facilitator_id,
+        timestamp_seconds: result.timestamp_seconds,
+      }
+      if (!tag.evidence_verified) {
+        unverified.push(row)
+        continue
+      }
+      if (!tagsByFeature.has(tag.feature_id)) tagsByFeature.set(tag.feature_id, [])
+      tagsByFeature.get(tag.feature_id).push(row)
+    }
+  }
+
+  const items = []
+  for (const feature of catalogue.features) {
+    const tags = tagsByFeature.get(feature.id)
+    if (!tags) continue
+    tags.sort((a, b) => a.recording_id.localeCompare(b.recording_id) || a.timestamp_seconds - b.timestamp_seconds)
+    const counts = summariseTags(tags)
+    counts.events = countEvents(tags, eventWindowSeconds)
+    items.push({
+      key: feature.id,
+      is_new: false,
+      name: feature.name,
+      description: feature.behaviour,
+      source_category: byId.get(feature.id).category,
+      research_basis: feature.research_basis,
+      competency_ids: feature.competency_ids,
+      lg_ids: feature.lg_ids,
+      counts,
+      note_ids: [...new Set(tags.map((tag) => tag.note_id))],
+      facilitator_ids: [...new Set(tags.map((tag) => tag.facilitator_id))],
+      recording_ids: [...new Set(tags.map((tag) => tag.recording_id))],
+      examples: pickExamples(tags, exampleLimit),
+    })
+  }
+
+  // new behaviours are kept one per note, the grouping and signal steps can merge similar ones
+  const newResults = results.filter((result) => result.new_behaviour)
+  newResults.forEach((result, i) => {
+    items.push({
+      key: `NEW-${String(i + 1).padStart(2, '0')}`,
+      is_new: true,
+      name: 'New behaviour',
+      description: result.new_behaviour,
+      source_category: null,
+      research_basis: null,
+      competency_ids: [],
+      lg_ids: [],
+      counts: { ...emptyCounts(), notes: 1, events: 1, facilitators: 1, recordings: 1, present: 1 },
+      note_ids: [result.note_id],
+      facilitator_ids: [result.facilitator_id],
+      recording_ids: [result.recording_id],
+      examples: [result.text],
+    })
+  })
+
+  return {
+    items,
+    unverified_tags: unverified,
+    totals: {
+      notes: results.length,
+      notes_with_features: results.filter((result) => result.features?.length).length,
+      irrelevant_notes: results.filter((result) => result.relevant === false).length,
+      failed_notes: results.filter((result) => result.error).length,
+      new_behaviours: newResults.length,
+      verified_tags: [...tagsByFeature.values()].reduce((sum, tags) => sum + tags.length, 0),
+      unverified_tags: unverified.length,
+      features_noticed: tagsByFeature.size,
+    },
+  }
+}

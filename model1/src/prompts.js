@@ -1,0 +1,164 @@
+// prompts and json schemas for the three model steps: tag notes, group into categories, write signals
+
+const CONTEXT = 'The recordings are adviser-customer role-plays used to train trusted financial and insurance advisers (ARTiculate Thailand).'
+
+function featureLine(feature) {
+  const example = feature.example ? ` e.g. "${feature.example}"` : ''
+  return `${feature.id} [${feature.category}] ${feature.name}: ${feature.behaviour}.${example}`
+}
+
+// step 1: tag one facilitator note with catalogue features
+
+export function taggingSystemPrompt(catalogue) {
+  return `You help researchers code observations written by experienced facilitators. ${CONTEXT}
+A facilitator watched a recording and wrote a free-text note about it. Decide which communication features from the catalogue below the note describes.
+
+Rules:
+- Only use feature ids from the catalogue.
+- A note can describe several features, one feature, or none.
+- Only tag what the note itself says the adviser did or failed to do. Do not guess beyond the note.
+- evidence: copy the exact words from the note that show the feature. Keep the note's language (English or Thai). Do not translate or paraphrase.
+- occurrence: "present" if the note says the adviser showed the behaviour, "absent" if the note says the adviser did not show it or missed the chance.
+- facilitator_view: how the facilitator judges it: "positive", "negative" or "neutral".
+- Features in the "Concerns" category are problem behaviours (for example G054 Dismissive response). If the note reports one, tag it as "present" with view "negative".
+- confidence: "high", "medium" or "low".
+- new_behaviour: if the note describes an adviser communication behaviour that no catalogue feature covers, write it as one short plain sentence that starts with a verb, for example "Uses the customer's name to make the conversation personal." Otherwise use an empty string.
+- relevant: false only when the note is not about the adviser's communication at all (for example video quality, sound problems, the role-player's acting).
+
+Catalogue (id [category] name: observable behaviour):
+${catalogue.features.map(featureLine).join('\n')}`
+}
+
+export function taggingUserPrompt(note) {
+  return `Facilitator note:\n"""\n${note.text}\n"""`
+}
+
+export function taggingSchema(featureIds) {
+  return {
+    type: 'object',
+    properties: {
+      features: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            evidence: { type: 'string' },
+            feature_id: { type: 'string', enum: featureIds },
+            occurrence: { type: 'string', enum: ['present', 'absent'] },
+            facilitator_view: { type: 'string', enum: ['positive', 'negative', 'neutral'] },
+            confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+          },
+          required: ['evidence', 'feature_id', 'occurrence', 'facilitator_view', 'confidence'],
+        },
+      },
+      new_behaviour: { type: 'string' },
+      relevant: { type: 'boolean' },
+    },
+    required: ['features', 'new_behaviour', 'relevant'],
+  }
+}
+
+// step 2: group the behaviours facilitators noticed into competency categories
+
+function itemEvidence(item) {
+  const c = item.counts
+  return `noticed by ${c.facilitators} facilitator(s) in ${c.recordings} recording(s), ${c.notes} note(s); present ${c.present}, absent ${c.absent}; positive ${c.positive}, negative ${c.negative}`
+}
+
+function itemLine(item) {
+  const label = item.is_new ? `(new, not in catalogue) ${item.description}` : `${item.name}: ${item.description}`
+  return `${item.key} | ${label} | ${itemEvidence(item)}`
+}
+
+// a sensible number of categories for how many items there are, so the model is not pushed to make empty ones
+export function categoryRange(itemCount) {
+  if (itemCount <= 3) return [1, Math.max(1, itemCount)]
+  return [itemCount >= 8 ? 3 : 2, Math.min(7, Math.ceil(itemCount / 2))]
+}
+
+export function groupingSystemPrompt(catalogue, itemCount) {
+  const competencies = catalogue.competencies.map((c) => `${c.id} (${c.module}) ${c.name}: ${c.indicator}`).join('\n')
+  const [fewest, most] = categoryRange(itemCount)
+  return `You help researchers build a communication rubric. ${CONTEXT}
+Experienced facilitators independently annotated role-play videos. The behaviours they noticed are listed by the user. Group them into broader competency categories.
+
+Rules:
+- Use between ${fewest} and ${most} categories. Every category must contain at least one item.
+- Put every item key in exactly one category. Copy the keys exactly.
+- Category names are short (2 to 5 words), plain English, and name a competency, for example "Understanding the Customer" or "Supporting the Customer's Decision".
+- Categories should be clearly different from each other and make sense to facilitators.
+- Problem behaviours (pressure, dismissal) belong with the competency they damage, for example pressure after a refusal belongs with supporting the customer's decision.
+- The research competencies below are for inspiration only. You do not have to copy them.
+
+Research competencies:
+${competencies}`
+}
+
+export function groupingUserPrompt(items) {
+  return `Items (key | behaviour | how facilitators noticed it):\n${items.map(itemLine).join('\n')}`
+}
+
+export function groupingSchema(itemKeys) {
+  return {
+    type: 'object',
+    properties: {
+      categories: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            category: { type: 'string' },
+            description: { type: 'string' },
+            item_keys: { type: 'array', items: { type: 'string', enum: itemKeys } },
+          },
+          required: ['category', 'description', 'item_keys'],
+        },
+      },
+    },
+    required: ['categories'],
+  }
+}
+
+// step 3: write the rubric signals for one category and rate how important each one is
+
+export function signalSystemPrompt() {
+  return `You help researchers build a communication rubric. ${CONTEXT}
+You get one competency category and the behaviours facilitators noticed for it. Write the rubric signals for this category.
+
+Rules:
+- Each signal is one observable adviser behaviour written as one plain sentence in the third person, starting with a verb, for example "Asks the customer about their main goal before making a recommendation."
+- Write the desired behaviour. For a problem behaviour, write what a good adviser does instead, for example "Accepts the customer's refusal without urging them to commit immediately."
+- Use every item key exactly once. Merge items that describe the same behaviour into one signal. Keep different behaviours as separate signals.
+- importance_score: your rating from 1.0 to 5.0 (one decimal place) of how important the signal is for judging effective, trustworthy advice. Weigh how many facilitators noticed it on their own and in how many recordings, whether they criticised its absence or misuse, and how much it affects the customer's interests and decision.
+- rationale: one sentence explaining the score using that evidence.`
+}
+
+export function signalUserPrompt(category, items) {
+  const lines = items.map((item) => {
+    const quotes = item.examples.map((example) => `"${example}"`).join('; ')
+    return `${itemLine(item)}${quotes ? ` | example notes: ${quotes}` : ''}`
+  })
+  return `Category: ${category.category}\nDescription: ${category.description}\n\nItems (key | behaviour | how facilitators noticed it | example notes):\n${lines.join('\n')}`
+}
+
+export function signalSchema(itemKeys) {
+  return {
+    type: 'object',
+    properties: {
+      signals: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            signal: { type: 'string' },
+            item_keys: { type: 'array', items: { type: 'string', enum: itemKeys } },
+            importance_score: { type: 'number', minimum: 1, maximum: 5 },
+            rationale: { type: 'string' },
+          },
+          required: ['signal', 'item_keys', 'importance_score', 'rationale'],
+        },
+      },
+    },
+    required: ['signals'],
+  }
+}

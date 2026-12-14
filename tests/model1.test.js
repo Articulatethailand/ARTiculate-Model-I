@@ -1,0 +1,298 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import * as XLSX from 'xlsx'
+import { buildCatalogue, parseIdList } from '../model1/src/catalogue.js'
+import { loadAnnotations } from '../model1/src/annotations.js'
+import { evidenceInNote, cleanTagReply } from '../model1/src/tagging.js'
+import { countFeatures } from '../model1/src/counting.js'
+import { runPipeline, contextSize } from '../model1/src/pipeline.js'
+import { evaluateRun } from '../model1/src/evaluate.js'
+import { createOllamaClient, normaliseHost, readChatStream } from '../model1/src/ollama.js'
+import { categoryRange } from '../model1/src/prompts.js'
+import { checkGrouping } from '../model1/src/synthesis.js'
+import { buildWorkbook } from '../src/lib/annotationData.js'
+
+// research sheets put a title above the table and leave column A empty, so the test does too
+function researchSheet(headers, rows, extraTables = []) {
+  const aoa = [[], [null, 'Title'], [null, 'Sheet'], [], [null, 'Note'], [], [null, ...headers], ...rows.map((row) => [null, ...row])]
+  for (const table of extraTables) aoa.push([], [], [null, ...table.headers], ...table.rows.map((row) => [null, ...row]))
+  return XLSX.utils.aoa_to_sheet(aoa)
+}
+
+function syntheticWorkbook() {
+  const book = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(book, researchSheet(
+    ['Signal ID', 'Category', 'Signal', 'Evidence unit', 'Observable behaviour', 'Invented example', 'Opportunity / caution', 'Evidence modality', 'AnnoMI relationship', 'AnnoMI field', 'Mapping limit', 'Research basis', 'Status'],
+    [
+      ['G010', 'Listening', 'Simple reflection', 'Multiple turns', 'Restates the meaning', 'Cost matters to you.', 'Must match', 'Transcript', 'Direct', 'x', 'x', 'MITI', 'Proposed'],
+      ['G054', 'Concerns', 'Dismissive response', 'Multiple turns', 'Minimises a concern', 'That concern is silly.', 'Context', 'Transcript', 'None', 'x', 'x', 'MI', 'Proposed'],
+    ],
+  ), 'Signals')
+  XLSX.utils.book_append_sheet(book, researchSheet(
+    ['Application ID', 'Industry', 'Category', 'Application', 'General signal ID', 'Connection status', 'Observable behaviour', 'Invented example', 'Opportunity / caution', 'Evidence', 'Research basis', 'Status'],
+    [
+      ['I004', 'Insurance', 'Discovery', 'Budget range', 'G007', 'Proposed', 'Asks what premium is manageable', 'What range fits?', 'x', 'Transcript', 'MoneySense', 'Proposed'],
+      ['H001', 'Healthcare', 'Agenda', 'Invite patient agenda', 'G029', 'Proposed', 'Asks what to address', 'What today?', 'x', 'Transcript', 'AHRQ', 'Proposed'],
+    ],
+  ), 'Industry')
+  XLSX.utils.book_append_sheet(book, researchSheet(
+    ['Competency ID', 'Module', 'Competency', 'Indicator'],
+    [['G1', 'General', 'Active listening', 'Accurate reflection']],
+  ), 'Competencies')
+  XLSX.utils.book_append_sheet(book, researchSheet(
+    ['Link type', 'From ID', 'From description', 'To ID'],
+    [['Competency to signal', 'G1', 'x', 'G010'], ['Rubric to signal', 'A3.1-05', 'x', 'G010']],
+  ), 'Mappings')
+  XLSX.utils.book_append_sheet(book, researchSheet(
+    ['Rule', 'Topic', 'What to do / record'],
+    [['01', 'Start', 'x']],
+    [{ headers: ['Signal ID', 'Main signal', 'Candidate measurement', 'Key / mapping / code range'], rows: [['LG01', 'Reflection coverage', 'x', 'Maps to G1; G010–G013, G020. Codes 0–1.']] }],
+  ), 'Labelling Guide')
+  return book
+}
+
+test('id lists expand ranges and keep competency ids', () => {
+  assert.deepEqual(parseIdList('Maps to G1; G010–G013, G020. Codes 0–1.'), ['G010', 'G011', 'G012', 'G013', 'G1', 'G020'])
+  assert.deepEqual(parseIdList('Maps to I1; I001–I003, I006-I007.'), ['I001', 'I002', 'I003', 'I006', 'I007', 'I1'])
+})
+
+test('catalogue reads tables below a title, filters industries and links mappings', () => {
+  const catalogue = buildCatalogue(syntheticWorkbook())
+  assert.deepEqual(catalogue.features.map((feature) => feature.id), ['G010', 'G054', 'I004'])
+  const reflection = catalogue.features[0]
+  assert.equal(reflection.behaviour, 'Restates the meaning')
+  assert.deepEqual(reflection.competency_ids, ['G1'])
+  assert.deepEqual(reflection.rubric_ids, ['A3.1-05'])
+  assert.deepEqual(reflection.lg_ids, ['LG01'])
+  assert.equal(catalogue.features[2].linked_general_id, 'G007')
+  assert.equal(buildCatalogue(syntheticWorkbook(), { industries: ['all'] }).features.length, 4)
+})
+
+test('annotations load from the app export and skip drafts unless asked', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'model1-'))
+  const note = (id, text) => ({ id, timestampSeconds: 12.5, text, createdAt: '', updatedAt: '' })
+  const sessions = [
+    { recordingCode: 'R1', facilitatorId: 'fac-a', status: 'completed', notes: [note('n1', 'Good reflection'), note('n2', '')] },
+    { recordingCode: 'R1', facilitatorId: 'fac-b', status: 'draft', notes: [note('n3', 'Draft note')] },
+  ]
+  const path = join(dir, 'export.xlsx')
+  writeFileSync(path, XLSX.write(buildWorkbook(sessions), { type: 'buffer', bookType: 'xlsx' }))
+
+  const loaded = loadAnnotations(path)
+  assert.deepEqual(loaded.notes.map((n) => n.note_id), ['n1'])
+  assert.deepEqual(loaded.skipped, { drafts: 1, empty: 1 })
+  assert.equal(loaded.notes[0].timestamp_seconds, 12.5)
+  assert.equal(loadAnnotations(path, { includeDrafts: true }).notes.length, 2)
+})
+
+test('json annotations never pass extra fields such as gold answers', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'model1-'))
+  const path = join(dir, 'notes.json')
+  writeFileSync(path, JSON.stringify([{ note_id: 'n1', recording_id: 'R1', facilitator_id: 'f', timestamp_seconds: 3, text: 'hi', gold: { features: ['G010'] } }]))
+  const [note] = loadAnnotations(path).notes
+  assert.equal('gold' in note, false)
+})
+
+test('evidence must come from the note, in english or thai', () => {
+  const note = "Adviser: 'so keeping the monthly cost manageable is really important to you'. Nice reflection."
+  assert.equal(evidenceInNote('keeping the monthly cost manageable is really important to you', note), true)
+  assert.equal(evidenceInNote('Keeping the monthly cost manageable, is really important to you!', note), true)
+  assert.equal(evidenceInNote('the adviser pressured her to sign', note), false)
+  assert.equal(evidenceInNote('', note), false)
+  const thai = 'ลูกค้าขอเวลาปรึกษาสามีก่อน แต่ที่ปรึกษายังกดดันให้เซ็นสัญญาวันนี้'
+  assert.equal(evidenceInNote('ที่ปรึกษายังกดดันให้เซ็นสัญญาวันนี้', thai), true)
+  assert.equal(evidenceInNote('the adviser still pressured her to sign today', thai), false)
+})
+
+test('one tag per feature, and a tagged note is always relevant', () => {
+  const reply = {
+    features: [
+      { feature_id: 'G010', evidence: 'reflected', occurrence: 'present', facilitator_view: 'positive', confidence: 'high' },
+      { feature_id: 'G010', evidence: 'again', occurrence: 'present', facilitator_view: 'positive', confidence: 'low' },
+    ],
+    new_behaviour: '',
+    relevant: false,
+  }
+  const cleaned = cleanTagReply(reply, { text: 'Adviser reflected her worry' })
+  assert.equal(cleaned.features.length, 1)
+  assert.equal(cleaned.features[0].evidence_verified, true)
+  assert.equal(cleaned.relevant, true)
+})
+
+test('counting merges the same moment across facilitators and drops unverified tags', () => {
+  const catalogue = { features: [{ id: 'G010', name: 'Simple reflection', behaviour: 'Restates', category: 'Listening', competency_ids: [], lg_ids: [] }] }
+  const tag = (verified, view = 'positive') => ({ feature_id: 'G010', evidence: 'x', occurrence: 'present', facilitator_view: view, confidence: 'high', evidence_verified: verified })
+  const results = [
+    { note_id: 'a', recording_id: 'R1', facilitator_id: 'f1', timestamp_seconds: 100, features: [tag(true)] },
+    { note_id: 'b', recording_id: 'R1', facilitator_id: 'f2', timestamp_seconds: 110, features: [tag(true)] },
+    { note_id: 'c', recording_id: 'R1', facilitator_id: 'f3', timestamp_seconds: 400, features: [tag(true, 'negative')] },
+    { note_id: 'd', recording_id: 'R2', facilitator_id: 'f1', timestamp_seconds: 100, features: [tag(false)] },
+    { note_id: 'e', recording_id: 'R2', facilitator_id: 'f1', timestamp_seconds: 200, features: [], new_behaviour: 'Uses the customer name.', text: 'used her name' },
+  ]
+  const counted = countFeatures(results, catalogue, { eventWindowSeconds: 20 })
+  const [reflection, extra] = counted.items
+  assert.equal(reflection.counts.notes, 3)
+  assert.equal(reflection.counts.events, 2)
+  assert.equal(reflection.counts.facilitators, 3)
+  assert.equal(reflection.counts.recordings, 1)
+  assert.equal(reflection.counts.negative, 1)
+  assert.equal(counted.unverified_tags.length, 1)
+  assert.equal(extra.key, 'NEW-01')
+  assert.equal(extra.is_new, true)
+})
+
+test('grouping allows few categories for few items and ignores empty ones', () => {
+  assert.deepEqual(categoryRange(3), [1, 3])
+  assert.deepEqual(categoryRange(6), [2, 3])
+  assert.deepEqual(categoryRange(30), [3, 7])
+  const reply = { categories: [{ category: 'A', item_keys: ['G010', 'G054'] }, { category: 'B', item_keys: [] }] }
+  assert.deepEqual(checkGrouping(reply, ['G010', 'G054']), [])
+  assert.match(checkGrouping({ categories: [{ category: 'A', item_keys: ['G010'] }] }, ['G010', 'G054'])[0], /G054/)
+})
+
+test('streamed ollama replies are joined, even when a line is split across chunks', async () => {
+  const lines = [
+    { message: { content: '{"a":' }, done: false },
+    { message: { content: ' 1}' }, done: false },
+    { message: { content: '' }, done: true, eval_count: 7, prompt_eval_count: 40 },
+  ].map((part) => `${JSON.stringify(part)}\n`).join('')
+  const encoder = new TextEncoder()
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(encoder.encode(lines.slice(0, 25)))
+      controller.enqueue(encoder.encode(lines.slice(25)))
+      controller.close()
+    },
+  })
+  const fetchImpl = async () => new Response(body, { status: 200 })
+  const reply = await createOllamaClient({ host: 'x:1', fetchImpl }).chat({ model: 'm', messages: [] })
+  assert.equal(reply.message.content, '{"a": 1}')
+  assert.equal(reply.eval_count, 7)
+  await assert.rejects(readChatStream([encoder.encode('{"error":"model crashed"}\n')]), /model crashed/)
+})
+
+test('context window grows when the prompt would not fit', () => {
+  assert.equal(contextSize(1000, 1024), 8192)
+  assert.equal(contextSize(9000, 1024), 11264)
+  assert.equal(normaliseHost('0.0.0.0:11434'), 'http://127.0.0.1:11434')
+  assert.equal(normaliseHost('http://localhost:11434/'), 'http://localhost:11434')
+})
+
+// fake ollama: answers each step from a script so the whole pipeline runs without a model
+function fakeOllama({ badFirstTagReply = false } = {}) {
+  const calls = []
+  let tagCalls = 0
+  const tagAnswers = {
+    'Reflected the cost worry.': { features: [{ evidence: 'Reflected the cost worry', feature_id: 'G010', occurrence: 'present', facilitator_view: 'positive', confidence: 'high' }], new_behaviour: '', relevant: true },
+    'Brushed off her worry.': { features: [{ evidence: 'Brushed off her worry', feature_id: 'G054', occurrence: 'present', facilitator_view: 'negative', confidence: 'high' }], new_behaviour: '', relevant: true },
+    'Reflected her worry well.': { features: [{ evidence: 'Reflected her worry well', feature_id: 'G010', occurrence: 'present', facilitator_view: 'positive', confidence: 'high' }], new_behaviour: '', relevant: true },
+    'Camera is blurry.': { features: [], new_behaviour: '', relevant: false },
+  }
+  return {
+    calls,
+    host: 'http://fake',
+    version: async () => ({ version: 'fake' }),
+    show: async () => ({ details: { parameter_size: '0B' }, capabilities: ['completion'] }),
+    tags: async () => ({ models: [] }),
+    chat: async ({ messages, think }) => {
+      calls.push({ messages, think })
+      const system = messages[0].content
+      const user = messages[1].content
+      if (system.includes('Decide which communication features')) {
+        tagCalls += 1
+        if (badFirstTagReply && tagCalls === 1) return { message: { content: '{not json' } }
+        const text = user.split('"""\n')[1].split('\n"""')[0]
+        return { message: { content: JSON.stringify(tagAnswers[text]) } }
+      }
+      if (system.includes('Group them into broader competency categories')) {
+        return { message: { content: JSON.stringify({ categories: [{ category: 'Listening and Responding', description: 'x', item_keys: ['G010', 'G054'] }] }) } }
+      }
+      return {
+        message: {
+          content: JSON.stringify({
+            signals: [
+              { signal: 'Responds to concerns without dismissing them.', item_keys: ['G054'], importance_score: 4.62, rationale: 'Criticised when missing.' },
+              { signal: 'Restates the customer\'s concern.', item_keys: ['G010'], importance_score: 4.9, rationale: 'Two facilitators noticed it.' },
+            ],
+          }),
+        },
+      }
+    },
+  }
+}
+
+const pipelineCatalogue = {
+  features: [
+    { id: 'G010', name: 'Simple reflection', behaviour: 'Restates the meaning', category: 'Listening', competency_ids: ['G1'], lg_ids: ['LG01'] },
+    { id: 'G054', name: 'Dismissive response', behaviour: 'Minimises a concern', category: 'Concerns', competency_ids: [], lg_ids: ['LG15'] },
+  ],
+  competencies: [{ id: 'G1', module: 'General', name: 'Active listening', indicator: 'Accurate reflection' }],
+  file: { path: 'catalogue.json', sha256: 'abc' },
+}
+
+const pipelineNotes = {
+  notes: [
+    { note_id: 'n1', recording_id: 'R1', facilitator_id: 'f1', timestamp_seconds: 10, text: 'Reflected the cost worry.' },
+    { note_id: 'n2', recording_id: 'R1', facilitator_id: 'f2', timestamp_seconds: 12, text: 'Reflected her worry well.' },
+    { note_id: 'n3', recording_id: 'R2', facilitator_id: 'f1', timestamp_seconds: 50, text: 'Brushed off her worry.' },
+    { note_id: 'n4', recording_id: 'R2', facilitator_id: 'f2', timestamp_seconds: 90, text: 'Camera is blurry.' },
+  ],
+  skipped: { drafts: 0, empty: 0 },
+  source: { file: 'notes.xlsx', sha256: 'def' },
+}
+
+test('pipeline writes the model 2 handoff in the agreed format', async () => {
+  const outDir = mkdtempSync(join(tmpdir(), 'model1-run-'))
+  const client = fakeOllama({ badFirstTagReply: true })
+  const result = await runPipeline(client, { catalogue: pipelineCatalogue, annotations: pipelineNotes, model: 'fake', outDir, dataStatus: 'Test data.', log: () => {} })
+
+  const sample = JSON.parse(readFileSync('model1/contract/sample_signal_catalogue.json', 'utf8'))
+  const output = JSON.parse(readFileSync(result.outputPath, 'utf8'))
+  for (const key of Object.keys(sample)) assert.ok(key in output, `missing top-level key ${key}`)
+  for (const key of Object.keys(sample.categories[0])) assert.ok(key in output.categories[0], `missing category key ${key}`)
+  for (const key of Object.keys(sample.categories[0].signals[0])) assert.ok(key in output.categories[0].signals[0], `missing signal key ${key}`)
+  assert.equal(output.output_type, 'communication_signal_catalogue')
+  assert.equal(output.review_status, 'pending_facilitator_review')
+
+  // ranked by the model's score, ids numbered in rank order, counts worked out from the data
+  const [first, second] = output.categories[0].signals
+  assert.equal(output.categories[0].category_id, 'CAT-01')
+  assert.deepEqual([first.signal_id, first.rank, first.importance_score], ['SIG-001', 1, 4.9])
+  assert.deepEqual([second.signal_id, second.rank, second.importance_score], ['SIG-002', 2, 4.6])
+  assert.deepEqual(first.source_feature_ids, ['G010'])
+  assert.equal(first.facilitator_count, 2)
+  assert.deepEqual(first.evidence_note_ids, ['n1', 'n2'])
+
+  // the broken first reply was retried and both attempts were logged
+  const tags = readFileSync(join(result.runPath, 'tags.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+  assert.equal(tags[0].attempts.length, 2)
+  assert.equal(tags.find((t) => t.note_id === 'n4').relevant, false)
+  assert.equal(client.calls[0].think, undefined)
+  const runLog = JSON.parse(readFileSync(join(result.runPath, 'run_log.json'), 'utf8'))
+  assert.equal(runLog.inputs.annotations.sha256, 'def')
+  assert.ok(runLog.prompts.tagging_system.includes('G010 [Listening] Simple reflection'))
+})
+
+test('a resumed run does not re-tag notes it already has', async () => {
+  const outDir = mkdtempSync(join(tmpdir(), 'model1-run-'))
+  const first = await runPipeline(fakeOllama(), { catalogue: pipelineCatalogue, annotations: pipelineNotes, model: 'fake', outDir, dataStatus: 'x', log: () => {} })
+  const client = fakeOllama()
+  await runPipeline(client, { catalogue: pipelineCatalogue, annotations: pipelineNotes, model: 'fake', runDir: first.runPath, dataStatus: 'x', log: () => {} })
+  const tagCalls = client.calls.filter((call) => call.messages[0].content.includes('Decide which communication features'))
+  assert.equal(tagCalls.length, 0)
+})
+
+test('evaluation counts acceptable alternatives as right but only gold features for recall', () => {
+  const gold = new Map([['n1', { features: ['G010'], also_acceptable: ['G020'] }], ['n2', { features: [], relevant: false }]])
+  const results = [
+    { note_id: 'n1', features: [{ feature_id: 'G020', evidence_verified: true }], attempts: [] },
+    { note_id: 'n2', features: [], attempts: [] },
+  ]
+  const report = evaluateRun(results, gold)
+  assert.equal(report.precision, 1)
+  assert.equal(report.recall, 0)
+  assert.equal(report.irrelevant_notes_correct, 1)
+})

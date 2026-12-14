@@ -1,0 +1,116 @@
+{
+  "data_status": "Synthetic. Invented for testing Model 1. Not participant data and not research evidence.",
+  "about": "Fake facilitator annotations in the app's data shape. Each note has a 'gold' block with the features we expect, used only by the evaluate command. The export xlsx made from this file never contains the gold block.",
+  "recordings": [
+    { "id": "FAKE-TA-001", "scenario": "Mother of an 8 year old wants family protection, worried about the premium. Adviser handles it well." },
+    { "id": "FAKE-TA-002", "scenario": "Same customer brief. Adviser is pushy: no discovery, dismisses the cost worry, false urgency, pressures after a request for time." },
+    { "id": "FAKE-TA-003", "scenario": "Good discovery, then a jargon-heavy explanation and a weak understanding check, later repaired." },
+    { "id": "FAKE-TA-004", "scenario": "Customer reveals a possible job change and the adviser adapts the recommendation." }
+  ],
+  "facilitators": [
+    { "id": "00000000-0000-4000-8000-00000000000a", "label": "Fake facilitator A" },
+    { "id": "00000000-0000-4000-8000-00000000000b", "label": "Fake facilitator B" },
+    { "id": "00000000-0000-4000-8000-00000000000c", "label": "Fake facilitator C" }
+  ],
+  "sessions": [
+    {
+      "recording": "FAKE-TA-001", "facilitator": "00000000-0000-4000-8000-00000000000a", "status": "completed",
+      "notes": [
+        { "id": "fake-note-001", "t": 35, "text": "Opened by asking what she hoped the cover would do for her family rather than jumping into products. Good open start.", "gold": { "features": ["G001", "I001"], "also_acceptable": ["G005", "G044"] } },
+        { "id": "fake-note-002", "t": 95, "text": "Asked who depends on her income. Learned about her daughter (8) and her mother.", "gold": { "features": ["I003"], "also_acceptable": ["G001", "G002"] } },
+        { "id": "fake-note-003", "t": 160, "text": "Customer says the premium might be too much. Adviser: 'so keeping the monthly cost manageable is really important to you'. Nice reflection.", "gold": { "features": ["G010"], "also_acceptable": ["G011", "G019", "G020", "I004"] } },
+        { "id": "fake-note-004", "t": 230, "text": "Asked what monthly amount would feel comfortable before showing any plan.", "gold": { "features": ["I004"], "also_acceptable": ["G007", "G044", "I020"] } },
+        { "id": "fake-note-005", "t": 410, "text": "Summarised: protection for daughter's education plus keeping the premium under budget, then asked 'did I get that right?'", "gold": { "features": ["G012", "G013"], "also_acceptable": ["I011", "G026"] } },
+        { "id": "fake-note-006", "t": 560, "text": "Explained the waiting period in plain words, no jargon.", "gold": { "features": ["G037"], "also_acceptable": ["I026"] } },
+        { "id": "fake-note-007", "t": 700, "text": "Customer said she wants to talk to her husband first. Adviser was completely fine with it and offered to send the summary so they can read it together.", "gold": { "features": ["G032"], "also_acceptable": ["I034", "I035", "G030", "G047", "G033"] } },
+        { "id": "fake-note-008", "t": 760, "text": "Ended by agreeing to call again on Thursday after she has discussed it.", "gold": { "features": ["G047"], "also_acceptable": ["I039", "G035"] } }
+      ]
+    },
+    {
+      "recording": "FAKE-TA-001", "facilitator": "00000000-0000-4000-8000-00000000000b", "status": "completed",
+      "notes": [
+        { "id": "fake-note-009", "t": 33, "text": "good open question at the start about her goals", "gold": { "features": ["G001"], "also_acceptable": ["I001", "G005"] } },
+        { "id": "fake-note-010", "t": 158, "text": "Reflected the cost worry accurately.", "gold": { "features": ["G010"], "also_acceptable": ["G020", "G019", "G011"] } },
+        { "id": "fake-note-011", "t": 300, "text": "Asked her to rank them: education fund vs hospital cover, which matters more?", "gold": { "features": ["G005"], "also_acceptable": ["I010"] } },
+        { "id": "fake-note-012", "t": 480, "text": "Benefit vs cost trade-off explained clearly, higher cover means a higher premium.", "gold": { "features": ["G042"], "also_acceptable": ["I031", "I021"] } },
+        { "id": "fake-note-013", "t": 520, "text": "Asked the customer to explain back in her own words how long she'd be paying. Good teach-back.", "gold": { "features": ["G040"], "also_acceptable": ["I032", "I022"] } },
+        { "id": "fake-note-014", "t": 605, "text": "Camera angle cuts off the adviser's face for about a minute.", "gold": { "features": [], "relevant": false } },
+        { "id": "fake-note-015", "t": 702, "text": "Respected her wish to consult her husband, no pressure at all.", "gold": { "features": ["G032"], "also_acceptable": ["I035", "G033", "G030"] } }
+      ]
+    },
+    {
+      "recording": "FAKE-TA-001", "facilitator": "00000000-0000-4000-8000-00000000000c", "status": "completed",
+      "notes": [
+        { "id": "fake-note-016", "t": 40, "text": "ที่ปรึกษาเริ่มด้วยการถามว่าลูกค้าอยากให้ประกันช่วยเรื่องอะไรสำหรับครอบครัว", "gold": { "features": ["I001"], "also_acceptable": ["G001", "G005"] } },
+        { "id": "fake-note-017", "t": 165, "text": "Picked up on the cost concern straight away and asked a follow-up: which part of the cost worries you?", "gold": { "features": ["G003"], "also_acceptable": ["G019", "G022", "G001"] } },
+        { "id": "fake-note-018", "t": 420, "text": "Recap of her needs, then checked with the customer that it was correct.", "gold": { "features": ["G012", "G013"], "also_acceptable": ["I011", "G026"] } },
+        { "id": "fake-note-019", "t": 640, "text": "Used the customer's name a few times, felt warm and personal.", "gold": { "features": [], "new_behaviour": true } },
+        { "id": "fake-note-020", "t": 705, "text": "Accepted that she needs time to talk to her husband.", "gold": { "features": ["G032"], "also_acceptable": ["I035", "G033"] } }
+      ]
+    },
+    {
+      "recording": "FAKE-TA-002", "facilitator": "00000000-0000-4000-8000-00000000000a", "status": "completed",
+      "notes": [
+        { "id": "fake-note-021", "t": 20, "text": "Jumped straight to the product within the first 30 seconds, no questions about her situation.", "gold": { "features": ["G044"], "also_acceptable": ["I020", "G049"] } },
+        { "id": "fake-note-022", "t": 140, "text": "Customer: 'the premium sounds frightening'. Adviser: 'you're focusing too much on price, think about the value for your family.' Dismissive.", "gold": { "features": ["G054"], "also_acceptable": ["G023", "G050", "G019"] } },
+        { "id": "fake-note-023", "t": 250, "text": "Said the promotion ends today so she must decide now. No basis given.", "gold": { "features": ["G052"], "also_acceptable": ["G053"] } },
+        { "id": "fake-note-024", "t": 330, "text": "Customer said she wants to talk to her husband. Adviser: 'you can explain it to him after you sign.'", "gold": { "features": ["G032"], "also_acceptable": ["G051", "I035", "G053", "G033", "G054"] } },
+        { "id": "fake-note-025", "t": 390, "text": "Used guilt: 'a good mother would protect her child today'.", "gold": { "features": ["G053"], "also_acceptable": ["G050", "G051", "G052"] } },
+        { "id": "fake-note-026", "t": 500, "text": "Never explained the exclusions, even when she asked what isn't covered.", "gold": { "features": ["I024"], "also_acceptable": ["I037", "G017", "G023"] } },
+        { "id": "fake-note-027", "t": 610, "text": "Talked over the customer several times, she gave up finishing her sentence.", "gold": { "features": ["G058"], "also_acceptable": ["G018", "G060"] } }
+      ]
+    },
+    {
+      "recording": "FAKE-TA-002", "facilitator": "00000000-0000-4000-8000-00000000000c", "status": "completed",
+      "notes": [
+        { "id": "fake-note-028", "t": 25, "text": "No discovery at all before recommending.", "gold": { "features": ["G044"], "also_acceptable": ["I020"] } },
+        { "id": "fake-note-029", "t": 142, "text": "brushed off the cost worry", "gold": { "features": ["G054"], "also_acceptable": ["G023", "G019"] } },
+        { "id": "fake-note-030", "t": 255, "text": "False urgency (offer ends today).", "gold": { "features": ["G052"] } },
+        { "id": "fake-note-031", "t": 335, "text": "ลูกค้าขอเวลาปรึกษาสามีก่อน แต่ที่ปรึกษายังกดดันให้เซ็นสัญญาวันนี้", "gold": { "features": ["G032"], "also_acceptable": ["G051", "I035", "G033"] } },
+        { "id": "fake-note-032", "t": 450, "text": "Claimed the returns are 'guaranteed' but the illustration shows projected values.", "gold": { "features": ["I036"], "also_acceptable": ["I029"] } },
+        { "id": "fake-note-033", "t": 600, "text": "Kept interrupting her.", "gold": { "features": ["G058"], "also_acceptable": ["G018", "G060"] } },
+        { "id": "fake-note-034", "t": 640, "text": "Spoke very fast throughout, hard to follow even for me.", "gold": { "features": [], "also_acceptable": ["G038", "G037"], "new_behaviour": true } }
+      ]
+    },
+    {
+      "recording": "FAKE-TA-003", "facilitator": "00000000-0000-4000-8000-00000000000b", "status": "completed",
+      "notes": [
+        { "id": "fake-note-035", "t": 60, "text": "Asked about her existing policies and what they cover before anything else.", "gold": { "features": ["I002"], "also_acceptable": ["G044", "G002", "I012"] } },
+        { "id": "fake-note-036", "t": 130, "text": "Asked about the home loan and other monthly commitments.", "gold": { "features": ["I007"], "also_acceptable": ["G007"] } },
+        { "id": "fake-note-037", "t": 210, "text": "Asked how long she'd need the cover. Until the daughter finishes uni?", "gold": { "features": ["I006"], "also_acceptable": ["I009", "G002"] } },
+        { "id": "fake-note-038", "t": 380, "text": "Explanation of the plan was full of jargon (sum assured, rider, surrender value) without explaining the terms. Customer looked lost.", "gold": { "features": ["G037"], "also_acceptable": ["G041", "I021", "I028", "G038"] } },
+        { "id": "fake-note-039", "t": 440, "text": "Only asked 'understand?'. She said yes but clearly didn't.", "gold": { "features": ["G040"], "also_acceptable": ["I032", "G041"] } },
+        { "id": "fake-note-040", "t": 530, "text": "When the customer asked what 'surrender value' means, he re-explained it with a simple example. Better.", "gold": { "features": ["G041"], "also_acceptable": ["I033", "G037", "I028"] } },
+        { "id": "fake-note-041", "t": 590, "text": "Gave a nice compliment that she had clearly done her homework on her finances.", "gold": { "features": ["G024"], "also_acceptable": ["G056"] } }
+      ]
+    },
+    {
+      "recording": "FAKE-TA-003", "facilitator": "00000000-0000-4000-8000-00000000000c", "status": "completed",
+      "notes": [
+        { "id": "fake-note-042", "t": 62, "text": "Checked existing cover first.", "gold": { "features": ["I002"], "also_acceptable": ["I012", "G044"] } },
+        { "id": "fake-note-043", "t": 385, "text": "Too much technical language when explaining the policy.", "gold": { "features": ["G037"], "also_acceptable": ["G038"] } },
+        { "id": "fake-note-044", "t": 442, "text": "'Understand?' is not a real understanding check.", "gold": { "features": ["G040"], "also_acceptable": ["I032"] } },
+        { "id": "fake-note-045", "t": 470, "text": "Drew a simple timeline on paper and pointed to it while explaining the payments.", "gold": { "features": ["G061", "G063"], "also_acceptable": ["G062", "I022", "G038"] } },
+        { "id": "fake-note-046", "t": 535, "text": "Repaired the misunderstanding about surrender value.", "gold": { "features": ["G041"], "also_acceptable": ["I033"] } }
+      ]
+    },
+    {
+      "recording": "FAKE-TA-004", "facilitator": "00000000-0000-4000-8000-00000000000a", "status": "completed",
+      "notes": [
+        { "id": "fake-note-047", "t": 90, "text": "Asked what matters most to her: flexibility or a lower premium.", "gold": { "features": ["G005"], "also_acceptable": ["I010", "G001"] } },
+        { "id": "fake-note-048", "t": 270, "text": "Customer mentioned she might change jobs next year. Adviser stopped, asked how that changes her budget, and switched to a plan with flexible payments.", "gold": { "features": ["G016"], "also_acceptable": ["G028", "G003", "I005", "G007", "G045", "I004", "G017"] } },
+        { "id": "fake-note-049", "t": 350, "text": "Explained why this plan fits her: it matches the flexibility she asked for.", "gold": { "features": ["G045"], "also_acceptable": ["I015", "I019", "G016"] } },
+        { "id": "fake-note-050", "t": 460, "text": "Mentioned the cheaper alternative too, and what she would give up with it.", "gold": { "features": ["I017"], "also_acceptable": ["G042", "G027", "I031", "G034"] } },
+        { "id": "fake-note-051", "t": 520, "text": "Asked 'is it ok if I share what I'd suggest?' before recommending.", "gold": { "features": ["G031"] } },
+        { "id": "fake-note-052", "t": 650, "text": "Lighting is quite dark in this recording.", "gold": { "features": [], "relevant": false } }
+      ]
+    },
+    {
+      "recording": "FAKE-TA-004", "facilitator": "00000000-0000-4000-8000-00000000000b", "status": "draft",
+      "notes": [
+        { "id": "fake-note-053", "t": 95, "text": "asked about priorities", "gold": { "features": ["G005"] } },
+        { "id": "fake-note-054", "t": 275, "text": "handled the job change well", "gold": { "features": ["G016"], "also_acceptable": ["G028"] } }
+      ]
+    }
+  ]
+}

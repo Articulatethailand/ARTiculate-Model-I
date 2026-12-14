@@ -1,0 +1,2301 @@
+{
+  "features": [
+    {
+      "id": "G001",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Questioning",
+      "name": "Open question",
+      "behaviour": "Invites an answer beyond yes or no",
+      "example": "What matters most to you?",
+      "caution": "Opportunity to gather information; open is not automatically better",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MITI: Question; AnnoMI: open question",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [
+        "A3.1-03"
+      ],
+      "lg_ids": []
+    },
+    {
+      "id": "G002",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Questioning",
+      "name": "Closed question",
+      "behaviour": "Asks for a bounded factual response",
+      "example": "Do you already have a plan?",
+      "caution": "Useful for confirming a fact; not inherently poor",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MITI: Question; AnnoMI: closed question",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G003",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Questioning",
+      "name": "Follow-up on concern",
+      "behaviour": "Asks a question connected to a concern already expressed",
+      "example": "You mentioned cost; what part worries you?",
+      "caution": "Concern must have been expressed; inspect prior turn",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Adapted from MITI questions",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G2"
+      ],
+      "rubric_ids": [
+        "A3.1-04"
+      ],
+      "lg_ids": [
+        "LG02"
+      ]
+    },
+    {
+      "id": "G004",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Questioning",
+      "name": "Ask for clarification",
+      "behaviour": "Asks what an ambiguous statement means",
+      "example": "What do you mean by flexible?",
+      "caution": "Ambiguity or missing information should exist",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Adapted from MITI questions",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [
+        "A3.1-03"
+      ],
+      "lg_ids": [
+        "LG02"
+      ]
+    },
+    {
+      "id": "G005",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Questioning",
+      "name": "Elicit priorities",
+      "behaviour": "Asks which goal or outcome matters most",
+      "example": "Which of these matters most to you?",
+      "caution": "Needs or alternatives relevant to scenario",
+      "modality": "Transcript; audio optional",
+      "research_basis": "CaSiNo: Elicit-Pref; adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G2"
+      ],
+      "rubric_ids": [
+        "A3.1-01",
+        "A3.1-02",
+        "A3.1-04"
+      ],
+      "lg_ids": [
+        "LG02"
+      ]
+    },
+    {
+      "id": "G006",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Questioning",
+      "name": "Explore reason for priority",
+      "behaviour": "Asks why a stated goal matters",
+      "example": "What makes that especially important?",
+      "caution": "A stated goal; avoid intrusive probing",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [
+        "A3.1-04"
+      ],
+      "lg_ids": [
+        "LG02"
+      ]
+    },
+    {
+      "id": "G007",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Questioning",
+      "name": "Ask about constraints",
+      "behaviour": "Invites the person to identify relevant limitations",
+      "example": "What constraints should we keep in mind?",
+      "caution": "Constraints relevant to decision",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G2"
+      ],
+      "rubric_ids": [
+        "A3.1-02",
+        "A3.1-03",
+        "A3.1-04"
+      ],
+      "lg_ids": [
+        "LG02"
+      ]
+    },
+    {
+      "id": "G008",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Questioning",
+      "name": "Invite unmentioned concerns",
+      "behaviour": "Offers space for another concern",
+      "example": "Is there anything else you would like us to consider?",
+      "caution": "Opportunity to raise concern; no fixed phrase required",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G009",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Questioning",
+      "name": "Check decision readiness",
+      "behaviour": "Asks whether the person is ready to discuss next steps",
+      "example": "Would you like to explore options now?",
+      "caution": "A decision or recommendation is possible",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G010",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Listening",
+      "name": "Simple reflection",
+      "behaviour": "Restates the meaning close to the other person's words",
+      "example": "Keeping costs manageable is important to you.",
+      "caution": "Must match earlier statement; possible AnnoMI reflection label",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MITI: Simple Reflection; AnnoMI",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G1"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG01"
+      ]
+    },
+    {
+      "id": "G011",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Listening",
+      "name": "Complex reflection",
+      "behaviour": "Offers a supported inference or deeper meaning to check",
+      "example": "You want protection but also worry about a long commitment.",
+      "caution": "Needs preceding evidence; inference can be corrected",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MITI: Complex Reflection; AnnoMI",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G1"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG01"
+      ]
+    },
+    {
+      "id": "G012",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Listening",
+      "name": "Summarise multiple points",
+      "behaviour": "Combines two or more concerns accurately",
+      "example": "Your priorities are flexibility and predictable costs.",
+      "caution": "Prior conversation must contain the points",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G1"
+      ],
+      "rubric_ids": [
+        "A3.1-02"
+      ],
+      "lg_ids": [
+        "LG01"
+      ]
+    },
+    {
+      "id": "G013",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Listening",
+      "name": "Verify summary",
+      "behaviour": "Invites the other person to correct a recap",
+      "example": "Have I understood that correctly?",
+      "caution": "A summary must have been offered",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG01"
+      ]
+    },
+    {
+      "id": "G014",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Listening",
+      "name": "Accept correction",
+      "behaviour": "Adjusts an interpretation after the person corrects it",
+      "example": "Thank you; I misunderstood the timeline.",
+      "caution": "Correction must occur; assess response sequence",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G5"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG06"
+      ]
+    },
+    {
+      "id": "G015",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Listening",
+      "name": "Recall earlier detail",
+      "behaviour": "Returns accurately to information stated earlier",
+      "example": "Earlier you said you wanted more time.",
+      "caution": "Earlier relevant detail must be observable",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G016",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Listening",
+      "name": "Use customer information later",
+      "behaviour": "Uses a stated need to guide a later question or option",
+      "example": "Because flexibility matters, let's discuss that feature.",
+      "caution": "Compare earlier detail with later response",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G5"
+      ],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G017",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Listening",
+      "name": "Respond before changing topic",
+      "behaviour": "Addresses the person's point before shifting the discussion",
+      "example": "First, let me address your concern about timing.",
+      "caution": "A concern or question needs to occur",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G018",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Listening",
+      "name": "Invite completion",
+      "behaviour": "Allows the person to finish or invites them to continue",
+      "example": "Please go on; you were saying…",
+      "caution": "Audio or turn sequence useful; do not treat every overlap as interruption",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Interaction research; adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G019",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Empathy",
+      "name": "Acknowledge concern",
+      "behaviour": "Recognises a concern raised by the person",
+      "example": "I hear that the commitment worries you.",
+      "caution": "Concern must be expressed; acknowledgement alone does not prove empathy",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MITI: empathy-related adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G1",
+        "G3"
+      ],
+      "rubric_ids": [
+        "A3.1-01"
+      ],
+      "lg_ids": [
+        "LG03"
+      ]
+    },
+    {
+      "id": "G020",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Empathy",
+      "name": "Name stated concern accurately",
+      "behaviour": "Identifies the concern without changing its meaning",
+      "example": "It sounds like timing is the main issue.",
+      "caution": "Compare with earlier words; ask if uncertain",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MITI: empathy-related adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG01",
+        "LG03"
+      ]
+    },
+    {
+      "id": "G021",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Empathy",
+      "name": "Validate without judgement",
+      "behaviour": "Treats the concern as understandable or legitimate",
+      "example": "It makes sense to consider that carefully.",
+      "caution": "Not every situation requires explicit validation",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G3"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG03"
+      ]
+    },
+    {
+      "id": "G022",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Empathy",
+      "name": "Invite elaboration",
+      "behaviour": "Invites the person to explain a concern further",
+      "example": "Would you like to tell me more about that?",
+      "caution": "A concern or relevant opportunity exists",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG03"
+      ]
+    },
+    {
+      "id": "G023",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Empathy",
+      "name": "Avoid dismissing concern",
+      "behaviour": "Does not minimise or ignore a concern when responding",
+      "example": "Let's look at the issue you raised.",
+      "caution": "Use an observed response; absence in partial transcript is uncertain",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G3"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG03"
+      ]
+    },
+    {
+      "id": "G024",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Empathy",
+      "name": "Affirm specific strength",
+      "behaviour": "Recognises a specific effort or strength without empty praise",
+      "example": "You have thought carefully about your priorities.",
+      "caution": "Genuine observed effort; do not reward flattery",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MITI: Affirm",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G025",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Collaboration",
+      "name": "Seek collaboration",
+      "behaviour": "Invites the other person's input on direction or next step",
+      "example": "What would you like us to focus on first?",
+      "caution": "An agenda or decision is being set",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MITI: Seeking Collaboration",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [
+        "A3.1-01",
+        "A3.1-05",
+        "A3.1-09"
+      ],
+      "lg_ids": []
+    },
+    {
+      "id": "G026",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Collaboration",
+      "name": "Invite correction",
+      "behaviour": "Explicitly invites the person to point out an error",
+      "example": "Please tell me if I have misunderstood.",
+      "caution": "A claim or summary is available to check",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G027",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Collaboration",
+      "name": "Invite other options",
+      "behaviour": "Asks whether the person wants to consider another route",
+      "example": "Would you like to explore another option?",
+      "caution": "Relevant alternatives should be available",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Shared decision-making adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G028",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Collaboration",
+      "name": "Respond to preference",
+      "behaviour": "Changes the conversation after a preference is stated",
+      "example": "Let's focus on the first option as you suggested.",
+      "caution": "A preference must be expressed",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Shared decision-making adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G5"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG06"
+      ]
+    },
+    {
+      "id": "G029",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Collaboration",
+      "name": "Negotiate agenda",
+      "behaviour": "Agrees with the person on what to discuss",
+      "example": "We can cover your main concern first.",
+      "caution": "A choice of agenda exists",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G030",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Autonomy",
+      "name": "Emphasise autonomy",
+      "behaviour": "States that the choice belongs to the other person",
+      "example": "It is your decision how to proceed.",
+      "caution": "Do not imply choice where it does not exist",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MITI: Emphasize Autonomy",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G6"
+      ],
+      "rubric_ids": [
+        "A3.1-01",
+        "A3.1-05",
+        "A3.1-07",
+        "A3.1-10"
+      ],
+      "lg_ids": [
+        "LG07"
+      ]
+    },
+    {
+      "id": "G031",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Autonomy",
+      "name": "Seek permission to advise",
+      "behaviour": "Asks before offering a recommendation or persuasive input",
+      "example": "Would it be okay if I shared an idea?",
+      "caution": "Opportunity for advice; response may be verbal or contextual",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MITI: Persuade with Permission / Seeking Collaboration",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [
+        "A3.1-05",
+        "A3.1-10"
+      ],
+      "lg_ids": [
+        "LG07"
+      ]
+    },
+    {
+      "id": "G032",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Autonomy",
+      "name": "Respect a request for time",
+      "behaviour": "Stops pushing for a decision after a time request",
+      "example": "Of course; take the time you need.",
+      "caution": "A request for time must occur",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G6"
+      ],
+      "rubric_ids": [
+        "A3.1-07"
+      ],
+      "lg_ids": [
+        "LG07"
+      ]
+    },
+    {
+      "id": "G033",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Autonomy",
+      "name": "Respect refusal",
+      "behaviour": "Acknowledges no without continued pressure",
+      "example": "Understood; we can stop here.",
+      "caution": "A refusal must occur; not all follow-up is coercion",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G6"
+      ],
+      "rubric_ids": [
+        "A3.1-07",
+        "A3.1-10"
+      ],
+      "lg_ids": [
+        "LG07"
+      ]
+    },
+    {
+      "id": "G034",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Autonomy",
+      "name": "Offer relevant choice",
+      "behaviour": "States realistic alternatives including defer when appropriate",
+      "example": "We can discuss this now or arrange another time.",
+      "caution": "Available choices must be genuine",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Shared decision-making adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [
+        "A3.1-09"
+      ],
+      "lg_ids": [
+        "LG07"
+      ]
+    },
+    {
+      "id": "G035",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Autonomy",
+      "name": "Ask preferred next step",
+      "behaviour": "Invites the person to choose how to continue",
+      "example": "How would you like to proceed?",
+      "caution": "A next-step decision exists",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG07"
+      ]
+    },
+    {
+      "id": "G036",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Information",
+      "name": "Give neutral information",
+      "behaviour": "Presents an explanation without imposing a choice",
+      "example": "This option has a fixed term.",
+      "caution": "Correctness requires verified field-specific source",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MITI: Giving Information",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG12"
+      ]
+    },
+    {
+      "id": "G037",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Information",
+      "name": "Explain in plain language",
+      "behaviour": "Explains a technical term using accessible words",
+      "example": "By waiting period, I mean time before a benefit applies.",
+      "caution": "Technical term and opportunity to explain exist",
+      "modality": "Transcript; audio optional",
+      "research_basis": "AHRQ teach-back / adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G4"
+      ],
+      "rubric_ids": [
+        "A3.1-06"
+      ],
+      "lg_ids": [
+        "LG04"
+      ]
+    },
+    {
+      "id": "G038",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Information",
+      "name": "Break explanation into parts",
+      "behaviour": "Gives a manageable point before continuing",
+      "example": "First let's discuss cost; then we can cover limits.",
+      "caution": "Conversation length and setting matter",
+      "modality": "Transcript; audio optional",
+      "research_basis": "AHRQ teach-back / adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [
+        "A3.1-06"
+      ],
+      "lg_ids": [
+        "LG04"
+      ]
+    },
+    {
+      "id": "G039",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Information",
+      "name": "Invite questions",
+      "behaviour": "Gives the person an opportunity to ask",
+      "example": "What questions do you have so far?",
+      "caution": "A meaningful explanation or decision is under discussion",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Shared decision-making adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G4"
+      ],
+      "rubric_ids": [
+        "A3.1-09"
+      ],
+      "lg_ids": [
+        "LG05"
+      ]
+    },
+    {
+      "id": "G040",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Information",
+      "name": "Check understanding",
+      "behaviour": "Asks person to explain understanding in own words",
+      "example": "How would you explain the next step in your own words?",
+      "caution": "Opportunity to check; do not infer understanding from yes",
+      "modality": "Transcript; audio optional",
+      "research_basis": "AHRQ: Teach-back",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G4"
+      ],
+      "rubric_ids": [
+        "A3.1-06",
+        "A3.1-09"
+      ],
+      "lg_ids": [
+        "LG05"
+      ]
+    },
+    {
+      "id": "G041",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Information",
+      "name": "Repair misunderstanding",
+      "behaviour": "Re-explains or corrects after an observed misunderstanding",
+      "example": "Let me explain that differently.",
+      "caution": "An actual misunderstanding must be apparent",
+      "modality": "Transcript; audio optional",
+      "research_basis": "AHRQ: Teach-back adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G4"
+      ],
+      "rubric_ids": [
+        "A3.1-06"
+      ],
+      "lg_ids": [
+        "LG05",
+        "LG06"
+      ]
+    },
+    {
+      "id": "G042",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Information",
+      "name": "Explain trade-offs",
+      "behaviour": "Mentions relevant benefits and limitations of an option",
+      "example": "This offers flexibility, but the cost may be higher.",
+      "caution": "Needs correct scenario-specific facts",
+      "modality": "Transcript; audio optional",
+      "research_basis": "AHRQ SHARE adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG10"
+      ]
+    },
+    {
+      "id": "G043",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Information",
+      "name": "Check preferred detail",
+      "behaviour": "Asks if the person wants more or less detail",
+      "example": "Would more detail about that be useful?",
+      "caution": "Detail should be available and relevant",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Communication adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG04"
+      ]
+    },
+    {
+      "id": "G044",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Sequence",
+      "name": "Discover before recommending",
+      "behaviour": "Asks relevant discovery questions before recommending",
+      "example": "What matters most? … Based on that, consider this option.",
+      "caution": "Requires a recommendation and suitable opportunity for discovery",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Rubric-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G2"
+      ],
+      "rubric_ids": [
+        "A3.1-02"
+      ],
+      "lg_ids": [
+        "LG02"
+      ]
+    },
+    {
+      "id": "G045",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Sequence",
+      "name": "Link recommendation to need",
+      "behaviour": "States why an option relates to an earlier need",
+      "example": "You mentioned flexibility, so this feature may help.",
+      "caution": "Check stated need and actual option facts",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Rubric-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [
+        "A3.1-08"
+      ],
+      "lg_ids": [
+        "LG11"
+      ]
+    },
+    {
+      "id": "G046",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Sequence",
+      "name": "Address hesitation before proceeding",
+      "behaviour": "Acknowledges hesitation and responds before continuing",
+      "example": "You are unsure about the commitment; let's discuss it.",
+      "caution": "Hesitation must occur",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G5"
+      ],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G047",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Sequence",
+      "name": "Agree next step",
+      "behaviour": "Summarises a mutually accepted next action",
+      "example": "We agreed you will review the information first.",
+      "caution": "A next step is discussed; do not force a decision",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Shared decision-making adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [
+        "A3.1-08"
+      ],
+      "lg_ids": []
+    },
+    {
+      "id": "G048",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Sequence",
+      "name": "Check invitation before continuation",
+      "behaviour": "Seeks agreement to continue after a sensitive topic",
+      "example": "Is it okay to continue with this topic?",
+      "caution": "Topic and continuation need to be relevant",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G049",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Concerns",
+      "name": "Advice without permission",
+      "behaviour": "Pushes a recommendation without seeking or establishing permission",
+      "example": "You should do this; let me tell you why.",
+      "caution": "Not every information statement is persuasion; inspect context",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MITI: Persuade; adapted for review",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG15"
+      ]
+    },
+    {
+      "id": "G050",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Concerns",
+      "name": "Confronting response",
+      "behaviour": "Argues, shames or challenges the person's autonomy",
+      "example": "You are wrong to feel that way.",
+      "caution": "Code observed words; assess interaction context",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MITI: Confront",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG15"
+      ]
+    },
+    {
+      "id": "G051",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Concerns",
+      "name": "Repeated pressure after refusal",
+      "behaviour": "Continues urging agreement after a clear no",
+      "example": "You said no, but sign now anyway.",
+      "caution": "Clear refusal plus repeated pressure; distinguish clarification",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G6"
+      ],
+      "rubric_ids": [
+        "A3.1-07",
+        "A3.1-10"
+      ],
+      "lg_ids": [
+        "LG07",
+        "LG15"
+      ]
+    },
+    {
+      "id": "G052",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Concerns",
+      "name": "Unsupported urgency",
+      "behaviour": "Claims a deadline without a supported factual basis",
+      "example": "You must decide in the next minute.",
+      "caution": "Verify scenario facts; urgency alone is not automatically false",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Rubric-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG15"
+      ]
+    },
+    {
+      "id": "G053",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Concerns",
+      "name": "Guilt or fear pressure",
+      "behaviour": "Uses guilt or fear to obtain agreement",
+      "example": "If you cared about others, you would agree.",
+      "caution": "Context needed; factual risk explanation is not automatically coercion",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Rubric-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG15"
+      ]
+    },
+    {
+      "id": "G054",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Concerns",
+      "name": "Dismissive response",
+      "behaviour": "Minimises a concern rather than addressing it",
+      "example": "That concern is silly.",
+      "caution": "A concern and a response must be observable",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MI-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "G3"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG15"
+      ]
+    },
+    {
+      "id": "G055",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Concerns",
+      "name": "Contradicts earlier stated preference",
+      "behaviour": "Recommends or continues in conflict with the person's stated preference without addressing it",
+      "example": "You said you cannot commit long term; sign for ten years.",
+      "caution": "Need both stated preference and later action",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Rubric-inspired adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG15"
+      ]
+    },
+    {
+      "id": "G056",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Courtesy",
+      "name": "Specific appreciation",
+      "behaviour": "Thanks the person for a specific relevant contribution",
+      "example": "Thank you for explaining your concern.",
+      "caution": "Courtesy is not proof of empathy and is not mandatory",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Communication adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G057",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Courtesy",
+      "name": "Repair after error",
+      "behaviour": "Acknowledges a specific mistake and corrects it",
+      "example": "Sorry, I gave the wrong figure; let me correct it.",
+      "caution": "An observable error and correction must exist",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Communication adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG06"
+      ]
+    },
+    {
+      "id": "G058",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Delivery",
+      "name": "Overlapping speech",
+      "behaviour": "Notes overlap and whether it cuts off a meaningful point",
+      "example": "Both speak; one person abandons their point.",
+      "caution": "Audio required; supportive overlap is possible",
+      "modality": "Audio / video",
+      "research_basis": "Exploratory interaction feature",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [
+        "A3.1-05"
+      ],
+      "lg_ids": []
+    },
+    {
+      "id": "G059",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Delivery",
+      "name": "Pause after response",
+      "behaviour": "Notes a pause after a meaningful question or hesitation",
+      "example": "Person pauses before answering.",
+      "caution": "Audio required; no universal ideal length",
+      "modality": "Audio / video",
+      "research_basis": "Exploratory interaction feature",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G060",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Delivery",
+      "name": "Turn opportunity",
+      "behaviour": "Notes whether each person has opportunity to contribute",
+      "example": "Adviser pauses and invites a response.",
+      "caution": "Turn count alone is not skill; situation matters",
+      "modality": "Audio / video",
+      "research_basis": "Exploratory interaction feature",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G061",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Visual",
+      "name": "Explanatory gesture",
+      "behaviour": "Gesture visibly refers to a relevant object or diagram",
+      "example": "Adviser points to the item being explained.",
+      "caution": "Video required; camera angle and access matter",
+      "modality": "Video (+ audio if needed)",
+      "research_basis": "Exploratory only; not MITI",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G062",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Visual",
+      "name": "Visible attention to material",
+      "behaviour": "Person orients toward material being discussed",
+      "example": "Adviser looks at the shared form.",
+      "caution": "Video required; do not infer internal attention or empathy",
+      "modality": "Video (+ audio if needed)",
+      "research_basis": "Exploratory only; not MITI",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "G063",
+      "source_sheet": "Signals",
+      "industry": "General",
+      "category": "Visual",
+      "name": "Gesture connected to explanation",
+      "behaviour": "Visible movement accompanies a spoken explanation",
+      "example": "Adviser traces a chart while explaining it.",
+      "caution": "Video and audio required; meaning uncertain",
+      "modality": "Video (+ audio if needed)",
+      "research_basis": "Exploratory only; not MITI",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "I001",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Discovery",
+      "name": "Protection objective",
+      "behaviour": "Asks what the customer wants insurance to protect",
+      "example": "What situation are you hoping this cover will address?",
+      "caution": "Needs discovery is within the scenario",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense FNA; rubric adaptation",
+      "linked_general_id": null,
+      "competency_ids": [
+        "I1",
+        "K2"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG08"
+      ]
+    },
+    {
+      "id": "I002",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Discovery",
+      "name": "Existing coverage",
+      "behaviour": "Asks about relevant existing policies",
+      "example": "What cover do you already have?",
+      "caution": "Existing policies relevant to scenario",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense FNA",
+      "linked_general_id": null,
+      "competency_ids": [
+        "I1"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG08"
+      ]
+    },
+    {
+      "id": "I003",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Discovery",
+      "name": "Dependants and support",
+      "behaviour": "Explores dependants and relevant support needs",
+      "example": "Who relies on your income?",
+      "caution": "Relevant to policy and appropriate privacy",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense FNA",
+      "linked_general_id": null,
+      "competency_ids": [
+        "I1"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG08"
+      ]
+    },
+    {
+      "id": "I004",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Discovery",
+      "name": "Budget range",
+      "behaviour": "Asks what premium level is manageable",
+      "example": "What premium range would fit your budget?",
+      "caution": "Premium decision is relevant",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense FNA",
+      "linked_general_id": "G007",
+      "competency_ids": [
+        "I2",
+        "K2"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG09"
+      ]
+    },
+    {
+      "id": "I005",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Discovery",
+      "name": "Payment flexibility",
+      "behaviour": "Asks about preferred payment frequency",
+      "example": "Would a monthly or annual payment fit better?",
+      "caution": "Options actually available in the scenario",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense adaptation",
+      "linked_general_id": "G005",
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "I006",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Discovery",
+      "name": "Coverage duration need",
+      "behaviour": "Asks how long protection is needed",
+      "example": "How long do you need this protection?",
+      "caution": "Depends on client goals and product",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG08"
+      ]
+    },
+    {
+      "id": "I007",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Discovery",
+      "name": "Relevant financial obligations",
+      "behaviour": "Explores commitments that may affect affordability",
+      "example": "Are there existing obligations we should consider?",
+      "caution": "Do not demand details outside scope",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense FNA",
+      "linked_general_id": "G007",
+      "competency_ids": [
+        "I1"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG08"
+      ]
+    },
+    {
+      "id": "I008",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Discovery",
+      "name": "Risk preference",
+      "behaviour": "Explores risk tolerance for a relevant investment-linked option",
+      "example": "How comfortable are you with changes in investment value?",
+      "caution": "Only when investment risk applies",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense FNA",
+      "linked_general_id": "G005",
+      "competency_ids": [
+        "I2"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG09"
+      ]
+    },
+    {
+      "id": "I009",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Discovery",
+      "name": "Time horizon",
+      "behaviour": "Asks when protection or funds will be needed",
+      "example": "When might you need to access the funds?",
+      "caution": "Relevant to product and goal",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense adaptation",
+      "linked_general_id": "G007",
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG08"
+      ]
+    },
+    {
+      "id": "I010",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Discovery",
+      "name": "Priorities among goals",
+      "behaviour": "Asks which protection need matters most",
+      "example": "Is hospital cover or income protection more urgent for you?",
+      "caution": "Options must be within task",
+      "modality": "Transcript; audio optional",
+      "research_basis": "CaSiNo Elicit-Pref; insurance adaptation",
+      "linked_general_id": "G005",
+      "competency_ids": [
+        "K2"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG08"
+      ]
+    },
+    {
+      "id": "I011",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Diagnosis",
+      "name": "Summarise insurance needs",
+      "behaviour": "Recaps stated protection goals and constraints",
+      "example": "You want family protection within this budget.",
+      "caution": "Prior information must support summary",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Rubric + MoneySense adaptation",
+      "linked_general_id": "G012",
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG08"
+      ]
+    },
+    {
+      "id": "I012",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Diagnosis",
+      "name": "Check gap against current cover",
+      "behaviour": "Compares a stated need with existing coverage",
+      "example": "Let's see how your current plan relates to this need.",
+      "caution": "Requires accurate existing policy information",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense FNA",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG08"
+      ]
+    },
+    {
+      "id": "I013",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Diagnosis",
+      "name": "Check unanswered key information",
+      "behaviour": "Identifies missing relevant facts before recommendation",
+      "example": "We need to check your current cover before comparing.",
+      "caution": "Depends on role and approved scenario",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG08"
+      ]
+    },
+    {
+      "id": "I014",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Diagnosis",
+      "name": "Clarify assumption",
+      "behaviour": "Verifies uncertain customer information",
+      "example": "May I check whether that premium is monthly?",
+      "caution": "A relevant uncertainty exists",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense adaptation",
+      "linked_general_id": "G004",
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG08"
+      ]
+    },
+    {
+      "id": "I015",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Recommendation",
+      "name": "Connect product to protection need",
+      "behaviour": "Explains how a feature relates to a stated need",
+      "example": "This benefit relates to the family protection you requested.",
+      "caution": "Check actual policy and customer facts",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense suitability",
+      "linked_general_id": "G045",
+      "competency_ids": [
+        "I4",
+        "K3"
+      ],
+      "rubric_ids": [
+        "A3.1-08"
+      ],
+      "lg_ids": [
+        "LG11"
+      ]
+    },
+    {
+      "id": "I016",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Recommendation",
+      "name": "Connect premium to budget",
+      "behaviour": "Explicitly compares premium and stated budget",
+      "example": "The quoted premium is within the range you gave.",
+      "caution": "Verify numbers and duration; do not infer suitability from price alone",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense suitability",
+      "linked_general_id": "G045",
+      "competency_ids": [
+        "I4"
+      ],
+      "rubric_ids": [
+        "A3.1-08"
+      ],
+      "lg_ids": [
+        "LG09",
+        "LG11"
+      ]
+    },
+    {
+      "id": "I017",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Recommendation",
+      "name": "Discuss relevant alternative",
+      "behaviour": "Explains another suitable option if available",
+      "example": "We can compare the shorter-term option as well.",
+      "caution": "Alternative must actually exist",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense adaptation",
+      "linked_general_id": "G027",
+      "competency_ids": [
+        "K3"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG11"
+      ]
+    },
+    {
+      "id": "I018",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Recommendation",
+      "name": "Explain potential mismatch",
+      "behaviour": "States a feature that may not fit a stated constraint",
+      "example": "This requires longer payments than you preferred.",
+      "caution": "Verify product information and stated constraint",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense suitability",
+      "linked_general_id": "G042",
+      "competency_ids": [
+        "I4"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG10",
+        "LG11"
+      ]
+    },
+    {
+      "id": "I019",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Recommendation",
+      "name": "Explain basis for recommendation",
+      "behaviour": "States reasons grounded in gathered information",
+      "example": "I suggest reviewing this because it matches your stated goal.",
+      "caution": "A recommendation and relevant facts must exist",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense suitability",
+      "linked_general_id": "G045",
+      "competency_ids": [
+        "I4",
+        "K3"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG11"
+      ]
+    },
+    {
+      "id": "I020",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Recommendation",
+      "name": "Avoid recommendation before discovery",
+      "behaviour": "Identifies a proposal made before relevant needs were explored",
+      "example": "Buy this plan now; questions follow later.",
+      "caution": "Sequence must be observable; task may have pre-supplied facts",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Rubric adaptation",
+      "linked_general_id": "G044",
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG11"
+      ]
+    },
+    {
+      "id": "I021",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Product explanation",
+      "name": "Explain premium",
+      "behaviour": "States relevant amount and frequency accurately",
+      "example": "The premium in this illustration is paid monthly.",
+      "caution": "Check authoritative product documents",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense product summary",
+      "linked_general_id": "G036",
+      "competency_ids": [
+        "I3",
+        "K1"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG12"
+      ]
+    },
+    {
+      "id": "I022",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Product explanation",
+      "name": "Explain payment duration",
+      "behaviour": "States how long premiums are payable",
+      "example": "The illustration shows a payment period of ten years.",
+      "caution": "Verify scenario details",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense product summary",
+      "linked_general_id": "G036",
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG12"
+      ]
+    },
+    {
+      "id": "I023",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Product explanation",
+      "name": "Explain main benefit",
+      "behaviour": "Explains the relevant benefit with conditions",
+      "example": "This benefit is payable under the listed conditions.",
+      "caution": "Verify wording; avoid unsupported guarantees",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense product summary",
+      "linked_general_id": "G036",
+      "competency_ids": [
+        "K1"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG12"
+      ]
+    },
+    {
+      "id": "I024",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Product explanation",
+      "name": "Explain exclusions",
+      "behaviour": "Identifies a relevant coverage exclusion",
+      "example": "The document lists these exclusions.",
+      "caution": "Use policy documents; exclusions differ",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense product summary",
+      "linked_general_id": "G036",
+      "competency_ids": [
+        "I3",
+        "K1"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG10",
+        "LG12"
+      ]
+    },
+    {
+      "id": "I025",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Product explanation",
+      "name": "Explain limitations",
+      "behaviour": "Identifies a relevant limit or cap",
+      "example": "The policy illustration specifies a benefit limit.",
+      "caution": "Verify product terms",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense product summary",
+      "linked_general_id": "G036",
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG10",
+        "LG12"
+      ]
+    },
+    {
+      "id": "I026",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Product explanation",
+      "name": "Explain waiting period",
+      "behaviour": "Explains waiting period if applicable",
+      "example": "This benefit has a waiting period in the document.",
+      "caution": "Only if the policy contains one",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Insurance adaptation",
+      "linked_general_id": "G036",
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG12"
+      ]
+    },
+    {
+      "id": "I027",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Product explanation",
+      "name": "Explain claim procedure",
+      "behaviour": "Explains how to obtain claims information or submit a claim",
+      "example": "The insurer's guide describes how to submit a claim.",
+      "caution": "Check process in scenario; not universal",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Insurance adaptation",
+      "linked_general_id": "G036",
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG12"
+      ]
+    },
+    {
+      "id": "I028",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Product explanation",
+      "name": "Explain cancellation or surrender",
+      "behaviour": "Explains consequences of early termination where relevant",
+      "example": "There may be a cost if the policy is ended early.",
+      "caution": "Use actual policy terms and jurisdiction",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense product summary",
+      "linked_general_id": "G036",
+      "competency_ids": [
+        "I3"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG10",
+        "LG12"
+      ]
+    },
+    {
+      "id": "I029",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Product explanation",
+      "name": "Distinguish guaranteed and projected",
+      "behaviour": "Identifies non-guaranteed projections as estimates",
+      "example": "This projected return is not guaranteed.",
+      "caution": "Only for a relevant illustration",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense product summary",
+      "linked_general_id": "G036",
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG10",
+        "LG12"
+      ]
+    },
+    {
+      "id": "I030",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Product explanation",
+      "name": "Explain relevant fees",
+      "behaviour": "Identifies applicable charges or fees",
+      "example": "This document sets out the associated charges.",
+      "caution": "Verify product and charges",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense product summary",
+      "linked_general_id": "G036",
+      "competency_ids": [
+        "K1"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG10",
+        "LG12"
+      ]
+    },
+    {
+      "id": "I031",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Product explanation",
+      "name": "Explain trade-off",
+      "behaviour": "Compares a benefit with a relevant cost or limitation",
+      "example": "The benefit is broader but the premium is higher.",
+      "caution": "Comparison must be factually supported",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense adaptation",
+      "linked_general_id": "G042",
+      "competency_ids": [
+        "I3"
+      ],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG10"
+      ]
+    },
+    {
+      "id": "I032",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Product explanation",
+      "name": "Check product understanding",
+      "behaviour": "Asks customer to explain a key feature in own words",
+      "example": "How would you describe the premium commitment?",
+      "caution": "Requires prior explanation and opportunity",
+      "modality": "Transcript; audio optional",
+      "research_basis": "AHRQ teach-back; insurance adaptation",
+      "linked_general_id": "G040",
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "I033",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Product explanation",
+      "name": "Respond to product misunderstanding",
+      "behaviour": "Corrects a mistaken understanding with relevant facts",
+      "example": "Let me clarify what the exclusion means.",
+      "caution": "An actual misunderstanding must be present",
+      "modality": "Transcript; audio optional",
+      "research_basis": "AHRQ teach-back; insurance adaptation",
+      "linked_general_id": "G041",
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "I034",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Decision",
+      "name": "Provide time to review documents",
+      "behaviour": "Offers time to review the relevant documents",
+      "example": "You can read the product summary before deciding.",
+      "caution": "Scenario should allow time; no assumed legal deadline",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense adaptation",
+      "linked_general_id": "G032",
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "I035",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Decision",
+      "name": "Respect decision to wait",
+      "behaviour": "Accepts customer request to defer",
+      "example": "We can follow up after you have considered it.",
+      "caution": "A request to wait must occur",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense adaptation",
+      "linked_general_id": "G032",
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "I036",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Decision",
+      "name": "Avoid unsupported guarantee",
+      "behaviour": "Flags an unqualified promise inconsistent with documents",
+      "example": "This investment return is guaranteed.",
+      "caution": "Requires product facts; label negative only if claim unsupported",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense product summary",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "I037",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Decision",
+      "name": "Avoid concealment of limitation",
+      "behaviour": "Flags withholding a relevant limitation in a scenario requiring disclosure",
+      "example": "Discusses benefits but avoids the asked-about exclusion.",
+      "caution": "Need adequate recording and clear opportunity",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense adaptation",
+      "linked_general_id": null,
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": []
+    },
+    {
+      "id": "I038",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Decision",
+      "name": "Explain replacement considerations",
+      "behaviour": "Explains possible loss or costs of replacing existing coverage",
+      "example": "We should check what you might lose by switching.",
+      "caution": "Only where replacement is relevant",
+      "modality": "Transcript; audio optional",
+      "research_basis": "MoneySense replacement considerations",
+      "linked_general_id": "G042",
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG10"
+      ]
+    },
+    {
+      "id": "I039",
+      "source_sheet": "Industry",
+      "industry": "Insurance",
+      "category": "Insurance: Decision",
+      "name": "Agree suitable insurance next step",
+      "behaviour": "Agrees on review, information or follow-up according to readiness",
+      "example": "Let's review the summary and talk again next week.",
+      "caution": "Next step must be appropriate to task",
+      "modality": "Transcript; audio optional",
+      "research_basis": "Rubric adaptation",
+      "linked_general_id": "G047",
+      "competency_ids": [],
+      "rubric_ids": [],
+      "lg_ids": [
+        "LG11"
+      ]
+    }
+  ],
+  "competencies": [
+    {
+      "id": "G1",
+      "module": "General",
+      "name": "Active listening",
+      "indicator": "Accurate reflection of customer concerns"
+    },
+    {
+      "id": "G2",
+      "module": "General",
+      "name": "Diagnostic questioning",
+      "indicator": "Relevant needs and priorities discovered"
+    },
+    {
+      "id": "G3",
+      "module": "General",
+      "name": "Relational safety",
+      "indicator": "Acknowledges concerns without dismissal"
+    },
+    {
+      "id": "G4",
+      "module": "General",
+      "name": "Explanation clarity",
+      "indicator": "Essential explanation and understanding check"
+    },
+    {
+      "id": "G5",
+      "module": "General",
+      "name": "Collaboration and adaptability",
+      "indicator": "Appropriate response to new information"
+    },
+    {
+      "id": "G6",
+      "module": "General",
+      "name": "Decision autonomy",
+      "indicator": "Respect for hesitation, refusal and boundaries"
+    },
+    {
+      "id": "I1",
+      "module": "Insurance",
+      "name": "Financial needs diagnosis",
+      "indicator": "Relevant financial constraints and goals identified"
+    },
+    {
+      "id": "I2",
+      "module": "Insurance",
+      "name": "Risk and affordability assessment",
+      "indicator": "Risk tolerance and premium affordability explored"
+    },
+    {
+      "id": "I3",
+      "module": "Insurance",
+      "name": "Financial trade-off explanation",
+      "indicator": "Explains costs, limitations and liquidity effects"
+    },
+    {
+      "id": "I4",
+      "module": "Insurance",
+      "name": "Recommendation suitability",
+      "indicator": "Recommendation fits needs and constraints"
+    },
+    {
+      "id": "K1",
+      "module": "Bank-specific",
+      "name": "Product knowledge",
+      "indicator": "Accuracy of applicable product facts"
+    },
+    {
+      "id": "K2",
+      "module": "Bank-specific",
+      "name": "Customer scenario analysis",
+      "indicator": "Correctly codes required customer dimensions"
+    },
+    {
+      "id": "K3",
+      "module": "Bank-specific",
+      "name": "Product match and next step",
+      "indicator": "Acceptable keyed product recommendation"
+    }
+  ],
+  "rubric": [
+    {
+      "id": "A1",
+      "criterion": "Express That!"
+    },
+    {
+      "id": "A2",
+      "criterion": "Dialogue Fixer — analysis questions"
+    },
+    {
+      "id": "A2-SUP",
+      "criterion": "Dialogue Fixer — response revision"
+    },
+    {
+      "id": "A3.1-01",
+      "criterion": "Customer-First"
+    },
+    {
+      "id": "A3.1-02",
+      "criterion": "Diagnosis Before Recommendation"
+    },
+    {
+      "id": "A3.1-03",
+      "criterion": "Position Discovery"
+    },
+    {
+      "id": "A3.1-04",
+      "criterion": "Interest and Priority Discovery"
+    },
+    {
+      "id": "A3.1-05",
+      "criterion": "Balance Between Advising/Trust-Building and Selling Language/Tone"
+    },
+    {
+      "id": "A3.1-06",
+      "criterion": "Explanation Clarity Without Overload"
+    },
+    {
+      "id": "A3.1-07",
+      "criterion": "Pressure Management"
+    },
+    {
+      "id": "A3.1-08",
+      "criterion": "Relevant, Better-Fit Guidance and Suitable Next Step"
+    },
+    {
+      "id": "A3.1-09",
+      "criterion": "Trust and Customer Decision Confidence"
+    },
+    {
+      "id": "A3.1-10",
+      "criterion": "Avoidance of Product Pushing / Customer-led Guidance"
+    },
+    {
+      "id": "A3.2",
+      "criterion": "Worksheet Answers"
+    },
+    {
+      "id": "B-01",
+      "criterion": "Open Mindedness"
+    },
+    {
+      "id": "B-02",
+      "criterion": "Engagement"
+    },
+    {
+      "id": "B-03",
+      "criterion": "Collaboration"
+    },
+    {
+      "id": "B-04",
+      "criterion": "Receiving Feedback"
+    },
+    {
+      "id": "B-05",
+      "criterion": "Unprofessional Conduct"
+    },
+    {
+      "id": "B-06",
+      "criterion": "Rude or Disrespectful Attitude"
+    }
+  ],
+  "labelling_guide": [
+    {
+      "id": "LG01",
+      "name": "Accurate reflection coverage",
+      "mapped_ids": [
+        "G010",
+        "G011",
+        "G012",
+        "G013",
+        "G1",
+        "G020"
+      ]
+    },
+    {
+      "id": "LG02",
+      "name": "General needs and priorities discovered",
+      "mapped_ids": [
+        "G003",
+        "G004",
+        "G005",
+        "G006",
+        "G007",
+        "G2",
+        "G044"
+      ]
+    },
+    {
+      "id": "LG03",
+      "name": "Appropriate response to a concern",
+      "mapped_ids": [
+        "G019",
+        "G020",
+        "G021",
+        "G022",
+        "G023",
+        "G3"
+      ]
+    },
+    {
+      "id": "LG04",
+      "name": "Explanation clarity",
+      "mapped_ids": [
+        "G037",
+        "G038",
+        "G4",
+        "G043"
+      ]
+    },
+    {
+      "id": "LG05",
+      "name": "Meaningful understanding check",
+      "mapped_ids": [
+        "G039",
+        "G040",
+        "G041",
+        "G4"
+      ]
+    },
+    {
+      "id": "LG06",
+      "name": "Adaptation to new information",
+      "mapped_ids": [
+        "G5",
+        "G014",
+        "G028",
+        "G041",
+        "G057"
+      ]
+    },
+    {
+      "id": "LG07",
+      "name": "Respect for decision boundaries",
+      "mapped_ids": [
+        "G030",
+        "G031",
+        "G032",
+        "G033",
+        "G034",
+        "G035",
+        "G6",
+        "G051"
+      ]
+    },
+    {
+      "id": "LG08",
+      "name": "Financial goals and constraints discovered",
+      "mapped_ids": [
+        "I001",
+        "I002",
+        "I003",
+        "I006",
+        "I007",
+        "I009",
+        "I010",
+        "I011",
+        "I012",
+        "I013",
+        "I014",
+        "I1"
+      ]
+    },
+    {
+      "id": "LG09",
+      "name": "Risk and affordability checks",
+      "mapped_ids": [
+        "I2",
+        "I004",
+        "I008",
+        "I016"
+      ]
+    },
+    {
+      "id": "LG10",
+      "name": "Relevant trade-offs explained",
+      "mapped_ids": [
+        "I024",
+        "I025",
+        "I028",
+        "I029",
+        "I030",
+        "I031",
+        "I3",
+        "G042",
+        "I018",
+        "I038"
+      ]
+    },
+    {
+      "id": "LG11",
+      "name": "Recommendation-fit reasoning",
+      "mapped_ids": [
+        "I015",
+        "I016",
+        "I017",
+        "I018",
+        "I019",
+        "I020",
+        "I4",
+        "G045",
+        "I039"
+      ]
+    },
+    {
+      "id": "LG12",
+      "name": "Required product facts accurate",
+      "mapped_ids": [
+        "I021",
+        "I022",
+        "I023",
+        "I024",
+        "I025",
+        "I026",
+        "I027",
+        "I028",
+        "I029",
+        "I030",
+        "K1",
+        "G036"
+      ]
+    },
+    {
+      "id": "LG13",
+      "name": "Customer dimensions keyed correctly",
+      "mapped_ids": [
+        "K2"
+      ]
+    },
+    {
+      "id": "LG14",
+      "name": "Keyed product/next-step match",
+      "mapped_ids": [
+        "K3"
+      ]
+    },
+    {
+      "id": "LG15",
+      "name": "Separate adverse incidents",
+      "mapped_ids": [
+        "G049",
+        "G050",
+        "G051",
+        "G052",
+        "G053",
+        "G054",
+        "G055"
+      ]
+    }
+  ],
+  "industries": [
+    "insurance"
+  ],
+  "source": {
+    "file": "Trusted_Advisor_Combined_With_Labelling_Guide.xlsx",
+    "sha256": "412c2465f6a1170c55ab228ee01ed1a903ff2f3ec6625c6e8216fa59c054322e"
+  }
+}

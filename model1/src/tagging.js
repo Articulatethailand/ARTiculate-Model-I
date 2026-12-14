@@ -1,0 +1,98 @@
+import { chatJson } from './structured.js'
+import { taggingSchema, taggingSystemPrompt, taggingUserPrompt } from './prompts.js'
+
+function normalise(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[‘’'"`“”.,;:!?()[\]…-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function trigrams(text) {
+  const compact = text.replace(/\s/g, '')
+  const grams = new Set()
+  for (let i = 0; i + 3 <= compact.length; i += 1) grams.add(compact.slice(i, i + 3))
+  return grams
+}
+
+// checks that the evidence the model quoted really comes from the note.
+// works on characters, not words, so it also works for thai which has no spaces
+export function evidenceInNote(evidence, noteText) {
+  const quote = normalise(evidence)
+  const note = normalise(noteText)
+  if (!quote) return false
+  if (note.includes(quote)) return true
+  const quoteGrams = trigrams(quote)
+  if (quoteGrams.size < 3) return false
+  const noteGrams = trigrams(note)
+  let found = 0
+  quoteGrams.forEach((gram) => { if (noteGrams.has(gram)) found += 1 })
+  return found / quoteGrams.size >= 0.8
+}
+
+// light checks the schema cannot express
+export function checkTagReply(reply, featureIds) {
+  const problems = []
+  if (!Array.isArray(reply?.features)) return ['"features" must be a list']
+  reply.features.forEach((tag, i) => {
+    if (!featureIds.has(tag.feature_id)) problems.push(`features[${i}].feature_id "${tag.feature_id}" is not in the catalogue`)
+    if (!String(tag.evidence || '').trim()) problems.push(`features[${i}].evidence is empty, copy the words from the note`)
+  })
+  return problems
+}
+
+// tidies one reply: one tag per feature, evidence checked against the note
+export function cleanTagReply(reply, note) {
+  const seen = new Set()
+  const features = []
+  for (const tag of reply.features) {
+    if (seen.has(tag.feature_id)) continue
+    seen.add(tag.feature_id)
+    features.push({ ...tag, evidence: String(tag.evidence).trim(), evidence_verified: evidenceInNote(tag.evidence, note.text) })
+  }
+  const newBehaviour = String(reply.new_behaviour || '').trim()
+  return {
+    features,
+    new_behaviour: newBehaviour,
+    // a note with tags or a new behaviour is relevant, whatever the model said
+    relevant: Boolean(reply.relevant) || features.length > 0 || newBehaviour !== '',
+  }
+}
+
+export async function tagNotes(client, { model, catalogue, notes, options, think, done = new Map(), onResult }) {
+  const featureIds = catalogue.features.map((feature) => feature.id)
+  const idSet = new Set(featureIds)
+  const system = taggingSystemPrompt(catalogue)
+  const schema = taggingSchema(featureIds)
+  const results = []
+
+  for (const [index, note] of notes.entries()) {
+    if (done.has(note.note_id)) {
+      results.push(done.get(note.note_id))
+      continue
+    }
+    const attempts = []
+    const base = {
+      note_id: note.note_id,
+      recording_id: note.recording_id,
+      facilitator_id: note.facilitator_id,
+      timestamp_seconds: note.timestamp_seconds,
+      text: note.text,
+    }
+    let result
+    try {
+      const { value } = await chatJson(client, {
+        model, system, user: taggingUserPrompt(note), schema, options, think,
+        check: (reply) => checkTagReply(reply, idSet),
+        onAttempt: (attempt) => attempts.push(attempt),
+      })
+      result = { ...base, ...cleanTagReply(value, note), attempts }
+    } catch (error) {
+      result = { ...base, features: [], new_behaviour: '', relevant: null, error: error.message, attempts }
+    }
+    results.push(result)
+    onResult?.(result, index, notes.length)
+  }
+  return { results, system, schema }
+}
