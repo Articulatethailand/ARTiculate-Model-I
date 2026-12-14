@@ -841,7 +841,7 @@ function ResearcherRecordingManager({ previewMode = false, recordings, onChanged
         throw insertError
       }
       setState('success')
-      notify(`${code} is ready for assigned facilitators.`)
+      notify(`${code} is ready for all facilitators.`)
       resetForm()
       setOpen(false)
       await onChanged()
