@@ -4,6 +4,7 @@ import * as XLSX from 'xlsx'
 import { buildWorkbook, formatTime, sortNotes, SESSION_STATUS_LABELS } from './lib/annotationData'
 import { supabase, supabaseAnonKey, supabaseConfigured, supabaseUrl, VIDEO_BUCKET } from './lib/supabaseClient'
 import { previewStorageKey, readPreviewSession } from './lib/previewSession'
+import { fetchAllRows } from './lib/fetchAllRows'
 import './styles.css'
 
 // researcher only, loaded when a researcher opens it
@@ -885,20 +886,22 @@ function ResearcherDashboard({ previewMode = false }) {
       setLoading(false)
       return
     }
-    const [sessionResult, noteResult, recordingResult, profileResult] = await Promise.all([
-      supabase.from('annotation_sessions').select('id,recording_id,facilitator_id,status,video_filename,created_at,updated_at').order('updated_at', { ascending: false }),
-      supabase.from('notes').select('id,session_id,timestamp_seconds,note_text,created_at,updated_at').order('timestamp_seconds').order('created_at'),
-      supabase.from('recordings').select('id,recording_code,display_name,storage_path,external_video_url,original_filename,uploaded_at,video_duration_seconds,video_status,upload_error').order('recording_code'),
-      supabase.from('profiles').select('id,email,display_name'),
-    ])
-    const failure = sessionResult.error || noteResult.error || recordingResult.error || profileResult.error
-    if (failure) { setError(failure.message); setLoading(false); return }
-    setRecordings(recordingResult.data || [])
-    const recordingsById = Object.fromEntries((recordingResult.data || []).map((recording) => [recording.id, recording]))
-    const profilesById = Object.fromEntries((profileResult.data || []).map((profile) => [profile.id, profile]))
+    // read every page so the review list and Excel export include all annotations
+    let sessionRows, noteRows, recordingRows, profileRows
+    try {
+      ;[sessionRows, noteRows, recordingRows, profileRows] = await Promise.all([
+        fetchAllRows(() => supabase.from('annotation_sessions').select('id,recording_id,facilitator_id,status,video_filename,created_at,updated_at').order('updated_at', { ascending: false }).order('id')),
+        fetchAllRows(() => supabase.from('notes').select('id,session_id,timestamp_seconds,note_text,created_at,updated_at').order('timestamp_seconds').order('created_at').order('id')),
+        fetchAllRows(() => supabase.from('recordings').select('id,recording_code,display_name,storage_path,external_video_url,original_filename,uploaded_at,video_duration_seconds,video_status,upload_error').order('recording_code').order('id')),
+        fetchAllRows(() => supabase.from('profiles').select('id,email,display_name').order('id')),
+      ])
+    } catch (error) { setError(error.message); setLoading(false); return }
+    setRecordings(recordingRows)
+    const recordingsById = Object.fromEntries(recordingRows.map((recording) => [recording.id, recording]))
+    const profilesById = Object.fromEntries(profileRows.map((profile) => [profile.id, profile]))
     const notesBySession = {}
-    ;(noteResult.data || []).forEach((note) => { notesBySession[note.session_id] = [...(notesBySession[note.session_id] || []), { id: note.id, timestampSeconds: Number(note.timestamp_seconds), text: note.note_text || '', createdAt: note.created_at, updatedAt: note.updated_at }] })
-    setSessions((sessionResult.data || []).map((row) => ({ id: row.id, recordingId: row.recording_id, recordingCode: recordingsById[row.recording_id]?.recording_code || row.recording_id, facilitatorId: row.facilitator_id, facilitatorLabel: profilesById[row.facilitator_id]?.display_name || profilesById[row.facilitator_id]?.email || row.facilitator_id, status: row.status, videoFilename: row.video_filename || recordingsById[row.recording_id]?.original_filename || '', notes: sortNotes(notesBySession[row.id] || []), createdAt: row.created_at, serverUpdatedAt: row.updated_at })))
+    noteRows.forEach((note) => { notesBySession[note.session_id] = [...(notesBySession[note.session_id] || []), { id: note.id, timestampSeconds: Number(note.timestamp_seconds), text: note.note_text || '', createdAt: note.created_at, updatedAt: note.updated_at }] })
+    setSessions(sessionRows.map((row) => ({ id: row.id, recordingId: row.recording_id, recordingCode: recordingsById[row.recording_id]?.recording_code || row.recording_id, facilitatorId: row.facilitator_id, facilitatorLabel: profilesById[row.facilitator_id]?.display_name || profilesById[row.facilitator_id]?.email || row.facilitator_id, status: row.status, videoFilename: row.video_filename || recordingsById[row.recording_id]?.original_filename || '', notes: sortNotes(notesBySession[row.id] || []), createdAt: row.created_at, serverUpdatedAt: row.updated_at })))
     setLoading(false)
   }
 
