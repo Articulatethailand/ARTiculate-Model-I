@@ -60,7 +60,7 @@ export function createSignalJobs({ dir = DEFAULT_DIR, clientFactory = () => crea
       const result = await runModel1(client, {
         catalogue, notes, model: run.config.model, synthesisModel: run.config.synthesisModel,
         runId: run.id, generatedBy: 'ARTiculate Signal Discovery (Model 1 in the app)',
-        dataStatus: run.config.dataStatus, inputs: { catalogue: run.config.catalogue, annotations: run.config.annotations },
+        dataStatus: run.config.dataStatus, inputs: { catalogue: run.config.catalogue, annotations: run.config.annotations }, reviewedFrom: run.config.reviewedFrom || null,
         done, signal: controller.signal, onTagged: (tag, i, total) => record('tags', tag, i, total),
         progress: (message, stage) => {
           run.stage = stage
