@@ -418,6 +418,7 @@ function ReviewPanel({ items, run, notesById, facilitatorLabels, catalogueById, 
 function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById, onResume, onDelete, canResume, onSelectionChange, onConfirmationChange, onUnlockSelection, onReviewedChange, onEditChange, onRebuild, rebuildBlocker, onModel2 }) {
   const [sheetError, setSheetError] = useState('')
   const [exportingWord, setExportingWord] = useState(false)
+  const [exportingExcel, setExportingExcel] = useState(false)
   const output = useMemo(() => withObservationEvidence(run.output, run.tags || {}), [run.output, run.tags])
   // app runs keep the flags worked out during the run, opened or older runs work them out from their tags
   const reviewItems = output ? (run.review || findReviewItems(Object.values(run.tags || {}), run.checks || {}, catalogueById)) : []
@@ -478,6 +479,19 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
       window.setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (error) { setSheetError(error.message || 'Could not create the Word score sheet.') }
     finally { setExportingWord(false) }
+  }
+  const downloadExcelChecklist = async () => {
+    try {
+      setSheetError(''); setExportingExcel(true)
+      const sheet = scoreSheetData(confirmed, selectedIdsFor(confirmed))
+      const { createScoreSheetExcel } = await import('./scoreSheetExcel.js')
+      const bytes = createScoreSheetExcel(sheet)
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+      const link = document.createElement('a')
+      link.href = url; link.download = `signal_checklist_${run.id}.xlsx`; document.body.appendChild(link); link.click(); link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (error) { setSheetError(error.message || 'Could not create the Excel checklist.') }
+    finally { setExportingExcel(false) }
   }
   const totals = run.totals || {}
   const provenance = output?.provenance || {}
@@ -540,10 +554,11 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
         </div>
       </div>
       {confirmed && <div className="sd-score-export">
-        <div><strong>Score sheet</strong><p>Export the confirmed signals with blank scores and comments.</p></div>
+        <div><strong>Signal checklist</strong><p>Export all confirmed signals with checkboxes and comments.</p></div>
         <div className="sd-score-export-actions">
           <button className="button button-secondary" type="button" onClick={printScoreSheet}>Print / Save as PDF</button>
           <button className="button button-secondary" type="button" disabled={exportingWord} onClick={downloadScoreSheet}>{exportingWord ? 'Preparing Word…' : 'Download Word'}</button>
+          <button className="button button-secondary" type="button" disabled={exportingExcel} onClick={downloadExcelChecklist}>{exportingExcel ? 'Preparing Excel…' : 'Download Excel'}</button>
         </div>
       </div>}
       {sheetError && <div className="upload-error" role="alert">{sheetError}</div>}

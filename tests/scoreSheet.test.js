@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import XLSX from 'xlsx'
 import { openScoreSheetPrint, scoreSheetData } from '../src/signalDiscovery/scoreSheet.js'
 import { createScoreSheetWord } from '../src/signalDiscovery/scoreSheetWord.js'
+import { createScoreSheetExcel } from '../src/signalDiscovery/scoreSheetExcel.js'
 import { confirmSelection, confirmedSelection, lockedSelection } from '../model1/src/selection.js'
 
 const catalogue = {
@@ -45,7 +46,7 @@ test('score sheets include only selected signals without notes or suggested scor
   assert.throws(() => openScoreSheetPrint(sheet, { open: () => null }), /pop-ups/)
 })
 
-test('editable Word document contains the selected wording and blank scoring fields', async () => {
+test('editable Word document contains unchecked boxes for the selected signals', async () => {
   const sheet = scoreSheetData(catalogue, ['SIG-1', 'SIG-3'])
   sheet.categories[0].signals[0].text = 'Customer <concern> & ความต้องการ'
   const blob = await createScoreSheetWord(sheet)
@@ -55,8 +56,34 @@ test('editable Word document contains the selected wording and blank scoring fie
   assert.match(xml, /SIG-1/)
   assert.match(xml, /SIG-3/)
   assert.match(xml, /Comments \/ evidence/)
-  assert.match(xml, /Scoring scale:/)
+  assert.match(xml, /Observed/)
+  assert.equal((xml.match(/<w14:checkbox>/g) || []).length, 2)
+  assert.equal((xml.match(/<w14:checked w14:val="0"\/>/g) || []).length, 2)
+  assert.doesNotMatch(xml, /Scoring scale:|<w:t[^>]*>Score<\/w:t>/)
   assert.match(xml, /Customer &lt;concern&gt; &amp; ความต้องการ/)
   assert.doesNotMatch(xml, /SIG-2|Excluded observation|Private original note/)
   assert.match(xml, /w:tblHeader/)
+})
+
+test('Excel checklist contains all confirmed signals and native unchecked checkbox cells', () => {
+  const sheet = scoreSheetData(catalogue, ['SIG-1', 'SIG-3'])
+  sheet.categories[0].signals[0].text = '=1+1'
+  const bytes = createScoreSheetExcel(sheet)
+  const workbook = XLSX.read(bytes, { type: 'array' })
+  const data = workbook.Sheets['Signal checklist']
+  assert.equal(data.C11.v, 'SIG-1')
+  assert.equal(data.C12.v, 'SIG-3')
+  assert.equal(data.D11.v, '=1+1')
+  assert.equal(data.D11.f, undefined)
+  assert.equal(data.E11.t, 'b')
+  assert.equal(data.E11.v, false)
+  assert.equal(data.E12.v, false)
+  assert.equal(JSON.stringify(data).includes('Excluded observation'), false)
+  assert.equal(JSON.stringify(data).includes('Private original note'), false)
+  const zip = XLSX.CFB.read(new Uint8Array(bytes), { type: 'buffer' })
+  const text = (name) => new TextDecoder().decode(XLSX.CFB.find(zip, name).content)
+  assert.match(text('featurePropertyBag.xml'), /bag type="Checkbox"/)
+  assert.match(text('styles.xml'), /xfpb:xfComplement/)
+  assert.match(text('sheet1.xml'), /<c r="E11" s="1" t="b"><v>0<\/v><\/c>/)
+  assert.match(text('workbook.xml.rels'), /relationships\/FeaturePropertyBag/)
 })

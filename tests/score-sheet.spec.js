@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import XLSX from 'xlsx'
 
-test('selected signals export to a printable PDF sheet and an editable Word sheet', async ({ page }) => {
+test('confirmed signals export as checkbox checklists in PDF, Word and Excel', async ({ page }) => {
   await page.route('**/api/signal-discovery/**', (route) => route.fulfill({ status: 503, json: { error: 'Unavailable' } }))
   await page.goto('/tests/fixtures/researcher.html')
   await page.getByRole('button', { name: 'Signal Discovery' }).click()
@@ -10,6 +10,7 @@ test('selected signals export to a printable PDF sheet and an editable Word shee
   await expect(page.getByRole('button', { name: /Confirm, lock & export for Model 2 \(0\)/ })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Print / Save as PDF' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Download Word' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Download Excel' })).toHaveCount(0)
   const choices = page.locator('input[aria-label^="Send to Model 2:"]')
   const chosen = (await choices.nth(0).getAttribute('aria-label')).replace('Send to Model 2: ', '')
   const other = (await choices.nth(1).getAttribute('aria-label')).replace('Send to Model 2: ', '')
@@ -33,12 +34,14 @@ test('selected signals export to a printable PDF sheet and an editable Word shee
   const opened = page.waitForEvent('popup')
   await page.getByRole('button', { name: 'Print / Save as PDF' }).click()
   const sheet = await opened
-  await expect(sheet.getByRole('heading', { name: 'Communication score sheet' })).toBeVisible()
+  await expect(sheet.getByRole('heading', { name: 'Communication checklist' })).toBeVisible()
   await expect(sheet.getByText(chosen, { exact: true })).toBeVisible()
   await expect(sheet.getByText(other, { exact: true })).toBeVisible()
   await expect(sheet.getByText(excluded, { exact: true })).toHaveCount(0)
   await expect(sheet.getByText('Comments / evidence')).toBeVisible()
-  await expect(sheet.getByText('Scoring scale:')).toBeVisible()
+  await expect(sheet.getByRole('columnheader', { name: 'Observed' })).toBeVisible()
+  await expect(sheet.getByRole('checkbox', { name: /^Observed:/ })).toHaveCount(2)
+  await expect(sheet.getByText('Scoring scale:')).toHaveCount(0)
   await expect(sheet.getByText('2 selected signals', { exact: false })).toBeVisible()
   const pdf = await sheet.pdf({ format: 'A4', printBackground: true })
   expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
@@ -53,8 +56,22 @@ test('selected signals export to a printable PDF sheet and an editable Word shee
   expect(xml).toContain(other)
   expect(xml).not.toContain(excluded)
   expect(xml).toContain('Comments / evidence')
-  expect(xml).toContain('Scoring scale:')
+  expect(xml).toContain('<w14:checkbox>')
+  expect(xml).not.toContain('Scoring scale:')
   expect(xml).not.toContain('Spoke very fast throughout, hard to follow even for me.')
+  const excelPending = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download Excel' }).click()
+  const excelFile = await excelPending
+  expect(excelFile.suggestedFilename()).toMatch(/^signal_checklist_.*\.xlsx$/)
+  const excelBytes = await readFile(await excelFile.path())
+  const excel = XLSX.read(excelBytes, { type: 'buffer' })
+  const rows = XLSX.utils.sheet_to_json(excel.Sheets['Signal checklist'], { header: 1, range: 'A1:F12', blankrows: true, defval: null })
+  const signalRows = rows.slice(10)
+  expect(signalRows).toHaveLength(2)
+  expect(signalRows.map((row) => row[3])).toEqual([chosen, other])
+  expect(signalRows.every((row) => row[4] === false)).toBe(true)
+  const excelZip = XLSX.CFB.read(excelBytes, { type: 'buffer' })
+  expect(XLSX.CFB.find(excelZip, 'featurePropertyBag.xml')).toBeTruthy()
   await expect(choices).toHaveCount(2)
   await expect(choices.nth(0)).toBeDisabled()
   await expect(choices.nth(1)).toBeDisabled()
