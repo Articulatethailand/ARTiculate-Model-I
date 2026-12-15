@@ -40,10 +40,10 @@ class BoundaryTests(unittest.TestCase):
             html=subprocess.check_output(['node','--input-type=module','-e',script,str(t/'issued.json')],cwd=ROOT,text=True);(t/'form.html').write_text(html)
             with sync_playwright() as pw:
                 browser=pw.chromium.launch(executable_path=chrome,headless=True,args=['--no-sandbox']);page=browser.new_page(accept_downloads=True);errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.set_content(html);self.assertEqual(page.locator('select').count(),12)
-                page.get_by_role('button',name='Download completed assessment').click();self.assertIn('Complete',page.locator('#error').inner_text())
+                page.get_by_role('button',name='Export assessment').click();self.assertIn('Complete',page.locator('#error').inner_text())
                 for i in range(12):page.locator('select').nth(i).select_option('1' if i%2 else '0')
                 page.locator('select').nth(0).select_option('na');page.locator('textarea').nth(0).fill('No opportunity in synthetic clip')
-                with page.expect_download() as d:page.get_by_role('button',name='Download completed assessment').click()
+                with page.expect_download() as d:page.get_by_role('button',name='Export assessment').click()
                 d.value.save_as(str(t/'returned.json'));returned=json.loads((t/'returned.json').read_text());self.assertEqual(len(returned['answers']),12);self.assertIsNone(returned['answers'][0]['value']);self.assertEqual(returned['packet_id'],issued['packet_id']);self.assertFalse(errors,errors);browser.close()
                 rows=w.imported([returned],w.load('prep',p['prep_id'])['preparation']);self.assertEqual(len(rows),12)
 
