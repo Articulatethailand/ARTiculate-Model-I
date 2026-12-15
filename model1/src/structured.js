@@ -1,3 +1,21 @@
+// Validate schemas locally because SOCLAAS is prompted for JSON rather than enforcing a schema.
+function schemaProblems(value, schema, path = '$') {
+  if (schema.enum && !schema.enum.includes(value)) return [`${path} must be one of the allowed values`]
+  if (schema.type === 'object') {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return [`${path} must be an object`]
+    return [
+      ...(schema.required || []).filter((key) => !(key in value)).map((key) => `${path}.${key} is required`),
+      ...Object.entries(schema.properties || {}).flatMap(([key, child]) => key in value ? schemaProblems(value[key], child, `${path}.${key}`) : []),
+    ]
+  }
+  if (schema.type === 'array') return Array.isArray(value) ? value.flatMap((item, i) => schemaProblems(item, schema.items || {}, `${path}[${i}]`)) : [`${path} must be an array`]
+  if (schema.type === 'string') return typeof value === 'string' ? (schema.maxLength && value.length > schema.maxLength ? [`${path} is too long`] : []) : [`${path} must be a string`]
+  if (schema.type === 'boolean' && typeof value !== 'boolean') return [`${path} must be a boolean`]
+  if ((schema.type === 'number' || schema.type === 'integer') && (typeof value !== 'number' || !Number.isFinite(value) || (schema.type === 'integer' && !Number.isInteger(value)))) return [`${path} must be a ${schema.type}`]
+  if (typeof value === 'number' && ((schema.minimum !== undefined && value < schema.minimum) || (schema.maximum !== undefined && value > schema.maximum))) return [`${path} is outside the allowed range`]
+  return []
+}
+
 // asks the model for json that matches a schema, checks it, and retries with the problems if it is wrong.
 // every attempt (prompt, raw reply, timing) is passed to onAttempt so the run log can keep it
 export async function chatJson(client, { model, system, user, schema, check, options, think, retries = 2, onAttempt, signal }) {
@@ -12,8 +30,11 @@ export async function chatJson(client, { model, system, user, schema, check, opt
     let value = null
     try {
       value = JSON.parse(raw)
-      lastValue = value
-      problems = check ? check(value) : []
+      problems = client.provider === 'SOCLAAS' ? schemaProblems(value, schema) : []
+      if (!problems.length) {
+        lastValue = value
+        if (check) problems = check(value)
+      }
     } catch {
       problems = ['the reply was not valid JSON']
     }

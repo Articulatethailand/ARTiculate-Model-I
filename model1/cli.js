@@ -5,36 +5,34 @@ import { parseArgs } from 'node:util'
 import { loadCatalogue } from './src/nodeFiles.js'
 import { readCatalogueFile, writeCatalogueFiles } from './src/catalogueFiles.js'
 import { loadAnnotations } from './src/annotations.js'
-import { createOllamaClient } from './src/ollama.js'
+import { createDirectSoclaasClient, loadSoclaasConfig } from '../server/soclaas.js'
 import { readTagFile, runPipeline } from './src/pipeline.js'
 import { evaluateRun, formatEvaluation, goldByNote } from './src/evaluate.js'
-import { DEFAULT_DATA_STATUS, MODELS } from './src/defaults.js'
+import { DEFAULT_DATA_STATUS } from './src/defaults.js'
 
 const DEFAULT_CATALOGUE_DIR = 'model1/catalogue'
 const DEFAULT_CATALOGUE = `${DEFAULT_CATALOGUE_DIR}/feature_catalogue.json`
-// the models come from src/defaults.js so the command line and the app always match
-const DEFAULT_MODEL = process.env.MODEL1_MODEL || MODELS.tagging
-const DEFAULT_SYNTHESIS_MODEL = process.env.MODEL1_SYNTHESIS_MODEL || MODELS.catalogue
-const DEFAULT_CHECK_MODEL = process.env.MODEL1_CHECK_MODEL || MODELS.check
+const DEFAULT_MODEL = process.env.SOCLAAS_MODEL || 'deepseek-v4.1-flash'
+const DEFAULT_SYNTHESIS_MODEL = DEFAULT_MODEL
 
-const HELP = `Model 1: find communication features in facilitator annotations (local Ollama)
+const HELP = `Model 1: find communication features in facilitator annotations (SOCLAAS API)
 
 Commands:
   extract   --workbook <file.xlsx> [--industries insurance] [--out-dir ${DEFAULT_CATALOGUE_DIR}]
             Reads the research workbook and writes feature_catalogue.json and feature_catalogue.md.
 
   run       --annotations <export.xlsx|notes.json> [--model ${DEFAULT_MODEL}] [--catalogue ${DEFAULT_CATALOGUE}]
-            [--synthesis-model ${DEFAULT_SYNTHESIS_MODEL}] [--check-model ${DEFAULT_CHECK_MODEL}] [--no-double-check] [--include-drafts] [--event-window 20] [--num-ctx <tokens>]
+            [--synthesis-model ${DEFAULT_SYNTHESIS_MODEL}] [--include-drafts] [--event-window 20] [--num-ctx <tokens>]
             [--think] [--limit <n>] [--data-status "<text>"] [--out-dir model1/output] [--run-dir <dir>]
             [--gold <fake_annotations.json>]
-            Tags every note, double-checks it with a second model, counts the features and writes
+            Tags every note, counts the features and writes
             signal_catalogue.json for Model 2 plus review.json listing the notes a person should check.
             Use --run-dir with an earlier run folder to resume it.
 
   evaluate  --run <run folder> --gold model1/sample-data/fake_annotations.json
             Compares a run's tags with the expected answers for the fake annotations.
 
-Environment: OLLAMA_HOST (default 127.0.0.1:11434), MODEL1_MODEL (tagging model), MODEL1_SYNTHESIS_MODEL (catalogue model).
+Environment: SOCLAAS_ENV_FILE, SOCLAAS_BASE_URL, SOCLAAS_API_KEY and SOCLAAS_MODEL.
 `
 
 function list(value) {
@@ -72,15 +70,14 @@ function readTags(runPath) {
 }
 
 async function run(args) {
+  const config = loadSoclaasConfig()
   const { values } = parseArgs({
     args,
     options: {
       annotations: { type: 'string' },
       catalogue: { type: 'string', default: DEFAULT_CATALOGUE },
-      model: { type: 'string', default: DEFAULT_MODEL },
-      'synthesis-model': { type: 'string', default: DEFAULT_SYNTHESIS_MODEL },
-      'check-model': { type: 'string', default: DEFAULT_CHECK_MODEL },
-      'no-double-check': { type: 'boolean', default: false },
+      model: { type: 'string', default: config.model },
+      'synthesis-model': { type: 'string', default: config.model },
       'include-drafts': { type: 'boolean', default: false },
       'event-window': { type: 'string', default: '20' },
       'num-ctx': { type: 'string' },
@@ -98,12 +95,11 @@ async function run(args) {
   const annotations = loadAnnotations(values.annotations, { includeDrafts: values['include-drafts'] })
   console.log(`Loaded ${catalogue.features.length} features and ${annotations.notes.length} note(s) (skipped ${annotations.skipped.drafts} draft, ${annotations.skipped.empty} empty)`)
 
-  const result = await runPipeline(createOllamaClient(), {
+  const result = await runPipeline(createDirectSoclaasClient(config), {
     catalogue,
     annotations,
     model: values.model,
     synthesisModel: values['synthesis-model'],
-    checkModel: values['no-double-check'] ? undefined : values['check-model'],
     outDir: values['out-dir'],
     runDir: values['run-dir'],
     dataStatus: values['data-status'],

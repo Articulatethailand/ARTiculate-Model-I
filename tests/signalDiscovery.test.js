@@ -5,7 +5,35 @@ import { notesFromSessions, prepareNotes } from '../model1/src/notes.js'
 import { catalogueFromFile } from '../src/signalDiscovery/catalogueSource.js'
 import { deleteRun, listRuns, readRun, saveRun } from '../src/signalDiscovery/runStore.js'
 import { importRunFiles } from '../src/signalDiscovery/importRun.js'
-import { startRun, stopRun } from '../src/signalDiscovery/runner.js'
+import { createSignalJobs } from '../server/signalJobs.js'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+// Exercise the server worker with a fake model, independently of any browser connection.
+const jobManagers = new WeakMap()
+let currentJob = null
+async function startRun({ run, notes, catalogue, storage, client }) {
+  let entry = jobManagers.get(storage)
+  if (!entry) {
+    entry = { client, dir: mkdtempSync(join(tmpdir(), 'signal-jobs-')) }
+    entry.jobs = createSignalJobs({ dir: entry.dir, clientFactory: () => entry.client })
+    jobManagers.set(storage, entry)
+  }
+  entry.client = client
+  entry.jobs.start({ run, notes, catalogue })
+  currentJob = { jobs: entry.jobs, id: run.id }
+  while (true) {
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    const snapshot = entry.jobs.get(run.id)
+    if (snapshot.run.status !== 'running') {
+      saveRun(snapshot.run, storage)
+      currentJob = null
+      return snapshot.run
+    }
+  }
+}
+function stopRun() { if (currentJob) currentJob.jobs.stop(currentJob.id) }
 
 // a stand-in for window.localStorage, optionally with a size limit to imitate a full browser
 function memoryStorage(limit = Infinity) {
@@ -81,9 +109,11 @@ test('results from a command line run folder can be opened in the app', async ()
   await assert.rejects(importRunFiles([new File([tags], 'tags.jsonl')]), /signal_catalogue\.json/)
 })
 
-// fake ollama that answers every step, with an optional pause so a run can be stopped part way
-function fakeOllama({ pauseMs = 0 } = {}) {
+// fake ollama that answers every step. with holdAfterFirst it answers the first note, then
+// waits on the next one until the run is stopped, so a stop always lands part way through
+function fakeOllama({ holdAfterFirst = false } = {}) {
   const calls = []
+  let tagCalls = 0
   return {
     calls,
     host: 'http://fake',
@@ -92,7 +122,8 @@ function fakeOllama({ pauseMs = 0 } = {}) {
     tags: async () => ({ models: [] }),
     chat: async ({ messages, signal }) => {
       calls.push(messages[1].content)
-      if (pauseMs) await new Promise((resolve) => setTimeout(resolve, pauseMs))
+      if (messages[1].content.startsWith('Facilitator note')) tagCalls += 1
+      if (holdAfterFirst && tagCalls > 1 && signal && !signal.aborted) await new Promise((resolve) => signal.addEventListener('abort', resolve, { once: true }))
       if (signal?.aborted) throw Object.assign(new Error('Stopped'), { name: 'AbortError' })
       const system = messages[0].content
       if (system.includes('Decide which communication features')) {
@@ -109,11 +140,15 @@ function fakeOllama({ pauseMs = 0 } = {}) {
 
 const catalogue = { features: [{ id: 'G010', name: 'Simple reflection', behaviour: 'Restates the meaning', category: 'Listening', competency_ids: [], lg_ids: [] }], competencies: [] }
 const notes = [1, 2, 3].map((n) => ({ note_id: `n${n}`, recording_id: 'TA-1', facilitator_id: `fac-${n}`, session_status: 'completed', timestamp_seconds: n * 100, text: `Reflected worry number ${n}.` }))
+// waits until a run has saved its first tag
+async function untilFirstTag(jobs, id) {
+  while (!Object.keys(jobs.get(id)?.run.tags || {}).length) await new Promise((resolve) => setTimeout(resolve, 5))
+}
 function newRun(id) {
   return { id, source: 'app', label: 'test', status: 'running', created_at: '2026-12-14T00:00:00Z', config: { model: 'fake', synthesisModel: 'fake', dataStatus: 'Test.', catalogue: { label: 'c', sha256: 'c' }, annotations: { sha256: 'a' } }, note_ids: notes.map((n) => n.note_id), tags: {} }
 }
 
-test('a run in the app saves each tag without the note text and finishes with the model 2 output', async () => {
+test('a background run saves each tag without the note text and finishes with the model 2 output', async () => {
   const storage = memoryStorage()
   const run = await startRun({ run: newRun('r1'), notes, catalogue, storage, client: fakeOllama() })
   assert.equal(run.status, 'done')
@@ -127,9 +162,10 @@ test('a run in the app saves each tag without the note text and finishes with th
 
 test('a stopped run keeps its progress and resumes without re-reading finished notes', async () => {
   const storage = memoryStorage()
-  const first = fakeOllama({ pauseMs: 30 })
+  const first = fakeOllama({ holdAfterFirst: true })
   const running = startRun({ run: newRun('r2'), notes, catalogue, storage, client: first })
-  setTimeout(stopRun, 45)
+  await untilFirstTag(currentJob.jobs, 'r2')
+  stopRun()
   const stopped = await running
   assert.equal(stopped.status, 'stopped')
   const tagged = Object.keys(readRun('r2', storage).tags).length
@@ -140,6 +176,40 @@ test('a stopped run keeps its progress and resumes without re-reading finished n
   assert.equal(resumed.status, 'done')
   const retagged = second.calls.filter((content) => content.startsWith('Facilitator note')).length
   assert.equal(retagged, 3 - tagged)
+})
+
+test('background checkpoints can be recovered after the server stops', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'signal-restart-'))
+  const slow = fakeOllama({ holdAfterFirst: true })
+  const jobs = createSignalJobs({ dir, clientFactory: () => slow })
+  jobs.start({ run: newRun('restart'), notes, catalogue })
+  await untilFirstTag(jobs, 'restart')
+  jobs.stop('restart')
+  while (jobs.get('restart').run.status === 'running') await new Promise((resolve) => setTimeout(resolve, 5))
+  const partial = jobs.get('restart').run
+  const completed = Object.keys(partial.tags).length
+  assert.ok(completed > 0 && completed < notes.length)
+  const nextClient = fakeOllama()
+  const restarted = createSignalJobs({ dir, clientFactory: () => nextClient })
+  assert.equal(restarted.list()[0].run.status, 'stopped')
+  // A stale browser copy must not replace the saved inputs or progress.
+  restarted.start({ run: { ...newRun('restart'), tags: {} }, notes: [], catalogue: {} })
+  while (restarted.get('restart').run.status === 'running') await new Promise((resolve) => setTimeout(resolve, 5))
+  const finished = restarted.get('restart').run
+  assert.equal(finished.status, 'done')
+  assert.equal(finished.file_notes.length, notes.length)
+  assert.equal(nextClient.calls.filter((content) => content.startsWith('Facilitator note')).length, notes.length - completed)
+  restarted.remove('restart')
+  assert.equal(restarted.list().length, 0)
+})
+
+test('an interrupted server job is shown as resumable after restart', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'signal-interrupted-'))
+  const job = { run: { ...newRun('interrupted'), status: 'running' }, notes, catalogue, progress: { stage: 'tagging' } }
+  writeFileSync(join(dir, 'interrupted.json'), JSON.stringify(job))
+  const jobs = createSignalJobs({ dir, clientFactory: fakeOllama })
+  assert.equal(jobs.list()[0].run.status, 'interrupted')
+  assert.match(jobs.get('interrupted').progress.message, /Resume/)
 })
 
 test('only the chosen signals go to model 2, re-ranked within each category with their ids kept', async () => {
@@ -207,28 +277,26 @@ test('notes are flagged for review with the reason, and linked features count as
   assert.equal(catalogue.categories[0].signals[1].needs_review, false)
 })
 
-test('a double-checked run in the app keeps both readings and flags where they differ', async () => {
-  const storage = memoryStorage()
-  // the second model reads note n2 differently from the first
+test('resuming an older background run skips the second pass and preserves its old data', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'signal-legacy-'))
   const client = fakeOllama()
-  const tagChat = client.chat
-  client.chat = async (request) => {
-    if (request.model === 'checker' && request.messages[1].content.includes('number 2')) {
-      return { message: { content: JSON.stringify({ features: [], new_behaviour: '', relevant: false }) } }
-    }
-    return tagChat(request)
-  }
   const run = newRun('r3')
+  run.status = 'stopped'
   run.config.checkModel = 'checker'
-  const finished = await startRun({ run, notes, catalogue, storage, client })
-  assert.equal(finished.status, 'done')
-  const saved = readRun('r3', storage)
-  assert.equal(Object.keys(saved.checks).length, 3)
-  assert.deepEqual(saved.review.map((item) => item.note_id), ['n2'])
-  assert.match(saved.review[0].reasons[0].text, /not about the adviser/)
-  assert.equal(saved.output.review_summary.notes_flagged, 1)
-  assert.equal(saved.output.categories[0].signals[0].needs_review, true)
-  assert.equal(saved.output.provenance.check_model, 'checker')
+  run.tags.n1 = { ...notes[0], features: [{ feature_id: 'G010', evidence: 'Reflected', evidence_verified: true, occurrence: 'present', facilitator_view: 'positive', confidence: 'high' }], new_behaviour: '', relevant: true }
+  run.checks = { n1: { note_id: 'n1', features: [] } }
+  writeFileSync(join(dir, 'r3.json'), JSON.stringify({ run, notes, catalogue, progress: { stage: 'stopped' } }))
+  const jobs = createSignalJobs({ dir, clientFactory: () => client })
+  jobs.start({ run: { id: 'r3' } })
+  while (jobs.get('r3').run.status === 'running') await new Promise((resolve) => setTimeout(resolve, 5))
+  const saved = jobs.get('r3').run
+  assert.equal(saved.status, 'done')
+  assert.equal(client.calls.filter((content) => content.startsWith('Facilitator note')).length, notes.length - 1)
+  assert.equal(saved.config.checkModel, undefined)
+  assert.equal(saved.legacy_check_model, 'checker')
+  assert.deepEqual(saved.legacy_checks, { n1: { note_id: 'n1', features: [] } })
+  assert.equal(saved.output.review_summary.second_opinion_used, false)
+  assert.equal(saved.output.provenance.check_model, null)
 })
 
 test('a command line run folder with a second opinion opens with its checks', async () => {
@@ -241,4 +309,26 @@ test('a command line run folder with a second opinion opens with its checks', as
   ])
   assert.deepEqual(Object.keys(run.tags), ['n1'])
   assert.deepEqual(Object.keys(run.checks), ['n1'])
+})
+
+test('the built-in feature list loads from the json text with the same hash as the file', async () => {
+  const { builtInCatalogue, catalogueFromFile } = await import('../src/signalDiscovery/catalogueSource.js')
+  const text = readFileSync('model1/catalogue/feature_catalogue.json', 'utf8')
+  const builtIn = await builtInCatalogue(text)
+  assert.equal(builtIn.features.length, 102)
+  assert.equal(builtIn.source, 'built-in')
+  const fromFile = await catalogueFromFile(new File([text], 'feature_catalogue.json'))
+  assert.equal(fromFile.sha256, builtIn.sha256)
+  assert.equal(fromFile.source, 'file')
+})
+
+test('the fake sample becomes notes without its expected answers', async () => {
+  const { notesFromSample } = await import('../model1/src/notes.js')
+  const sample = JSON.parse(readFileSync('model1/sample-data/fake_annotations.json', 'utf8'))
+  const notes = notesFromSample(sample)
+  assert.equal(notes.length, 54)
+  assert.equal(prepareNotes(notes).notes.length, 52)
+  assert.equal(new Set(notes.map((note) => note.recording_id)).size, 4)
+  assert.equal('gold' in notes[0], false)
+  assert.deepEqual(Object.keys(notes[0]).sort(), ['facilitator_id', 'note_id', 'recording_id', 'session_status', 'text', 'timestamp_seconds'])
 })

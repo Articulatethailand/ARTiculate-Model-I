@@ -6,7 +6,7 @@ import { supabase, supabaseAnonKey, supabaseConfigured, supabaseUrl, VIDEO_BUCKE
 import { previewStorageKey, readPreviewSession } from './lib/previewSession'
 import './styles.css'
 
-// researcher only, loaded on demand so facilitators never download it
+// researcher only, loaded when a researcher opens it
 const SignalDiscoveryPage = React.lazy(() => import('./signalDiscovery/SignalDiscoveryPage'))
 const FacilitatorAssessmentPage = React.lazy(() => import('./facilitatorAssessment/FacilitatorAssessmentPage'))
 
@@ -802,7 +802,9 @@ function YouTubePlayer({ videoId, playerRef, onReady, onTimeUpdate, onDuration, 
     let intervalId = null
     loadYouTubeIframeApi().then((YT) => {
       if (!active || !containerRef.current) return
-      player = new YT.Player(containerRef.current, {
+      const target = document.createElement('div')
+      containerRef.current.replaceChildren(target)
+      player = new YT.Player(target, {
         videoId,
         playerVars: { enablejsapi: 1, origin: window.location.origin, playsinline: 1, rel: 0 },
         events: {

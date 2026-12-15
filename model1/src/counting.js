@@ -1,7 +1,8 @@
 // step 2 (plain code, no model): count how often each feature was noticed in the annotations
+import { featureObservation, newBehaviourObservation } from './observations.js'
 
 function emptyCounts() {
-  return { notes: 0, events: 0, facilitators: 0, recordings: 0, present: 0, absent: 0, positive: 0, negative: 0, neutral: 0 }
+  return { notes: 0, events: 0, facilitators: 0, recordings: 0, present: 0, absent: 0, occurrence_unclear: 0, occurrence_not_recorded: 0, positive: 0, negative: 0, neutral: 0, view_unclear: 0, view_not_recorded: 0 }
 }
 
 // tags for the same feature in the same recording that are close in time (from any facilitator)
@@ -47,8 +48,10 @@ export function summariseTags(tags) {
   counts.facilitators = new Set(tags.map((tag) => tag.facilitator_id)).size
   counts.recordings = new Set(tags.map((tag) => tag.recording_id)).size
   for (const tag of tags) {
-    if (tag.occurrence in counts) counts[tag.occurrence] += 1
-    if (tag.facilitator_view in counts) counts[tag.facilitator_view] += 1
+    if (['present', 'absent'].includes(tag.occurrence)) counts[tag.occurrence] += 1
+    else counts[tag.occurrence === 'unclear' ? 'occurrence_unclear' : 'occurrence_not_recorded'] += 1
+    if (['positive', 'negative', 'neutral'].includes(tag.facilitator_view)) counts[tag.facilitator_view] += 1
+    else counts[tag.facilitator_view === 'unclear' ? 'view_unclear' : 'view_not_recorded'] += 1
   }
   return counts
 }
@@ -99,12 +102,16 @@ export function countFeatures(results, catalogue, { eventWindowSeconds = 20, exa
       facilitator_ids: [...new Set(tags.map((tag) => tag.facilitator_id))],
       recording_ids: [...new Set(tags.map((tag) => tag.recording_id))],
       examples: pickExamples(tags, exampleLimit),
+      observations: tags.map((tag) => featureObservation(tag.note_id, tag)),
     })
   }
 
   // new behaviours are kept one per note, the grouping and signal steps can merge similar ones
   const newResults = results.filter((result) => result.new_behaviour)
   newResults.forEach((result, i) => {
+    const observation = newBehaviourObservation(result)
+    const counts = summariseTags([{ ...observation, facilitator_id: result.facilitator_id, recording_id: result.recording_id }])
+    counts.events = 1
     items.push({
       key: `NEW-${String(i + 1).padStart(2, '0')}`,
       is_new: true,
@@ -114,11 +121,12 @@ export function countFeatures(results, catalogue, { eventWindowSeconds = 20, exa
       research_basis: null,
       competency_ids: [],
       lg_ids: [],
-      counts: { ...emptyCounts(), notes: 1, events: 1, facilitators: 1, recordings: 1, present: 1 },
+      counts,
       note_ids: [result.note_id],
       facilitator_ids: [result.facilitator_id],
       recording_ids: [result.recording_id],
       examples: [result.text],
+      observations: [observation],
     })
   })
 
