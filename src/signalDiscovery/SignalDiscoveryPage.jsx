@@ -358,7 +358,7 @@ function RebuildCard({ changes, unused, reviewedCount, canRebuild, blocker, onRe
   return <div className="sd-rebuild">
     <div>
       <strong>Rebuild signals from your review</strong>
-      <p className="sd-help">{reviewedCount ? `${plural(reviewedCount, 'note')} marked as reviewed, ${plural(changes.length, 'change')}. ` : 'Make your decisions on the notes above, then mark them as reviewed. '}The features are counted again from your decisions, then the model groups them and writes and scores the signals again. Notes are not read again. This makes a new run and keeps this one; signal ticks for Model 2 start fresh.</p>
+      <p className="sd-help">{reviewedCount ? `${plural(reviewedCount, 'note')} marked as reviewed, ${plural(changes.length, 'change')}. ` : 'Make your decisions on the notes above, then mark them as reviewed. '}The features are counted again from your decisions, then the model groups them and writes and scores the signals again. Notes are not read again. This makes a new run and keeps this one.</p>
       {changes.length > 0 && <details className="sd-changes"><summary>Show the changes</summary><ul>{changes.map((item, i) => <li key={i}><span className="sd-muted">Note {shortId(item.note_id)}:</span> {item.change}</li>)}</ul></details>}
       {unused > 0 && <p className="sd-unused">{plural(unused, 'change')} on notes not marked as reviewed will not be used.</p>}
       {blocker && <p className="sd-muted">{blocker}</p>}
