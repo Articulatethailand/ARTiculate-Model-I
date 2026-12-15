@@ -1,0 +1,62 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import XLSX from 'xlsx'
+import { openScoreSheetPrint, scoreSheetData } from '../src/signalDiscovery/scoreSheet.js'
+import { createScoreSheetWord } from '../src/signalDiscovery/scoreSheetWord.js'
+import { confirmSelection, confirmedSelection, lockedSelection } from '../model1/src/selection.js'
+
+const catalogue = {
+  review_status: 'pending_facilitator_review',
+  provenance: { run_id: 'test-run' },
+  categories: [
+    { category_id: 'CAT-1', category: 'Listening', signals: [
+      { signal_id: 'SIG-1', signal: 'Restates the customer’s concern.', importance_score: 5, evidence_observations: [{ note_text: 'Private original note' }] },
+      { signal_id: 'SIG-2', signal: 'Excluded observation.', importance_score: 4 },
+    ] },
+    { category_id: 'CAT-2', category: 'Questions', signals: [{ signal_id: 'SIG-3', signal: 'Asks about the customer’s goals.' }] },
+  ],
+}
+
+test('confirmation retains its locked snapshot even when the source changes', () => {
+  const source = structuredClone(catalogue)
+  const confirmed = confirmSelection(source, ['SIG-1', 'SIG-3'], { confirmedAt: '2026-12-15T00:00:00Z' })
+  assert.equal(confirmed.catalogue.review_status, 'pending_facilitator_review')
+  assert.equal(confirmed.catalogue.selection.selected_signals, 2)
+  assert.deepEqual(confirmedSelection(catalogue, ['SIG-1', 'SIG-3'], confirmed), confirmed.catalogue)
+  assert.equal(confirmedSelection(catalogue, ['SIG-1'], confirmed), null)
+  assert.equal(confirmedSelection({ ...catalogue, categories: catalogue.categories.map((c) => ({ ...c, category: `${c.category} changed` })) }, ['SIG-1', 'SIG-3'], confirmed), null)
+  source.categories[0].signals[0].evidence_observations[0].note_text = 'Changed later'
+  assert.equal(lockedSelection(confirmed).categories[0].signals[0].evidence_observations[0].note_text, 'Private original note')
+  assert.deepEqual(lockedSelection(confirmed), confirmed.catalogue)
+  assert.equal(lockedSelection({ confirmed_at: 'today', catalogue: { categories: [{ signals: null }] } }), null)
+  assert.throws(() => confirmSelection(catalogue, []), /at least one/)
+})
+
+test('score sheets include only selected signals without notes or suggested scores', () => {
+  const sheet = scoreSheetData(catalogue, ['SIG-1', 'SIG-3'])
+  assert.equal(sheet.signalCount, 2)
+  assert.equal(sheet.reviewStatus, 'Pending review')
+  assert.deepEqual(sheet.categories.map((category) => category.signals.map((signal) => signal.id)), [['SIG-1'], ['SIG-3']])
+  assert.equal(JSON.stringify(sheet).includes('Private original note'), false)
+  assert.equal(JSON.stringify(sheet).includes('importance_score'), false)
+  assert.equal(catalogue.categories[0].signals.length, 2)
+  assert.throws(() => scoreSheetData(catalogue, []), /Select at least one/)
+  assert.equal(scoreSheetData({ ...catalogue, review_status: undefined }, ['SIG-1']).reviewStatus, 'Review status not recorded')
+  assert.throws(() => openScoreSheetPrint(sheet, { open: () => null }), /pop-ups/)
+})
+
+test('editable Word document contains the selected wording and blank scoring fields', async () => {
+  const sheet = scoreSheetData(catalogue, ['SIG-1', 'SIG-3'])
+  sheet.categories[0].signals[0].text = 'Customer <concern> & ความต้องการ'
+  const blob = await createScoreSheetWord(sheet)
+  assert.equal(blob.type, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+  const archive = XLSX.CFB.read(Buffer.from(await blob.arrayBuffer()), { type: 'buffer' })
+  const xml = archive.FileIndex.find((file) => file.name === 'document.xml').content.toString()
+  assert.match(xml, /SIG-1/)
+  assert.match(xml, /SIG-3/)
+  assert.match(xml, /Comments \/ evidence/)
+  assert.match(xml, /Scoring scale:/)
+  assert.match(xml, /Customer &lt;concern&gt; &amp; ความต้องการ/)
+  assert.doesNotMatch(xml, /SIG-2|Excluded observation|Private original note/)
+  assert.match(xml, /w:tblHeader/)
+})

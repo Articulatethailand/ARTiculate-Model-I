@@ -6,9 +6,10 @@ import { evaluateRun, goldByNote } from '../../model1/src/evaluate.js'
 import sampleAnnotations from '../../model1/sample-data/fake_annotations.json'
 import bundledExample from '../../model1/sample-data/signal_discovery_example.json'
 import { DEFAULT_DATA_STATUS } from '../../model1/src/defaults.js'
-import { selectSignals, selectedIdsFor } from '../../model1/src/selection.js'
+import { confirmSelection, confirmedSelection, lockedSelection, selectedIdsFor } from '../../model1/src/selection.js'
 import { findReviewItems } from '../../model1/src/review.js'
 import { featureObservation, newBehaviourObservation, withExampleInterpretations, withObservationEvidence } from '../../model1/src/observations.js'
+import { openScoreSheetPrint, scoreSheetData } from './scoreSheet.js'
 import { formatTime } from '../lib/annotationData'
 import { loadAppSessions } from './appData.js'
 import { builtInCatalogue, catalogueFromFile, forgetCatalogue, readSavedCatalogue, saveCatalogue, sha256Hex } from './catalogueSource.js'
@@ -32,12 +33,13 @@ function readExamplePreferences() {
     return {
       excluded_signal_ids: Array.isArray(value.excluded_signal_ids) ? value.excluded_signal_ids : [],
       reviewed_note_ids: Array.isArray(value.reviewed_note_ids) ? value.reviewed_note_ids : [],
+      selection_confirmation: value.selection_confirmation || null,
     }
   } catch { return { excluded_signal_ids: [], reviewed_note_ids: [] } }
 }
 
 function saveExamplePreferences(value) {
-  try { window.localStorage.setItem(EXAMPLE_PREFS_KEY, JSON.stringify(value)) } catch { /* The example remains available for this session. */ }
+  try { window.localStorage.setItem(EXAMPLE_PREFS_KEY, JSON.stringify(value)); return true } catch { return false }
 }
 
 function shortId(id) {
@@ -219,7 +221,7 @@ function signalReasons(signal, reviewByNote) {
   return found
 }
 
-function SignalRow({ signal, run, notesById, facilitatorLabels, catalogueById, selected, onToggle, reviewByNote, reviewed }) {
+function SignalRow({ signal, run, notesById, facilitatorLabels, catalogueById, selected, onToggle, reviewByNote, reviewed, locked }) {
   const doubts = signalReasons(signal, reviewByNote)
   const open = [...doubts.keys()].filter((id) => !reviewed.has(id)).length
   const tags = Object.values(run.tags || {})
@@ -234,7 +236,7 @@ function SignalRow({ signal, run, notesById, facilitatorLabels, catalogueById, s
   }
   // the tick box sits outside the details so ticking it does not open the signal
   return <div className={selected ? 'sd-signal-row' : 'sd-signal-row sd-off'}>
-    <input className="sd-pick" type="checkbox" checked={selected} onChange={onToggle} aria-label={`Send to Model 2: ${signal.signal}`} title="Send to Model 2" />
+    <input className="sd-pick" type="checkbox" checked={selected} disabled={locked} onChange={onToggle} aria-label={`Send to Model 2: ${signal.signal}`} title={locked ? 'Selection locked' : 'Send to Model 2'} />
     <details className="sd-signal">
     <summary>
       <span className="sd-rank">{signal.rank}</span>
@@ -266,11 +268,11 @@ function SignalRow({ signal, run, notesById, facilitatorLabels, catalogueById, s
 }
 
 // ticks every signal in a category, shows a dash when only some are ticked
-function CategoryPick({ ids, selected, onChange, label }) {
+function CategoryPick({ ids, selected, onChange, label, locked }) {
   const box = useRef(null)
   const count = ids.filter((id) => selected.has(id)).length
   useEffect(() => { if (box.current) box.current.indeterminate = count > 0 && count < ids.length }, [count, ids.length])
-  return <input ref={box} className="sd-pick" type="checkbox" checked={count === ids.length} onChange={() => onChange(ids, count < ids.length)} aria-label={`Send all of ${label} to Model 2`} title="Send this whole category to Model 2" />
+  return <input ref={box} className="sd-pick" type="checkbox" checked={count === ids.length} disabled={locked} onChange={() => onChange(ids, count < ids.length)} aria-label={`Send all of ${label} to Model 2`} title={locked ? 'Selection locked' : 'Send this whole category to Model 2'} />
 }
 
 const REASON_LABELS = { second_opinion: 'Second check disagrees', doubt: 'Model unsure', possible: 'Possible match needs review', quote: 'Quote not in note', new: 'Not in the Excel', failed: 'Could not read' }
@@ -336,18 +338,25 @@ function ReviewPanel({ items, run, notesById, facilitatorLabels, catalogueById, 
   </details>
 }
 
-function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById, onResume, onDelete, canResume, onSelectionChange, onReviewedChange, onModel2 }) {
+function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById, onResume, onDelete, canResume, onSelectionChange, onConfirmationChange, onUnlockSelection, onReviewedChange, onModel2 }) {
+  const [sheetError, setSheetError] = useState('')
+  const [exportingWord, setExportingWord] = useState(false)
   const output = useMemo(() => withObservationEvidence(run.output, run.tags || {}), [run.output, run.tags])
   // app runs keep the flags worked out during the run, opened or older runs work them out from their tags
   const reviewItems = output ? (run.review || findReviewItems(Object.values(run.tags || {}), run.checks || {}, catalogueById)) : []
   const reviewByNote = new Map(reviewItems.map((item) => [item.note_id, item]))
   const evaluation = run.evaluation || (output && run.source === 'sample' ? evaluateRun(Object.values(run.tags || {}), SAMPLE_GOLD) : null)
   const reviewed = new Set(run.reviewed_note_ids || [])
-  const selectedIds = output ? selectedIdsFor(output, run.excluded_signal_ids) : []
+  const locked = Boolean(run.selection_confirmation)
+  const confirmed = lockedSelection(run.selection_confirmation)
+  const sourceSelectedIds = output ? selectedIdsFor(output, run.excluded_signal_ids) : []
+  const sourceMatches = confirmedSelection(output, sourceSelectedIds, run.selection_confirmation)
+  const displayOutput = confirmed || output
+  const selectedIds = confirmed ? selectedIdsFor(confirmed) : sourceSelectedIds
   const selected = new Set(selectedIds)
-  const allIds = output ? selectedIdsFor(output) : []
+  const allIds = displayOutput ? selectedIdsFor(displayOutput) : []
   // the run stores what was left out, so this turns a set of ticked ids back into that list
-  const setSelected = (next) => onSelectionChange(allIds.filter((id) => !next.has(id)))
+  const setSelected = (next) => { if (!locked) onSelectionChange(allIds.filter((id) => !next.has(id))) }
   const toggle = (id) => {
     const next = new Set(selected)
     if (next.has(id)) next.delete(id)
@@ -359,10 +368,40 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
     ids.forEach((id) => (include ? next.add(id) : next.delete(id)))
     setSelected(next)
   }
-  const forModel2 = () => selectSignals(output, selectedIds)
+  const totalSignals = confirmed?.selection?.total_signals ?? allIds.length
+  const handoffFilename = `signal_catalogue_${run.id}${selectedIds.length < totalSignals ? `_${selectedIds.length}-signals` : ''}.json`
+  const confirmAndExport = () => {
+    try {
+      setSheetError('')
+      const confirmation = confirmSelection(output, selectedIds)
+      onConfirmationChange(confirmation)
+      download(handoffFilename, confirmation.catalogue)
+    } catch (error) { setSheetError(error.message || 'Could not confirm and export the selection.') }
+  }
+  const unlockSelection = () => {
+    try { setSheetError(''); onUnlockSelection() }
+    catch (error) { setSheetError(error.message || 'Could not unlock the selection.') }
+  }
+  const printScoreSheet = () => {
+    try { setSheetError(''); openScoreSheetPrint(scoreSheetData(confirmed, selectedIdsFor(confirmed))) }
+    catch (error) { setSheetError(error.message || 'Could not open the score sheet.') }
+  }
+  const downloadScoreSheet = async () => {
+    try {
+      setSheetError(''); setExportingWord(true)
+      const sheet = scoreSheetData(confirmed, selectedIdsFor(confirmed))
+      const { createScoreSheetWord } = await import('./scoreSheetWord.js')
+      const blob = await createScoreSheetWord(sheet)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url; link.download = `score_sheet_${run.id}.docx`; document.body.appendChild(link); link.click(); link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (error) { setSheetError(error.message || 'Could not create the Word score sheet.') }
+    finally { setExportingWord(false) }
+  }
   const totals = run.totals || {}
   const provenance = output?.provenance || {}
-  const signals = output ? output.categories.reduce((sum, category) => sum + category.signals.length, 0) : 0
+  const signals = displayOutput ? displayOutput.categories.reduce((sum, category) => sum + category.signals.length, 0) : 0
   const status = interrupted ? 'interrupted' : run.source === 'imported' ? 'imported' : run.status
   return <section className="sd-results">
     <div className="sd-results-head">
@@ -372,11 +411,9 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
         <div className="sd-run-meta"><StatusBadge status={status} /><span>{new Date(run.created_at).toLocaleString()}</span>{provenance.tagging_model && <span>{provenance.tagging_model} + {provenance.synthesis_model}</span>}</div>
       </div>
       <div className="dashboard-actions">
-        {(status === 'stopped' || status === 'failed' || status === 'interrupted') && <button className="button button-primary" type="button" disabled={!canResume} onClick={onResume}>Resume</button>}
-        {output && <button className="button button-primary" type="button" disabled={!selectedIds.length} onClick={() => download(`signal_catalogue_${run.id}${selectedIds.length < allIds.length ? `_${selectedIds.length}-signals` : ''}.json`, forModel2())}>Download for Model 2 ({selectedIds.length}) <span>↓</span></button>}
-        {output && onModel2 && <button className="button button-secondary" type="button" disabled={!selectedIds.length} onClick={() => onModel2({selected: forModel2(), full: output})}>Open in Model 2</button>}
-        {output && <button className="button button-secondary" type="button" onClick={() => download(`signal_discovery_run_${run.id}.json`, { signal_catalogue: output, for_model_2: forModel2(), tags: Object.values(run.tags || {}), totals: run.totals || null, run_log: run.runLog || null, evaluation: run.evaluation || null })}>Download everything</button>}
-        {onDelete && <button className="button button-secondary" type="button" onClick={onDelete}>Delete</button>}
+        {(status === 'stopped' || status === 'failed' || status === 'interrupted') && <button className="button button-primary" type="button" disabled={!canResume || locked} onClick={onResume}>Resume</button>}
+        {output && <button className="button button-secondary" type="button" onClick={() => download(`signal_discovery_run_${run.id}.json`, { signal_catalogue: output, for_model_2: confirmed, tags: Object.values(run.tags || {}), totals: run.totals || null, run_log: run.runLog || null, evaluation: run.evaluation || null })}>Download everything</button>}
+        {onDelete && <button className="button button-secondary" type="button" disabled={locked} onClick={onDelete}>Delete</button>}
       </div>
     </div>
 
@@ -390,7 +427,7 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
           ['Notes read', provenance.notes_analysed],
           ['Facilitators', provenance.facilitators],
           ['Recordings', provenance.recordings],
-          ['Categories', output.categories.length],
+          ['Categories', displayOutput.categories.length],
           ['Signals', signals],
           ['Notes to review', reviewItems.filter((item) => !reviewed.has(item.note_id)).length],
         ].map(([label, value]) => <div key={label} className="sd-tile"><strong>{value ?? '?'}</strong><span>{label}</span></div>)}
@@ -400,20 +437,35 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
       <ReviewPanel items={reviewItems} run={run} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} reviewed={reviewed} onReviewedChange={onReviewedChange} />
       <PossibleMatchesPanel run={run} notesById={notesById} catalogueById={catalogueById} reviewByNote={reviewByNote} />
       <div className="sd-pickbar">
-        <span><strong>{selectedIds.length}</strong> of {allIds.length} signals will go to Model 2. Tick the ones to keep.</span>
+        <span>{locked ? <><strong>{selectedIds.length}</strong> signals locked for Model 2. Unlock the selection below to make changes.</> : <><strong>{selectedIds.length}</strong> of {allIds.length} signals will go to Model 2. Tick the ones to keep.</>}</span>
         <span className="sd-pickbar-actions">
-          <button className="text-button" type="button" onClick={() => setSelected(new Set(allIds))}>Select all</button>
-          <button className="text-button" type="button" onClick={() => setSelected(new Set())}>Clear all</button>
+          <button className="text-button" type="button" disabled={locked} onClick={() => setSelected(new Set(allIds))}>Select all</button>
+          <button className="text-button" type="button" disabled={locked} onClick={() => setSelected(new Set())}>Clear all</button>
         </span>
       </div>
-      {output.categories.map((category) => {
+      {displayOutput.categories.map((category) => {
         const ids = category.signals.map((signal) => signal.signal_id)
         const kept = ids.filter((id) => selected.has(id)).length
         return <div key={category.category_id} className="sd-category">
-          <div className="sd-category-head"><CategoryPick ids={ids} selected={selected} onChange={setMany} label={category.category} /><span className="sd-cat-id">{category.category_id}</span><h3>{category.category}</h3><span className="sd-muted">{kept} of {ids.length} signal{ids.length === 1 ? '' : 's'} selected</span></div>
-          {category.signals.map((signal) => <SignalRow key={signal.signal_id} signal={signal} run={run} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} selected={selected.has(signal.signal_id)} onToggle={() => toggle(signal.signal_id)} reviewByNote={reviewByNote} reviewed={reviewed} />)}
+          <div className="sd-category-head"><CategoryPick ids={ids} selected={selected} onChange={setMany} label={category.category} locked={locked} /><span className="sd-cat-id">{category.category_id}</span><h3>{category.category}</h3><span className="sd-muted">{kept} of {ids.length} signal{ids.length === 1 ? '' : 's'} selected</span></div>
+          {category.signals.map((signal) => <SignalRow key={signal.signal_id} signal={signal} run={run} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} selected={selected.has(signal.signal_id)} onToggle={() => toggle(signal.signal_id)} reviewByNote={reviewByNote} reviewed={reviewed} locked={locked} />)}
         </div>
       })}
+      <div className="sd-score-export sd-confirm-export">
+        <div><strong>{locked ? 'Selection locked' : 'Confirm and lock your selection'}</strong><p>{confirmed ? `${selectedIds.length} signals are locked in this browser for this run. Unlocking is available for testing; previously downloaded files will not change.` : locked ? 'The locked selection could not be read from browser storage. Unlock it to choose signals again.' : 'Confirming locks this selection in this browser and downloads the Model 2 JSON file. During testing you can unlock it to make changes. This does not approve the rubric.'}</p>{confirmed && <p>The JSON export is a local file; it is not sent to Model 2 automatically.</p>}{confirmed && !sourceMatches && <p>The original run changed after locking. Downloads use the locked selection; the local Model 2 preview is unavailable for this changed source.</p>}</div>
+        <div className="sd-score-export-actions">
+          {confirmed && <><button className="button button-secondary" type="button" onClick={() => download(handoffFilename, confirmed)}>Download Model 2 file again</button>{onModel2 && <button className="button button-secondary" type="button" disabled={!sourceMatches} onClick={() => onModel2({ selected: confirmed, full: output })}>Open in Model 2</button>}</>}
+          {locked ? <button className="button button-secondary" type="button" onClick={unlockSelection}>Unlock selection (testing)</button> : <button className="button button-primary" type="button" disabled={!selectedIds.length} onClick={confirmAndExport}>Confirm, lock &amp; export for Model 2 ({selectedIds.length})</button>}
+        </div>
+      </div>
+      {confirmed && <div className="sd-score-export">
+        <div><strong>Score sheet</strong><p>Export the confirmed signals with blank scores and comments.</p></div>
+        <div className="sd-score-export-actions">
+          <button className="button button-secondary" type="button" onClick={printScoreSheet}>Print / Save as PDF</button>
+          <button className="button button-secondary" type="button" disabled={exportingWord} onClick={downloadScoreSheet}>{exportingWord ? 'Preparing Word…' : 'Download Word'}</button>
+        </div>
+      </div>}
+      {sheetError && <div className="upload-error" role="alert">{sheetError}</div>}
     </>}
   </section>
 }
@@ -470,6 +522,16 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
 
   // follow the runner, and refresh the saved runs whenever it reports progress
   useEffect(() => subscribe((state) => { setLive(state); setRuns(listRuns()); setRunVersion((n) => n + 1) }), [])
+
+  // A lock set in another tab must be reflected before further editing here.
+  useEffect(() => {
+    const changed = (event) => {
+      if (!event.key || event.key === EXAMPLE_PREFS_KEY) setExamplePreferences(readExamplePreferences())
+      if (!event.key || event.key.startsWith('signal-discovery-run')) { setRuns(listRuns()); setRunVersion((n) => n + 1) }
+    }
+    window.addEventListener('storage', changed)
+    return () => window.removeEventListener('storage', changed)
+  }, [])
 
   const sessions = sessionsState.sessions
   const recordingCodes = useMemo(() => (source === 'sample' ? SAMPLE_RECORDINGS : [...new Set(sessions.filter((s) => s.notes.length).map((s) => s.recordingCode))].sort()), [sessions, source])
@@ -595,6 +657,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
 
   function onResume() {
     const run = readRun(selectedRun.id)
+    if (run?.selection_confirmation) { setInputError('This run is locked and cannot be resumed.'); return }
     if ([run.config.model, run.config.synthesisModel].filter(Boolean).some((model) => model !== api.model)) {
       setInputError('This run used a different model. Start a new run with the configured SOCLAAS model.')
       return
@@ -614,7 +677,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   // which flagged notes a person has checked, saved with the run
   function onReviewedChange(noteIds) {
     if (selectedRun.bundled) {
-      const next = { ...examplePreferences, reviewed_note_ids: noteIds }
+      const next = { ...readExamplePreferences(), reviewed_note_ids: noteIds }
       setExamplePreferences(next)
       saveExamplePreferences(next)
       return
@@ -626,20 +689,65 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   }
 
   function onSelectionChange(excludedIds) {
+    const current = selectedRun.bundled ? readExamplePreferences() : readRun(selectedRun.id)
+    if (!current || current.selection_confirmation) {
+      if (selectedRun.bundled) setExamplePreferences(readExamplePreferences())
+      else setRunVersion((n) => n + 1)
+      return
+    }
+    const previous = new Set(current.excluded_signal_ids || [])
+    if (previous.size === excludedIds.length && excludedIds.every((id) => previous.has(id))) return
     if (selectedRun.bundled) {
-      const next = { ...examplePreferences, excluded_signal_ids: excludedIds }
+      const next = { ...current, excluded_signal_ids: excludedIds, selection_confirmation: null }
       setExamplePreferences(next)
       saveExamplePreferences(next)
       return
     }
-    const run = readRun(selectedRun.id)
-    run.excluded_signal_ids = excludedIds
-    saveRun(run)
+    current.excluded_signal_ids = excludedIds
+    current.selection_confirmation = null
+    saveRun(current)
     setRuns(listRuns())
     setRunVersion((n) => n + 1)
   }
 
+  function onConfirmationChange(confirmation) {
+    if (selectedRun.bundled) {
+      const preferences = readExamplePreferences()
+      if (preferences.selection_confirmation) throw new Error('This run is already locked. Reload to see the locked selection.')
+      const latest = { ...withExampleInterpretations(bundledExample), ...preferences }
+      const latestOutput = withObservationEvidence(latest.output, latest.tags || {})
+      if (!confirmedSelection(latestOutput, selectedIdsFor(latestOutput, preferences.excluded_signal_ids), confirmation)) throw new Error('The selection changed in another tab. Reload and check it before confirming.')
+      const next = { ...preferences, selection_confirmation: confirmation }
+      if (!saveExamplePreferences(next)) throw new Error('Could not save your confirmation in this browser. Free up browser storage and try again.')
+      setExamplePreferences(next)
+      return
+    }
+    const run = readRun(selectedRun.id)
+    if (!run) throw new Error('This run is no longer available in the browser.')
+    if (run.selection_confirmation) throw new Error('This run is already locked. Reload to see the locked selection.')
+    const latestOutput = withObservationEvidence(run.output, run.tags || {})
+    if (!latestOutput || !confirmedSelection(latestOutput, selectedIdsFor(latestOutput, run.excluded_signal_ids), confirmation)) throw new Error('The run or selection changed. Reload and check it before confirming.')
+    run.selection_confirmation = confirmation
+    saveRun(run)
+    setRunVersion((n) => n + 1)
+  }
+
+  function onUnlockSelection() {
+    if (selectedRun.bundled) {
+      const next = { ...readExamplePreferences(), selection_confirmation: null }
+      if (!saveExamplePreferences(next)) throw new Error('Could not save the unlocked selection in this browser.')
+      setExamplePreferences(next)
+      return
+    }
+    const run = readRun(selectedRun.id)
+    if (!run) throw new Error('This run is no longer available in the browser.')
+    run.selection_confirmation = null
+    saveRun(run)
+    setRunVersion((n) => n + 1)
+  }
+
   async function onDelete() {
+    if (readRun(selectedRun.id)?.selection_confirmation) { setInputError('This run is locked and cannot be deleted here.'); return }
     if (!window.confirm('Delete this run from this computer and browser? This cannot be undone.')) return
     try {
       if (selectedRun.source !== 'imported') await deleteServerRun(selectedRun.id)
@@ -695,6 +803,6 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
         </button>)}</div>
     </section>
 
-    {selectedRun && <Results run={selectedRun} interrupted={interrupted} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} onResume={onResume} onDelete={selectedRun.bundled ? null : onDelete} canResume={!running && api.status === 'ready'} onSelectionChange={onSelectionChange} onReviewedChange={onReviewedChange} onModel2={onModel2} />}
+    {selectedRun && <Results run={selectedRun} interrupted={interrupted} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} onResume={onResume} onDelete={selectedRun.bundled ? null : onDelete} canResume={!running && api.status === 'ready'} onSelectionChange={onSelectionChange} onConfirmationChange={onConfirmationChange} onUnlockSelection={onUnlockSelection} onReviewedChange={onReviewedChange} onModel2={onModel2} />}
   </>
 }

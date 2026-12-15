@@ -104,6 +104,10 @@
 .sd-pickbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; padding: 10px 12px; color: var(--ink-soft); background: var(--orange-pale); border: 1px solid var(--line); border-radius: 8px; font-size: 12px; }
 .sd-pickbar strong { color: var(--ink-deep); }
 .sd-pickbar-actions { display: flex; gap: 14px; }
+.sd-score-export { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 0 14px; padding: 12px; background: var(--paper-warm); border: 1px solid var(--line); border-radius: 9px; color: var(--ink); font-size: 12px; }
+.sd-score-export p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+.sd-score-export-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.sd-confirm-export { background: var(--blue-pale); }
 .sd-pick { width: 16px; height: 16px; flex: 0 0 auto; margin: 0; accent-color: var(--orange); cursor: pointer; }
 .sd-signal-row { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; border-bottom: 1px solid var(--line); }
 .sd-signal-row > .sd-pick { margin-top: 15px; }
