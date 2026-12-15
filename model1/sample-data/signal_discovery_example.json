@@ -3282,5 +3282,12 @@
     "verified_tags": 86,
     "unverified_tags": 0,
     "features_noticed": 54
+  },
+  "manual_example_interpretations": {
+    "fake-note-034": {
+      "new_behaviour_occurrence": "present",
+      "new_behaviour_view": "negative",
+      "new_behaviour_annotation_source": "manual_example"
+    }
   }
 }

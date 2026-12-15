@@ -6,13 +6,15 @@ import { join } from 'node:path'
 import * as XLSX from 'xlsx'
 import { buildCatalogue, parseIdList } from '../model1/src/catalogue.js'
 import { loadAnnotations } from '../model1/src/annotations.js'
-import { evidenceInNote, cleanTagReply } from '../model1/src/tagging.js'
+import { evidenceInNote, cleanTagReply, checkTagReply } from '../model1/src/tagging.js'
 import { countFeatures } from '../model1/src/counting.js'
 import { runPipeline, contextSize } from '../model1/src/pipeline.js'
 import { evaluateRun } from '../model1/src/evaluate.js'
 import { createOllamaClient, normaliseHost, readChatStream } from '../model1/src/ollama.js'
 import { categoryRange } from '../model1/src/prompts.js'
-import { checkGrouping } from '../model1/src/synthesis.js'
+import { assembleSignalCatalogue, checkGrouping } from '../model1/src/synthesis.js'
+import { observationSummary, withExampleInterpretations, withObservationEvidence } from '../model1/src/observations.js'
+import { selectSignals } from '../model1/src/selection.js'
 import { buildWorkbook } from '../src/lib/annotationData.js'
 
 // research sheets put a title above the table and leave column A empty, so the test does too
@@ -142,6 +144,74 @@ test('counting merges the same moment across facilitators and drops unverified t
   assert.equal(counted.unverified_tags.length, 1)
   assert.equal(extra.key, 'NEW-01')
   assert.equal(extra.is_new, true)
+  assert.equal(extra.counts.present, 0)
+  assert.equal(extra.counts.occurrence_not_recorded, 1)
+  assert.equal(extra.counts.view_not_recorded, 1)
+})
+
+test('a negative new behaviour retains its direction through counts and the Model 2 handoff', () => {
+  const note = { note_id: 'n1', recording_id: 'R1', facilitator_id: 'f1', timestamp_seconds: 640, text: 'Spoke very fast throughout, hard to follow even for me.' }
+  const reply = { features: [], new_behaviour: 'Speaks very fast, making the conversation hard to follow.', new_behaviour_occurrence: 'present', new_behaviour_view: 'negative', relevant: true }
+  const result = { ...note, ...cleanTagReply(reply, note) }
+  const { items } = countFeatures([result], { features: [] })
+  assert.equal(items[0].counts.present, 1)
+  assert.equal(items[0].counts.negative, 1)
+  assert.equal(items[0].counts.positive, 0)
+  const catalogue = assembleSignalCatalogue({ categories: [{ category: 'Clear communication', signals: [{ signal: 'Speaks at a pace the customer can follow.', item_keys: ['NEW-01'], importance_score: 4, rationale: 'A facilitator noticed the fast pace.' }] }], items, meta: { dataStatus: 'Synthetic', synthesisModel: 'fake', provenance: {} } })
+  const handoff = selectSignals(catalogue, ['SIG-001'])
+  const signal = handoff.categories[0].signals[0]
+  assert.deepEqual(signal.evidence_observations, [{ note_id: 'n1', source_type: 'new_behaviour', behaviour: reply.new_behaviour, occurrence: 'present', facilitator_view: 'negative', interpretation_source: 'model', evidence_verified: null }])
+  assert.equal(signal.observation_summary.facilitator_view.negative, 1)
+  assert.equal(JSON.stringify(signal.evidence_observations).includes(note.text), false)
+})
+
+test('the example labels the fast-speaking note manually without changing the original model tags', () => {
+  const original = JSON.parse(readFileSync('model1/sample-data/signal_discovery_example.json', 'utf8'))
+  assert.equal(original.tags['fake-note-034'].new_behaviour_view, undefined)
+  const example = withExampleInterpretations(original)
+  const signals = withObservationEvidence(example.output, example.tags).categories.flatMap((category) => category.signals)
+  const observation = signals.flatMap((signal) => signal.evidence_observations || []).find((item) => item.note_id === 'fake-note-034' && item.source_type === 'new_behaviour')
+  assert.equal(observation.occurrence, 'present')
+  assert.equal(observation.facilitator_view, 'negative')
+  assert.equal(observation.interpretation_source, 'manual_example')
+  assert.equal(original.tags['fake-note-034'].new_behaviour_view, undefined)
+})
+
+test('new behaviours cannot be labelled not applicable and absent observations remain absent', () => {
+  const reply = { features: [], new_behaviour: 'Explains the next step.', new_behaviour_occurrence: 'absent', new_behaviour_view: 'negative', relevant: true }
+  assert.deepEqual(checkTagReply(reply, new Set()), [])
+  assert.equal(checkTagReply({ ...reply, new_behaviour_view: 'not_applicable' }, new Set()).length, 1)
+  const cleaned = cleanTagReply(reply, { text: 'Did not explain the next step.' })
+  const { items } = countFeatures([{ ...cleaned, note_id: 'n1', recording_id: 'r', facilitator_id: 'f' }], { features: [] })
+  assert.equal(items[0].counts.absent, 1)
+  assert.equal(items[0].counts.negative, 1)
+})
+
+test('legacy signals preserve recorded views and do not guess missing ones', () => {
+  const old = JSON.parse(readFileSync('model1/sample-data/signal_discovery_example.json', 'utf8'))
+  const output = withObservationEvidence(old.output, old.tags)
+  const signals = output.categories.flatMap((category) => category.signals)
+  const fast = signals.find((signal) => signal.evidence_note_ids.includes('fake-note-034'))
+  const fastObservation = fast.evidence_observations.find((observation) => observation.note_id === 'fake-note-034')
+  assert.equal(fastObservation.facilitator_view, 'not_recorded')
+  assert.equal(fastObservation.occurrence, 'not_recorded')
+  const dismissed = signals.flatMap((signal) => signal.evidence_observations || []).find((observation) => observation.note_id === 'fake-note-022' && observation.feature_id === 'G054')
+  assert.equal(dismissed.facilitator_view, 'negative')
+  assert.equal(dismissed.occurrence, 'present')
+  assert.equal(old.output.categories.flatMap((category) => category.signals).some((signal) => signal.evidence_observations), false)
+})
+
+test('observation summaries count notes per view without duplicating repeated matches', () => {
+  const summary = observationSummary([
+    { note_id: 'n1', occurrence: 'present', facilitator_view: 'negative' },
+    { note_id: 'n1', occurrence: 'present', facilitator_view: 'negative' },
+    { note_id: 'n1', occurrence: 'absent', facilitator_view: 'positive' },
+  ])
+  assert.equal(summary.note_count, 1)
+  assert.equal(summary.facilitator_view.negative, 1)
+  assert.equal(summary.facilitator_view.positive, 1)
+  assert.equal(summary.occurrence.present, 1)
+  assert.equal(summary.occurrence.absent, 1)
 })
 
 test('grouping allows few categories for few items and ignores empty ones', () => {

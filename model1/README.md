@@ -17,7 +17,7 @@ There are two ways to run it: the **Signal Discovery** page inside the app (for 
 
 Background runs and their original notes are saved on this computer in the git-ignored `model1/output/signal-discovery-jobs/` folder until deleted. The browser keeps an index of the 10 most recent runs. Deleting a run from the app also removes its server checkpoint. To look at a command line run in the app, use **Open results from files** and choose `signal_catalogue.json` and `tags.jsonl` from its folder in `model1/output/` (`run_log.json` and `evaluation.json` add detail).
 
-Signal Discovery also includes **Example result — 52 synthetic notes**, so collaborators can view and download a completed result without an API key. The example is the saved 14 December 2026 SOCLAAS sample run; it used a second pass before that feature was removed. It contains only invented notes and is not a fresh run or validated research findings. Selections and review ticks are stored in the viewer's browser.
+Signal Discovery also includes **Example result — 52 synthetic notes**, so collaborators can view and download a completed result without an API key. The example is the saved 14 December 2026 SOCLAAS sample run; it used a second pass before that feature was removed. Its fast-speaking note has an explicitly identified manual example label (present, negative), because the original run did not record a view for new behaviours. Other missing values are shown as not recorded, not guessed. The example contains only invented notes and is not a fresh run or validated research findings. Selections and review ticks are stored in the viewer's browser.
 
 ## On the command line
 
@@ -56,6 +56,10 @@ The model’s own confidence label is not enough to find its mistakes. The app a
 1. **Tag** (model): each note is sent on its own with the whole catalogue. The response is checked against the expected schema and feature IDs, and invalid responses are retried. The model must quote the words from the note; quotes that cannot be found in the note are left out of the counts.
 2. **Count** (code): tags for the same feature in the same recording within 20 seconds count as one moment, even across facilitators. Notes that describe something outside the catalogue become new candidate behaviours.
 3. **Group and write** (model): the counted features are grouped into 3 to 7 categories, then each category gets plain-language signals with an importance score from 1 to 5 chosen by the model. Ranks, ids and the facilitator, recording and note counts are worked out in code, not by the model.
+
+For each matched feature and new behaviour, the model records whether the **named observed behaviour** was present, absent or unclear, and whether the facilitator's view was positive, negative, neutral or unclear. For example, speaking too fast can be present and negative, even if the final signal describes the desired pace positively. These are model interpretations for human review, not scores of the person in the recording.
+
+Each generated signal includes `evidence_observations` linking note IDs to source features or new behaviours and their recorded direction, plus an `observation_summary` counting distinct notes by view and occurrence. The same note can count under more than one view when it has multiple observations. The Model 2 download retains this metadata without adding the full annotation text. Older results are enriched only from values they already recorded; missing values stay `not_recorded`. An explicit `manual_example` source marks the one manually labelled synthetic example.
 
 Facilitators never see any of this. The output is for researchers and has `review_status: pending_facilitator_review`.
 
