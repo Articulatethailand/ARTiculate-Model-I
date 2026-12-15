@@ -784,7 +784,9 @@ function YouTubePlayer({ videoId, playerRef, onReady, onTimeUpdate, onDuration, 
     let intervalId = null
     loadYouTubeIframeApi().then((YT) => {
       if (!active || !containerRef.current) return
-      player = new YT.Player(containerRef.current, {
+      const target = document.createElement('div')
+      containerRef.current.replaceChildren(target)
+      player = new YT.Player(target, {
         videoId,
         playerVars: { enablejsapi: 1, origin: window.location.origin, playsinline: 1, rel: 0 },
         events: {
@@ -830,7 +832,7 @@ function NoteCard({ note, updateNote, deleteNote, seekTo }) {
 
 function SavePanel({ onSave, onComplete, sessionStatus, saveState, saveError, previewMode, noteCount }) {
   const disabled = saveState === 'saving'
-  return <section className="save-panel compact-save-panel"><div><strong>{noteCount} note{noteCount === 1 ? '' : 's'}</strong>{saveError && <div className="save-error" role="alert">{saveError}</div>}</div><div className="save-panel-actions">{sessionStatus !== 'completed' && <button className="button button-secondary" type="button" onClick={onComplete} disabled={disabled}>Complete session</button>}<button className="button button-primary" type="button" onClick={onSave} disabled={disabled}>{disabled ? 'Saving…' : 'Save notes'} <span>↗</span></button></div></section>
+  return <section className="save-panel compact-save-panel"><div><strong>{noteCount} note{noteCount === 1 ? '' : 's'}</strong>{saveError && <div className="save-error" role="alert">{saveError}</div>}</div><div className="save-panel-actions">{sessionStatus !== 'completed' && <button className="button button-secondary" type="button" onClick={onComplete} disabled={disabled}>Complete session</button>}<button className="button button-primary" type="button" onClick={() => onSave()} disabled={disabled}>{disabled ? 'Saving…' : 'Save notes'} <span>↗</span></button></div></section>
 }
 
 function ResearcherDashboard({ previewMode = false }) {
