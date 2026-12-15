@@ -95,7 +95,7 @@ export async function tagNotes(client, { model, catalogue, notes, options, think
       })
       result = { ...base, ...cleanTagReply(value, note), attempts }
     } catch (error) {
-      if (error.name === 'AbortError') throw error
+      if (error.name === 'AbortError' || error.name === 'ProviderError') throw error
       result = { ...base, features: [], new_behaviour: '', relevant: null, error: error.message, attempts }
     }
     results.push(result)
