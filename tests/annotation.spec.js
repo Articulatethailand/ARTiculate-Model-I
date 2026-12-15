@@ -42,14 +42,14 @@ test('changing preview role warns before discarding and stops warning after a su
   await page.getByLabel('Session status', { exact: true }).selectOption('completed')
   page.once('dialog', dialog => dialog.dismiss())
   await page.getByLabel('Preview as', { exact: true }).selectOption('researcher')
-  await expect(page.getByRole('heading', { name: 'Facilitator observations' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible()
   await expect(page.getByLabel('Preview as', { exact: true })).toHaveValue('facilitator')
   await page.getByRole('button', { name: /Save notes/ }).click()
   await expect(page.locator('.save-state')).toHaveText('Saved')
   let prompted = false
   page.once('dialog', dialog => { prompted = true; return dialog.dismiss() })
   await page.getByLabel('Preview as', { exact: true }).selectOption('researcher')
-  await expect(page.getByRole('heading', { name: 'Recordings and notes.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Review', exact: true, level: 1 })).toBeVisible()
   expect(prompted).toBe(false)
 })
 
@@ -58,16 +58,16 @@ test('changing preview role discards changes only after explicit confirmation', 
   await page.getByLabel('Session status', { exact: true }).selectOption('completed')
   page.once('dialog', dialog => dialog.accept())
   await page.getByLabel('Preview as', { exact: true }).selectOption('researcher')
-  await expect(page.getByRole('heading', { name: 'Recordings and notes.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Review', exact: true, level: 1 })).toBeVisible()
   expect(await savedSession(page)).toBeNull()
 })
 
 test('a researcher starts on Review without opening the facilitator workspace', async ({ page }) => {
   await blockExternalRequests(page)
   await page.goto('/tests/fixtures/researcher.html')
-  await expect(page.getByRole('heading', { name: 'Recordings and notes.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Review', exact: true, level: 1 })).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Recording', exact: true })).toBeHidden()
-  await expect(page.getByRole('heading', { name: 'Choose a recording.' })).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeHidden()
 })
 
 test('a failed preview recording save shows an error and allows retry', async ({ page }) => {
@@ -76,7 +76,7 @@ test('a failed preview recording save shows an error and allows retry', async ({
   await page.getByRole('button', { name: /^Add recording/ }).click()
   await page.getByLabel('Recording ID', { exact: true }).fill('SYNTHETIC-RETRY-001')
   await page.getByLabel('Display name', { exact: true }).fill('Synthetic retry check')
-  await page.getByLabel('Video link', { exact: true }).fill('https://example.test/synthetic.webm')
+  await page.getByLabel('YouTube link', { exact: true }).fill('https://youtu.be/dQw4w9WgXcQ')
   await page.evaluate(() => {
     window.originalRecordingWrite = Storage.prototype.setItem
     Storage.prototype.setItem = function (key, value) {

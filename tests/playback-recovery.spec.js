@@ -113,7 +113,7 @@ test('damaged preview stays intact until a scoped reset is explicitly confirmed'
   await resetTrigger.click()
   await reset.click()
   await expect(dialog).toBeHidden()
-  await expect(page.getByRole('heading', { name: 'Facilitator observations' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible()
   await expect(page.locator('.notes-empty')).toBeVisible()
   expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBeNull()
   expect(await page.evaluate(key => localStorage.getItem(key), `articulate-preview-session-${secondRecording}`)).toBe(other)

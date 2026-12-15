@@ -16,7 +16,7 @@ export async function openPreview(page, { expectSession = true } = {}) {
   await blockExternalRequests(page)
   await page.goto('/')
   await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption(firstRecording)
-  if (expectSession) await expect(page.getByRole('heading', { name: 'Facilitator observations' })).toBeVisible()
+  if (expectSession) await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible()
 }
 
 export async function savedSession(page) {
