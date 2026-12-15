@@ -1,5 +1,6 @@
 import { chatJson } from './structured.js'
 import { taggingSchema, taggingSystemPrompt, taggingUserPrompt } from './prompts.js'
+import { normaliseOccurrence, normaliseView } from './observations.js'
 
 function normalise(text) {
   return String(text || '')
@@ -39,6 +40,10 @@ export function checkTagReply(reply, featureIds) {
     if (!featureIds.has(tag.feature_id)) problems.push(`features[${i}].feature_id "${tag.feature_id}" is not in the catalogue`)
     if (!String(tag.evidence || '').trim()) problems.push(`features[${i}].evidence is empty, copy the words from the note`)
   })
+  if (String(reply.new_behaviour || '').trim()) {
+    if (reply.new_behaviour_occurrence === 'not_applicable') problems.push('new_behaviour_occurrence must describe the new behaviour')
+    if (reply.new_behaviour_view === 'not_applicable') problems.push('new_behaviour_view must describe the new behaviour')
+  }
   return problems
 }
 
@@ -55,6 +60,7 @@ export function cleanTagReply(reply, note) {
   return {
     features,
     new_behaviour: newBehaviour,
+    ...(newBehaviour ? { new_behaviour_occurrence: normaliseOccurrence(reply.new_behaviour_occurrence), new_behaviour_view: normaliseView(reply.new_behaviour_view) } : {}),
     // a note with tags or a new behaviour is relevant, whatever the model said
     relevant: Boolean(reply.relevant) || features.length > 0 || newBehaviour !== '',
   }

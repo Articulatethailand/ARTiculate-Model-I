@@ -14,7 +14,6 @@ const DEFAULT_CATALOGUE_DIR = 'model1/catalogue'
 const DEFAULT_CATALOGUE = `${DEFAULT_CATALOGUE_DIR}/feature_catalogue.json`
 const DEFAULT_MODEL = process.env.SOCLAAS_MODEL || 'deepseek-v4.1-flash'
 const DEFAULT_SYNTHESIS_MODEL = DEFAULT_MODEL
-const DEFAULT_CHECK_MODEL = DEFAULT_MODEL
 
 const HELP = `Model 1: find communication features in facilitator annotations (SOCLAAS API)
 
@@ -23,10 +22,10 @@ Commands:
             Reads the research workbook and writes feature_catalogue.json and feature_catalogue.md.
 
   run       --annotations <export.xlsx|notes.json> [--model ${DEFAULT_MODEL}] [--catalogue ${DEFAULT_CATALOGUE}]
-            [--synthesis-model ${DEFAULT_SYNTHESIS_MODEL}] [--check-model ${DEFAULT_CHECK_MODEL}] [--no-double-check] [--include-drafts] [--event-window 20] [--num-ctx <tokens>]
+            [--synthesis-model ${DEFAULT_SYNTHESIS_MODEL}] [--include-drafts] [--event-window 20] [--num-ctx <tokens>]
             [--think] [--limit <n>] [--data-status "<text>"] [--out-dir model1/output] [--run-dir <dir>]
             [--gold <fake_annotations.json>]
-            Tags every note, double-checks it with a second request, counts the features and writes
+            Tags every note, counts the features and writes
             signal_catalogue.json for Model 2 plus review.json listing the notes a person should check.
             Use --run-dir with an earlier run folder to resume it.
 
@@ -79,8 +78,6 @@ async function run(args) {
       catalogue: { type: 'string', default: DEFAULT_CATALOGUE },
       model: { type: 'string', default: config.model },
       'synthesis-model': { type: 'string', default: config.model },
-      'check-model': { type: 'string', default: config.model },
-      'no-double-check': { type: 'boolean', default: false },
       'include-drafts': { type: 'boolean', default: false },
       'event-window': { type: 'string', default: '20' },
       'num-ctx': { type: 'string' },
@@ -103,7 +100,6 @@ async function run(args) {
     annotations,
     model: values.model,
     synthesisModel: values['synthesis-model'],
-    checkModel: values['no-double-check'] ? undefined : values['check-model'],
     outDir: values['out-dir'],
     runDir: values['run-dir'],
     dataStatus: values['data-status'],

@@ -4,15 +4,17 @@ import { createSoclaasClient } from '../../model1/src/soclaas.js'
 import { notesFromExportBook, notesFromJson, notesFromSample, notesFromSessions, prepareNotes } from '../../model1/src/notes.js'
 import { evaluateRun, goldByNote } from '../../model1/src/evaluate.js'
 import sampleAnnotations from '../../model1/sample-data/fake_annotations.json'
+import bundledExample from '../../model1/sample-data/signal_discovery_example.json'
 import { DEFAULT_DATA_STATUS } from '../../model1/src/defaults.js'
 import { selectSignals, selectedIdsFor } from '../../model1/src/selection.js'
 import { findReviewItems } from '../../model1/src/review.js'
+import { featureObservation, newBehaviourObservation, withExampleInterpretations, withObservationEvidence } from '../../model1/src/observations.js'
 import { formatTime } from '../lib/annotationData'
 import { loadAppSessions } from './appData.js'
 import { builtInCatalogue, catalogueFromFile, forgetCatalogue, readSavedCatalogue, saveCatalogue, sha256Hex } from './catalogueSource.js'
 // the feature list ships with the app, read as text so its hash matches the file
 import builtInCatalogueText from '../../model1/catalogue/feature_catalogue.json?raw'
-import { deleteRun, listRuns, newRunId, readRun, saveRun } from './runStore.js'
+import { deleteRun, listRuns, newRunId, readRun, saveRun, summariseRun } from './runStore.js'
 import { activeRunId, deleteServerRun, startRun, stopRun, subscribe } from './runner.js'
 import { importRunFiles } from './importRun.js'
 import './signalDiscovery.css'
@@ -22,6 +24,21 @@ const SAMPLE_NOTES = notesFromSample(sampleAnnotations)
 const SAMPLE_LABELS = new Map(sampleAnnotations.facilitators.map((f) => [f.id, f.label]))
 const SAMPLE_GOLD = goldByNote(sampleAnnotations)
 const SAMPLE_RECORDINGS = [...new Set(SAMPLE_NOTES.map((note) => note.recording_id))].sort()
+const EXAMPLE_PREFS_KEY = 'signal-discovery-example-preferences-v1'
+
+function readExamplePreferences() {
+  try {
+    const value = JSON.parse(window.localStorage.getItem(EXAMPLE_PREFS_KEY) || '{}')
+    return {
+      excluded_signal_ids: Array.isArray(value.excluded_signal_ids) ? value.excluded_signal_ids : [],
+      reviewed_note_ids: Array.isArray(value.reviewed_note_ids) ? value.reviewed_note_ids : [],
+    }
+  } catch { return { excluded_signal_ids: [], reviewed_note_ids: [] } }
+}
+
+function saveExamplePreferences(value) {
+  try { window.localStorage.setItem(EXAMPLE_PREFS_KEY, JSON.stringify(value)) } catch { /* The example remains available for this session. */ }
+}
 
 function shortId(id) {
   const text = String(id || '')
@@ -59,6 +76,29 @@ function Highlighted({ text, quotes }) {
   }
   parts.push(text.slice(cursor))
   return <>{parts}</>
+}
+
+const VIEW_LABELS = { positive: 'Positive', negative: 'Negative', neutral: 'Neutral', unclear: 'Unclear', not_recorded: 'Not recorded' }
+const OCCURRENCE_LABELS = { present: 'Present', absent: 'Absent', unclear: 'Unclear', not_recorded: 'Not recorded' }
+
+function ObservationDetails({ observations, catalogueById }) {
+  if (!observations?.length) return <p className="sd-observation-unavailable">The model’s interpretation was not recorded for this note.</p>
+  return <div className="sd-observations">
+    <span className="sd-label">Recorded interpretation of this note</span>
+    {observations.map((observation, index) => {
+      const feature = catalogueById.get(observation.feature_id)
+      const subject = observation.source_type === 'new_behaviour'
+        ? `New behaviour: ${observation.behaviour}`
+        : `${observation.feature_id}${feature ? ` ${feature.name}` : ''}`
+      return <div className="sd-observation" key={`${observation.source_type}-${observation.feature_id || index}`}>
+        <strong>{subject}</strong>
+        <span>Behaviour: {OCCURRENCE_LABELS[observation.occurrence] || 'Not recorded'}</span>
+        <span>Facilitator’s view: {VIEW_LABELS[observation.facilitator_view] || 'Not recorded'}</span>
+        {observation.interpretation_source === 'manual_example' && <span>Manually labelled for this synthetic example</span>}
+      </div>
+    })}
+    <p className="sd-observation-hint">“Present” or “absent” refers to the behaviour named above, not a score for the desired signal.</p>
+  </div>
 }
 
 function StatusBadge({ status }) {
@@ -145,10 +185,10 @@ function InputsCard({ previewMode, sessionsState, source, setSource, fileNotes, 
 }
 
 // 3. run, with progress while it works
-function RunCard({ canRun, blockers, prepared, live, running, onRun, onStop, doubleCheck, setDoubleCheck }) {
+function RunCard({ canRun, blockers, prepared, live, running, onRun, onStop }) {
   const percent = live.total ? Math.round((live.done / live.total) * 100) : 0
-  const counting = live.stage === 'tagging' || live.stage === 'checking'
-  const stageLabels = { tagging: 'Reading notes', checking: 'Double-checking notes', counting: 'Counting', grouping: 'Grouping into categories', writing: 'Writing signals' }
+  const counting = live.stage === 'tagging'
+  const stageLabels = { tagging: 'Reading notes', counting: 'Counting', grouping: 'Grouping into categories', writing: 'Writing signals' }
   return <section className="sd-card">
     <div className="sd-card-head"><div><div className="section-kicker">STEP 3</div><h2>Run</h2></div></div>
     {running
@@ -160,7 +200,6 @@ function RunCard({ canRun, blockers, prepared, live, running, onRun, onStop, dou
         <button className="button button-secondary" type="button" onClick={onStop}>Stop</button>
       </div>
       : <>
-        <label className="sd-toggle sd-toggle-block"><input type="checkbox" checked={doubleCheck} onChange={(event) => setDoubleCheck(event.target.checked)} /> <span><strong>Double-check every note</strong> with a second independent request to the same model and flag disagreements for review</span></label>
         <p className="sd-help">{prepared ? `${prepared.notes.length} notes selected. Processing time depends on the API.` : 'Choose the notes and the feature list first.'}</p>
         {blockers.length > 0 && <ul className="sd-blockers">{blockers.map((text) => <li key={text}>{text}</li>)}</ul>}
         <button className="button button-primary" type="button" disabled={!canRun} onClick={onRun}>Find signals <span>↗</span></button>
@@ -207,14 +246,17 @@ function SignalRow({ signal, run, notesById, facilitatorLabels, catalogueById, s
       {signal.importance_rationale && <p><span className="sd-label">Why this score</span>{signal.importance_rationale}</p>}
       {!!signal.source_feature_ids?.length && <div className="sd-sources"><span className="sd-label">From workbook features</span>{signal.source_feature_ids.map((id) => <span key={id} className="sd-feature">{id}{catalogueById.get(id) ? ` ${catalogueById.get(id).name}` : ''}</span>)}</div>}
       {!!signal.new_behaviours?.length && <div className="sd-sources"><span className="sd-label">Not in the workbook</span>{signal.new_behaviours.map((text) => <span key={text} className="sd-feature">{text}</span>)}</div>}
+      {signal.observation_summary && <p className="sd-observation-summary"><span className="sd-label">Facilitator views in linked notes</span>{Object.entries(signal.observation_summary.facilitator_view).filter(([, count]) => count > 0).map(([view, count]) => `${VIEW_LABELS[view] || view}: ${count}`).join(' · ')}. A note can contain more than one view.{signal.observation_summary.unrecorded_note_count > 0 && ` ${signal.observation_summary.unrecorded_note_count} linked note(s) have no recorded interpretation.`}</p>}
       <span className="sd-label">Notes behind this signal</span>
       <div className="sd-evidence">
         {(signal.evidence_note_ids || []).map((id) => {
           const note = notesById.get(id)
           return <div key={id} className="sd-note">
             {note
-              ? <><div className="sd-note-meta"><strong>{note.recording_id}</strong><span>{formatTime(note.timestamp_seconds)}</span><span>{facilitatorLabels.get(note.facilitator_id) || `Facilitator ${shortId(note.facilitator_id)}`}</span></div><p><Highlighted text={note.text} quotes={quotesByNote[id] || []} /></p>{doubts.has(id) && <ul className="sd-doubts">{doubts.get(id).map((reason) => <li key={reason.text}>{reason.text}</li>)}</ul>}</>
+              ? <><div className="sd-note-meta"><strong>{note.recording_id}</strong><span>{formatTime(note.timestamp_seconds)}</span><span>{facilitatorLabels.get(note.facilitator_id) || `Facilitator ${shortId(note.facilitator_id)}`}</span></div><p><Highlighted text={note.text} quotes={quotesByNote[id] || []} /></p></>
               : <p className="sd-muted">Note {shortId(id)} is not available here (it may have been deleted or came from another dataset).</p>}
+            <ObservationDetails observations={(signal.evidence_observations || []).filter((observation) => observation.note_id === id)} catalogueById={catalogueById} />
+            {doubts.has(id) && <ul className="sd-doubts">{doubts.get(id).map((reason) => <li key={reason.text}>{reason.text}</li>)}</ul>}
           </div>
         })}
       </div>
@@ -244,11 +286,10 @@ function ReviewPanel({ items, run, notesById, facilitatorLabels, catalogueById, 
     else next.add(id)
     onReviewedChange([...next])
   }
-  const secondOpinionUsed = Boolean(run.config?.checkModel || run.output?.provenance?.check_model || Object.keys(run.checks || {}).length)
   return <details className="sd-review" open={left.length > 0}>
     <summary>
       <span className="sd-review-title">Needs review</span>
-      <span className="sd-muted">{left.length} of {items.length} flagged note{items.length === 1 ? '' : 's'} still to check{secondOpinionUsed ? '' : '. This run had no second check, so only the model\'s own doubts and code checks are flagged.'}</span>
+      <span className="sd-muted">{left.length} of {items.length} flagged note{items.length === 1 ? '' : 's'} still to check</span>
     </summary>
     <div className="sd-review-body">
       <div className="sd-review-tools"><label className="sd-toggle"><input type="checkbox" checked={showDone} onChange={(event) => setShowDone(event.target.checked)} /> Show notes already reviewed</label></div>
@@ -256,10 +297,13 @@ function ReviewPanel({ items, run, notesById, facilitatorLabels, catalogueById, 
       {shown.map((item) => {
         const note = notesById.get(item.note_id)
         const tag = run.tags?.[item.note_id]
+        const observations = (tag?.features || []).map((feature) => featureObservation(item.note_id, feature))
+        if (tag?.new_behaviour) observations.push(newBehaviourObservation({ ...tag, note_id: item.note_id }))
         return <div key={item.note_id} className={reviewed.has(item.note_id) ? 'sd-review-item sd-review-done' : 'sd-review-item'}>
           <div className="sd-note-meta"><strong>{item.recording_id || note?.recording_id}</strong><span>{formatTime(item.timestamp_seconds ?? note?.timestamp_seconds ?? 0)}</span><span>{facilitatorLabels.get(item.facilitator_id) || `Facilitator ${shortId(item.facilitator_id)}`}</span></div>
           <p className="sd-review-note">{note ? <Highlighted text={note.text} quotes={(tag?.features || []).map((f) => f.evidence)} /> : <span className="sd-muted">Note {shortId(item.note_id)} is not available here.</span>}</p>
-          <div className="sd-sources"><span className="sd-label">Model tagged</span>{item.feature_ids.length ? item.feature_ids.map((id) => <span key={id} className="sd-feature">{id}{catalogueById.get(id) ? ` ${catalogueById.get(id).name}` : ''}</span>) : <span className="sd-muted">nothing</span>}</div>
+          <div className="sd-sources"><span className="sd-label">Catalogue matches</span>{item.feature_ids.length ? item.feature_ids.map((id) => <span key={id} className="sd-feature">{id}{catalogueById.get(id) ? ` ${catalogueById.get(id).name}` : ''}</span>) : <span className="sd-muted">No catalogue match{tag?.new_behaviour ? '; a new behaviour was identified.' : '.'}</span>}</div>
+          <ObservationDetails observations={observations} catalogueById={catalogueById} />
           <ul className="sd-doubts">{item.reasons.map((reason) => <li key={reason.text}><span className="sd-reason-kind">{REASON_LABELS[reason.kind] || reason.kind}</span>{reason.text}</li>)}</ul>
           <label className="sd-toggle"><input type="checkbox" checked={reviewed.has(item.note_id)} onChange={() => toggle(item.note_id)} /> Reviewed</label>
         </div>
@@ -269,7 +313,7 @@ function ReviewPanel({ items, run, notesById, facilitatorLabels, catalogueById, 
 }
 
 function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById, onResume, onDelete, canResume, onSelectionChange, onReviewedChange, onModel2 }) {
-  const output = run.output
+  const output = useMemo(() => withObservationEvidence(run.output, run.tags || {}), [run.output, run.tags])
   // app runs keep the flags worked out during the run, opened or older runs work them out from their tags
   const reviewItems = output ? (run.review || findReviewItems(Object.values(run.tags || {}), run.checks || {}, catalogueById)) : []
   const reviewByNote = new Map(reviewItems.map((item) => [item.note_id, item]))
@@ -308,7 +352,7 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
         {output && <button className="button button-primary" type="button" disabled={!selectedIds.length} onClick={() => download(`signal_catalogue_${run.id}${selectedIds.length < allIds.length ? `_${selectedIds.length}-signals` : ''}.json`, forModel2())}>Download for Model 2 ({selectedIds.length}) <span>↓</span></button>}
         {output && onModel2 && <button className="button button-secondary" type="button" disabled={!selectedIds.length} onClick={() => onModel2({selected: forModel2(), full: output})}>Open in Model 2</button>}
         {output && <button className="button button-secondary" type="button" onClick={() => download(`signal_discovery_run_${run.id}.json`, { signal_catalogue: output, for_model_2: forModel2(), tags: Object.values(run.tags || {}), totals: run.totals || null, run_log: run.runLog || null, evaluation: run.evaluation || null })}>Download everything</button>}
-        <button className="button button-secondary" type="button" onClick={onDelete}>Delete</button>
+        {onDelete && <button className="button button-secondary" type="button" onClick={onDelete}>Delete</button>}
       </div>
     </div>
 
@@ -316,6 +360,7 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
     {!output && !run.error && <p className="sd-muted">{status === 'running' ? 'Results appear here when the run finishes.' : `${Object.keys(run.tags || {}).length} of ${run.note_ids?.length || 0} notes were read before this run stopped.`}</p>}
 
     {output && <>
+      {run.bundled && <p className="sd-help">This example is included with the app and uses invented notes. It was generated before the second pass was removed. No API key is needed to view or download it.</p>}
       <div className="sd-tiles">
         {[
           ['Notes read', provenance.notes_analysed],
@@ -354,7 +399,6 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   const [source, setSource] = useState('app')
   const [fileNotes, setFileNotes] = useState(null)
   const [includeDrafts, setIncludeDrafts] = useState(false)
-  const [doubleCheck, setDoubleCheck] = useState(true)
   const [selectedCodes, setSelectedCodes] = useState(() => new Set())
   const [catalogue, setCatalogue] = useState(() => readSavedCatalogue())
 
@@ -373,7 +417,8 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   }, [catalogue?.source])
   const [inputError, setInputError] = useState('')
   const [runs, setRuns] = useState(() => listRuns())
-  const [selectedRunId, setSelectedRunId] = useState(() => listRuns()[0]?.id || null)
+  const [examplePreferences, setExamplePreferences] = useState(readExamplePreferences)
+  const [selectedRunId, setSelectedRunId] = useState(() => listRuns()[0]?.id || bundledExample.id)
   const [live, setLive] = useState({ stage: 'idle', done: 0, total: 0 })
   const [runVersion, setRunVersion] = useState(0)
   const openInput = useRef(null)
@@ -417,7 +462,9 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
     }
   }, [source, fileNotes, appNotes, selectedCodes, includeDrafts])
 
-  const selectedRun = useMemo(() => (selectedRunId ? readRun(selectedRunId) : null), [selectedRunId, runVersion])
+  const exampleRun = useMemo(() => ({ ...withExampleInterpretations(bundledExample), ...examplePreferences }), [examplePreferences])
+  const selectedRun = useMemo(() => selectedRunId === bundledExample.id ? exampleRun : selectedRunId ? readRun(selectedRunId) : null, [selectedRunId, runVersion, exampleRun])
+  const displayedRuns = [...runs.filter((run) => run.id !== bundledExample.id), summariseRun(exampleRun)]
   const running = Boolean(activeRunId())
   const interrupted = Boolean(selectedRun && selectedRun.status === 'running' && activeRunId() !== selectedRun.id)
 
@@ -505,7 +552,6 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
       config: {
         model: api.model,
         synthesisModel: api.model,
-        checkModel: doubleCheck ? api.model : undefined,
         includeDrafts,
         recordingCodes: [...selectedCodes],
         dataStatus: fromSample ? 'Synthetic sample notes invented for testing. Not research findings.' : previewMode && !fromFile ? 'Local preview notes saved in this browser. Not research findings.' : DEFAULT_DATA_STATUS,
@@ -524,7 +570,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
 
   function onResume() {
     const run = readRun(selectedRun.id)
-    if ([run.config.model, run.config.synthesisModel, run.config.checkModel].filter(Boolean).some((model) => model !== api.model)) {
+    if ([run.config.model, run.config.synthesisModel].filter(Boolean).some((model) => model !== api.model)) {
       setInputError('This run used a different model. Start a new run with the configured SOCLAAS model.')
       return
     }
@@ -542,6 +588,12 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   // the choice of signals for model 2 is saved with the run, so it is still there after a reload
   // which flagged notes a person has checked, saved with the run
   function onReviewedChange(noteIds) {
+    if (selectedRun.bundled) {
+      const next = { ...examplePreferences, reviewed_note_ids: noteIds }
+      setExamplePreferences(next)
+      saveExamplePreferences(next)
+      return
+    }
     const run = readRun(selectedRun.id)
     run.reviewed_note_ids = noteIds
     saveRun(run)
@@ -549,6 +601,12 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   }
 
   function onSelectionChange(excludedIds) {
+    if (selectedRun.bundled) {
+      const next = { ...examplePreferences, excluded_signal_ids: excludedIds }
+      setExamplePreferences(next)
+      saveExamplePreferences(next)
+      return
+    }
     const run = readRun(selectedRun.id)
     run.excluded_signal_ids = excludedIds
     saveRun(run)
@@ -564,7 +622,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
     deleteRun(selectedRun.id)
     const remaining = listRuns()
     setRuns(remaining)
-    setSelectedRunId(remaining[0]?.id || null)
+    setSelectedRunId(remaining[0]?.id || bundledExample.id)
   }
 
   async function onOpenFiles(event) {
@@ -594,26 +652,24 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
     <div className="sd-steps">
       <ComputerCheck api={api} onCheck={checkApi} />
       <InputsCard previewMode={previewMode} sessionsState={sessionsState} source={source} setSource={chooseSource} fileNotes={fileNotes} onNotesFile={onNotesFile} includeDrafts={includeDrafts} setIncludeDrafts={setIncludeDrafts} recordingCodes={recordingCodes} selectedCodes={selectedCodes} toggleCode={toggleCode} prepared={prepared} catalogue={catalogue} onCatalogueFile={onCatalogueFile} onForgetCatalogue={() => { forgetCatalogue(); setCatalogue(null) }} inputError={inputError} />
-      <RunCard canRun={canRun} blockers={blockers} prepared={prepared} live={live} running={running} onRun={onRun} onStop={stopRun} doubleCheck={doubleCheck} setDoubleCheck={setDoubleCheck} />
+      <RunCard canRun={canRun} blockers={blockers} prepared={prepared} live={live} running={running} onRun={onRun} onStop={stopRun} />
     </div>
 
     <section className="sd-runs">
       <div className="dashboard-toolbar">
-        <div><div className="section-kicker">SAVED ON THIS COMPUTER</div><h2>Runs</h2></div>
+        <div><div className="section-kicker">SAVED RESULTS AND EXAMPLE</div><h2>Runs</h2></div>
         <div className="dashboard-actions">
           <input ref={openInput} className="visually-hidden" type="file" multiple accept=".json,.jsonl" onChange={onOpenFiles} />
           <button className="button button-secondary" type="button" onClick={() => openInput.current?.click()}>Open results from files</button>
         </div>
       </div>
-      {runs.length
-        ? <div className="sd-run-list">{runs.map((entry) => <button key={entry.id} type="button" className={entry.id === selectedRunId ? 'sd-run active' : 'sd-run'} onClick={() => setSelectedRunId(entry.id)}>
+      <div className="sd-run-list">{displayedRuns.map((entry) => <button key={entry.id} type="button" className={entry.id === selectedRunId ? 'sd-run active' : 'sd-run'} onClick={() => setSelectedRunId(entry.id)}>
           <strong>{entry.label}</strong>
           <span>{new Date(entry.created_at).toLocaleString()}</span>
           <span><StatusBadge status={entry.status === 'running' && activeRunId() !== entry.id ? 'interrupted' : entry.source === 'imported' ? 'imported' : entry.status} />{entry.signal_count ? ` ${entry.selected_count ?? entry.signal_count} of ${entry.signal_count} signals for Model 2` : ''}</span>
         </button>)}</div>
-        : <div className="queue-empty"><h3>No runs yet</h3><p>Run Signal Discovery above, or open the files from a command line run (signal_catalogue.json and tags.jsonl).</p></div>}
     </section>
 
-    {selectedRun && <Results run={selectedRun} interrupted={interrupted} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} onResume={onResume} onDelete={onDelete} canResume={!running && api.status === 'ready'} onSelectionChange={onSelectionChange} onReviewedChange={onReviewedChange} onModel2={onModel2} />}
+    {selectedRun && <Results run={selectedRun} interrupted={interrupted} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} onResume={onResume} onDelete={selectedRun.bundled ? null : onDelete} canResume={!running && api.status === 'ready'} onSelectionChange={onSelectionChange} onReviewedChange={onReviewedChange} onModel2={onModel2} />}
   </>
 }

@@ -36,7 +36,6 @@ export async function runPipeline(client, {
   annotations,
   model,
   synthesisModel = model,
-  checkModel,
   outDir = 'model1/output',
   runDir,
   dataStatus,
@@ -49,22 +48,21 @@ export async function runPipeline(client, {
   const runPath = runDir || join(outDir, `${timestampId()}_${safeName(model)}`)
   mkdirSync(runPath, { recursive: true })
   const identityPath = join(runPath, 'model_identity.json')
-  const identity = { provider: client.provider || 'Ollama', model, synthesisModel, checkModel: checkModel || null }
+  const identity = { provider: client.provider || 'Ollama', model, synthesisModel }
   if (existsSync(identityPath)) {
-    if (JSON.stringify(JSON.parse(readFileSync(identityPath, 'utf8'))) !== JSON.stringify(identity)) throw new Error('This run used a different provider or model. Start a new run instead of resuming it.')
+    const saved = JSON.parse(readFileSync(identityPath, 'utf8'))
+    if (saved.provider !== identity.provider || saved.model !== model || saved.synthesisModel !== synthesisModel) throw new Error('This run used a different provider or model. Start a new run instead of resuming it.')
   } else {
     if (existsSync(join(runPath, 'tags.jsonl')) || existsSync(join(runPath, 'second_opinion.jsonl'))) throw new Error('This older run cannot be resumed with a different provider. Start a new run.')
     writeFileSync(identityPath, JSON.stringify(identity))
   }
   const tagsPath = join(runPath, 'tags.jsonl')
-  const checksPath = join(runPath, 'second_opinion.jsonl')
   const notes = limit ? annotations.notes.slice(0, limit) : annotations.notes
   if (!notes.length) throw new Error('No annotations to analyse (draft sessions are skipped unless --include-drafts is set)')
 
   // resume: notes already tagged in this run folder are not sent again, failed ones are retried
   const done = new Map(readTagFile(tagsPath).filter((result) => !result.error).map((result) => [result.note_id, result]))
-  const doneChecks = new Map(readTagFile(checksPath).filter((result) => !result.error).map((result) => [result.note_id, result]))
-  if (done.size || doneChecks.size) log(`Resuming from ${runPath}`)
+  if (done.size) log(`Resuming from ${runPath}`)
 
   const result = await runModel1(client, {
     catalogue,
@@ -86,12 +84,6 @@ export async function runPipeline(client, {
       appendFileSync(tagsPath, `${JSON.stringify(tag)}\n`)
       const seconds = (tag.attempts.reduce((sum, attempt) => sum + attempt.duration_ms, 0) / 1000).toFixed(1)
       log(`  [${index + 1}/${total}] ${tag.recording_id} @${Math.round(tag.timestamp_seconds)}s -> ${describeTag(tag)} (${seconds}s)`)
-    },
-    checkModel,
-    doneChecks,
-    onChecked: (tag, index, total) => {
-      appendFileSync(checksPath, `${JSON.stringify(tag)}\n`)
-      log(`  check [${index + 1}/${total}] ${tag.recording_id} @${Math.round(tag.timestamp_seconds)}s -> ${describeTag(tag)}`)
     },
     onCounted: (counted) => writeFileSync(join(runPath, 'feature_counts.json'), `${JSON.stringify(counted, null, 2)}\n`),
     progress: (message, stage) => { if (stage !== 'done') log(message) },

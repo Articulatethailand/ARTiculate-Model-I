@@ -77,6 +77,8 @@ Row Level Security policies are included in the migrations. Facilitators can rea
 
 Signal Discovery uses the SOCLAAS API through a local server bridge. It reads the API configuration from `~/Documents/ChatGPT/articulate/communication_signal_research/.env` by default, or from `SOCLAAS_ENV_FILE` or server environment variables. Notes and the feature catalogue are sent to SOCLAAS; the API key stays on the server. Runs continue if the browser is closed while the local server and computer stay on. Checkpoints and original notes are stored locally in the git-ignored `model1/output/signal-discovery-jobs/` folder until deleted. See [Model 1 setup](model1/README.md) for details.
 
+Signal Discovery includes a completed synthetic example result that collaborators can view and download without an API key. Running a new analysis still requires the local SOCLAAS configuration.
+
 ## Deployment
 
 Build the frontend with `npm run build` and deploy the generated `dist/` directory to a static host. Signal Discovery requires a separately secured server integration in a shared deployment; the local-only bridge is available through `npm run dev` or `npm run preview`. Add the same `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` values to the host’s build environment, and add the deployed URL to Supabase Authentication > URL Configuration if email links are enabled.
