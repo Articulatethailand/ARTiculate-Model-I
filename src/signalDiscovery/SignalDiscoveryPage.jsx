@@ -304,7 +304,7 @@ function PossibleMatchesPanel({ run, notesById, catalogueById, reviewByNote, edi
 
 // what a researcher decides for one note: keep, change or remove each match the model gave,
 // count a possible match, keep or drop a new behaviour, or add a feature the model missed.
-// decisions are used in the rebuild whether or not the note is ticked as reviewed
+// decisions are only used in the rebuild once the note is marked as reviewed
 function NoteDecisions({ noteId, tag, edit = {}, catalogueById, onChange }) {
   if (!tag || tag.error) return null
   const set = (patch) => onChange(noteId, { ...edit, ...patch })
@@ -353,13 +353,14 @@ function NoteDecisions({ noteId, tag, edit = {}, catalogueById, onChange }) {
 }
 
 // makes a new run from the reviewed tags: counting, grouping, writing and scoring again, no re-reading
-function RebuildCard({ changes, reviewedCount, canRebuild, blocker, onRebuild }) {
+function RebuildCard({ changes, unused, reviewedCount, canRebuild, blocker, onRebuild }) {
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
   return <div className="sd-rebuild">
     <div>
       <strong>Rebuild signals from your review</strong>
-      <p className="sd-help">{changes.length || reviewedCount ? `${plural(changes.length, 'change')}, ${plural(reviewedCount, 'note')} ticked as reviewed. ` : 'Make your decisions on the notes above first. '}The features are counted again from your decisions, then the model groups them and writes and scores the signals again. Notes are not read again. This makes a new run and keeps this one; signal ticks for Model 2 start fresh.</p>
+      <p className="sd-help">{reviewedCount ? `${plural(reviewedCount, 'note')} marked as reviewed, ${plural(changes.length, 'change')}. ` : 'Make your decisions on the notes above, then mark them as reviewed. '}The features are counted again from your decisions, then the model groups them and writes and scores the signals again. Notes are not read again. This makes a new run and keeps this one; signal ticks for Model 2 start fresh.</p>
       {changes.length > 0 && <details className="sd-changes"><summary>Show the changes</summary><ul>{changes.map((item, i) => <li key={i}><span className="sd-muted">Note {shortId(item.note_id)}:</span> {item.change}</li>)}</ul></details>}
+      {unused > 0 && <p className="sd-unused">{plural(unused, 'change')} on notes not marked as reviewed will not be used.</p>}
       {blocker && <p className="sd-muted">{blocker}</p>}
     </div>
     <button className="button button-primary" type="button" disabled={!canRebuild} onClick={onRebuild}>Rebuild signals</button>
@@ -388,7 +389,7 @@ function ReviewPanel({ items, run, notesById, facilitatorLabels, catalogueById, 
       <span className="sd-muted">{left.length} of {items.length} flagged note{items.length === 1 ? '' : 's'} still to check</span>
     </summary>
     <div className="sd-review-body">
-      {onEditChange && <p className="sd-help">For each note, keep, change or remove the model's matches. Every change is used when you rebuild. Tick Reviewed once you have checked a note: anything you left as it is on it then counts as confirmed and is not flagged again. When you are done, press Rebuild signals below.</p>}
+      {onEditChange && <p className="sd-help">For each note, keep, change or remove the model's matches, then press Mark as reviewed. Only notes marked as reviewed are changed when you rebuild; on those, anything you left as it is counts as confirmed and is not flagged again. When you are done, press Rebuild signals below.</p>}
       <div className="sd-review-tools"><label className="sd-toggle"><input type="checkbox" checked={showDone} onChange={(event) => setShowDone(event.target.checked)} /> Show notes already reviewed</label></div>
       {!shown.length && <p className="sd-muted">{items.length ? 'Every flagged note has been reviewed.' : 'Nothing was flagged.'}</p>}
       {shown.map((item) => {
@@ -403,7 +404,9 @@ function ReviewPanel({ items, run, notesById, facilitatorLabels, catalogueById, 
           <ObservationDetails observations={observations} catalogueById={catalogueById} />
           <ul className="sd-doubts">{item.reasons.map((reason) => <li key={reason.text}><span className="sd-reason-kind">{REASON_LABELS[reason.kind] || reason.kind}</span>{reason.text}</li>)}</ul>
           {onEditChange && <NoteDecisions noteId={item.note_id} tag={tag} edit={edits[item.note_id]} catalogueById={catalogueById} onChange={decide} />}
-          <label className="sd-toggle"><input type="checkbox" checked={reviewed.has(item.note_id)} onChange={() => toggle(item.note_id)} /> Reviewed</label>
+          <div className="sd-review-actions">{reviewed.has(item.note_id)
+            ? <><span className="sd-flag sd-flag-done">Reviewed</span><button className="button button-secondary sd-small-button" type="button" onClick={() => toggle(item.note_id)}>Undo</button></>
+            : <button className="button button-primary sd-small-button" type="button" onClick={() => toggle(item.note_id)}>Mark as reviewed</button>}</div>
         </div>
       })}
     </div>
@@ -419,6 +422,8 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
   const reviewed = new Set(run.reviewed_note_ids || [])
   const edits = run.review_edits || {}
   const pendingChanges = useMemo(() => output ? applyReviewEdits(run.tags || {}, { reviewedIds: run.reviewed_note_ids || [], edits: run.review_edits || {}, features: catalogueById, notesById }).changes : [], [output, run.tags, run.reviewed_note_ids, run.review_edits, catalogueById, notesById])
+  // changes on notes not marked as reviewed yet, so the rebuild card can say they will be left out
+  const unusedChanges = useMemo(() => output ? applyReviewEdits(run.tags || {}, { reviewedIds: Object.keys(run.review_edits || {}).filter((id) => !(run.reviewed_note_ids || []).includes(id)), edits: run.review_edits || {}, features: catalogueById, notesById }).changes.length : 0, [output, run.tags, run.reviewed_note_ids, run.review_edits, catalogueById, notesById])
   const selectedIds = output ? selectedIdsFor(output, run.excluded_signal_ids) : []
   const selected = new Set(selectedIds)
   const allIds = output ? selectedIdsFor(output) : []
@@ -471,11 +476,11 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
         ].map(([label, value]) => <div key={label} className="sd-tile"><strong>{value ?? '?'}</strong><span>{label}</span></div>)}
       </div>
       <div className="sd-info"><span className="sd-info-icon">i</span><span>{output.data_status} Scores are the model's judgement and need facilitator review{totals.unverified_tags ? `. ${totals.unverified_tags} tag(s) were left out because the quoted words were not in the note` : ''}{totals.irrelevant_notes ? `. ${totals.irrelevant_notes} note(s) were off-topic` : ''}.</span></div>
-      {run.config?.reviewedFrom && <details className="sd-info sd-rebuilt"><summary><span className="sd-info-icon">i</span>Rebuilt after a review of “{run.config.reviewedFrom.label}”: {run.config.reviewedFrom.changes} change{run.config.reviewedFrom.changes === 1 ? '' : 's'}, {run.config.reviewedFrom.notes_reviewed} note{run.config.reviewedFrom.notes_reviewed === 1 ? '' : 's'} ticked as reviewed.</summary>{run.review_changes?.length > 0 && <ul>{run.review_changes.map((item, i) => <li key={i}><span className="sd-muted">Note {shortId(item.note_id)}:</span> {item.change}</li>)}</ul>}</details>}
+      {run.config?.reviewedFrom && <details className="sd-info sd-rebuilt"><summary><span className="sd-info-icon">i</span>Rebuilt after a review of “{run.config.reviewedFrom.label}”: {run.config.reviewedFrom.changes} change{run.config.reviewedFrom.changes === 1 ? '' : 's'} from {run.config.reviewedFrom.notes_reviewed} reviewed note{run.config.reviewedFrom.notes_reviewed === 1 ? '' : 's'}.</summary>{run.review_changes?.length > 0 && <ul>{run.review_changes.map((item, i) => <li key={i}><span className="sd-muted">Note {shortId(item.note_id)}:</span> {item.change}</li>)}</ul>}</details>}
       {evaluation && <div className="sd-eval">Against the fake answers: precision {Math.round(evaluation.precision * 100)}%, recall {Math.round(evaluation.recall * 100)}%, F1 {Math.round(evaluation.f1 * 100)}% over {evaluation.notes} notes.</div>}
       <ReviewPanel items={reviewItems} run={run} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} reviewed={reviewed} onReviewedChange={onReviewedChange} edits={edits} onEditChange={onRebuild ? onEditChange : null} />
       <PossibleMatchesPanel run={run} notesById={notesById} catalogueById={catalogueById} reviewByNote={reviewByNote} edits={edits} onEditChange={onRebuild ? onEditChange : null} />
-      {onRebuild && <RebuildCard changes={pendingChanges} reviewedCount={reviewed.size} canRebuild={!rebuildBlocker && (reviewed.size > 0 || pendingChanges.length > 0)} blocker={rebuildBlocker} onRebuild={onRebuild} />}
+      {onRebuild && <RebuildCard changes={pendingChanges} unused={unusedChanges} reviewedCount={reviewed.size} canRebuild={!rebuildBlocker && reviewed.size > 0} blocker={rebuildBlocker} onRebuild={onRebuild} />}
       <div className="sd-pickbar">
         <span><strong>{selectedIds.length}</strong> of {allIds.length} signals will go to Model 2. Tick the ones to keep.</span>
         <span className="sd-pickbar-actions">

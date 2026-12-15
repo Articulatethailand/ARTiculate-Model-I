@@ -6,9 +6,9 @@
 //   possible: { G020: 'leave' | 'count' }                    the model's uncertain extra matches
 //   new_behaviour: 'keep' | 'drop'                           a behaviour that is not in the excel
 //   added: ['G010']                                          features the researcher adds themselves
-// every decision is used in the rebuild, whether or not the note is ticked as reviewed.
-// the tick means a person checked the whole note: anything left undecided on it counts as
-// confirmed and is not flagged again. on an unticked note, undecided matches stay as the model gave them
+// only notes a person marked as reviewed are changed in a rebuild. decisions on other notes are kept
+// with the run but not used until the note is marked. on a reviewed note, anything left undecided
+// counts as confirmed as the model gave it, so it is not flagged again
 
 const FEATURE_ID = /\b[A-Z]\d{3}\b/g
 
@@ -98,17 +98,16 @@ export function applyNoteReview(tag, edit = {}, features, { noteText = '', at = 
   return { tag: corrected, changes }
 }
 
-// applies the decisions on every note that has some, or is ticked as reviewed. tags is the run's tags by note id.
+// applies the decisions on every note marked as reviewed. tags is the run's tags by note id.
 // returns the corrected tags (by note id) and every change, so the new run can show what was done
 export function applyReviewEdits(tags, { reviewedIds = [], edits = {}, features, notesById = new Map(), at } = {}) {
   const corrected = { ...tags }
   const changes = []
-  const ticked = new Set(reviewedIds)
-  for (const noteId of new Set([...reviewedIds, ...Object.keys(edits)])) {
+  for (const noteId of new Set(reviewedIds)) {
     const tag = tags[noteId]
     // a note the model could not read has nothing to correct, the rebuild reads it again
     if (!tag || tag.error) continue
-    const result = applyNoteReview(tag, edits[noteId], features, { noteText: notesById.get(noteId)?.text || tag.text, at, confirmed: ticked.has(noteId) })
+    const result = applyNoteReview(tag, edits[noteId], features, { noteText: notesById.get(noteId)?.text || tag.text, at, confirmed: true })
     corrected[noteId] = result.tag
     for (const change of result.changes) changes.push({ note_id: noteId, change })
   }

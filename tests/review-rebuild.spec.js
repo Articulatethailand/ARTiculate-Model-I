@@ -20,8 +20,10 @@ test('review decisions are saved and a rebuild sends the corrected tags without 
 
   const reflection = page.locator('.sd-review-item').filter({ hasText: 'Customer says the premium might be too much' })
   await reflection.getByLabel('Decision for G020').selectOption('change:G010')
-  // choosing an option does not tick the note, that stays the researcher's call
-  await expect(reflection.getByLabel('Reviewed')).not.toBeChecked()
+  // choosing an option does not mark the note as reviewed, that stays the researcher's call
+  await expect(reflection.getByRole('button', { name: 'Mark as reviewed' })).toBeVisible()
+  await reflection.getByRole('button', { name: 'Mark as reviewed' }).click()
+  await expect(reflection.getByRole('button', { name: 'Undo' })).toBeVisible()
 
   const opener = page.locator('.sd-review-item').filter({ hasText: 'Opened by asking what she hoped the cover would do' })
   await expect(opener.getByLabel('Decision for G044').locator('option', { hasText: 'Change to I020' })).toHaveCount(1)
@@ -29,10 +31,15 @@ test('review decisions are saved and a rebuild sends the corrected tags without 
 
   const fast = page.locator('.sd-review-item').filter({ hasText: 'Spoke very fast throughout' })
   await fast.getByLabel('Decision for the new behaviour').selectOption('drop')
-  await fast.getByLabel('Reviewed').check()
+  await fast.getByRole('button', { name: 'Mark as reviewed' }).click()
 
+  // the opener's change is not used until that note is marked as reviewed
   const card = page.locator('.sd-rebuild')
-  await expect(card).toContainText('3 changes, 1 note ticked as reviewed')
+  await expect(card).toContainText('2 notes marked as reviewed, 2 changes')
+  await expect(card).toContainText('1 change on notes not marked as reviewed will not be used')
+  await opener.getByRole('button', { name: 'Mark as reviewed' }).click()
+  await expect(card).toContainText('3 notes marked as reviewed, 3 changes')
+  await expect(card.locator('.sd-unused')).toHaveCount(0)
   await card.getByText('Show the changes').click()
   await expect(card).toContainText('Merged G020')
   await expect(card).toContainText('Changed G044 Discover before recommending to I020')
@@ -40,6 +47,7 @@ test('review decisions are saved and a rebuild sends the corrected tags without 
   // decisions on the example are kept in this browser
   await page.reload()
   await page.getByRole('button', { name: 'Signal Discovery' }).click()
+  await page.getByLabel('Show notes already reviewed').check()
   await expect(page.locator('.sd-review-item').filter({ hasText: 'Customer says the premium might be too much' }).getByLabel('Decision for G020')).toHaveValue('change:G010')
 
   await page.getByRole('button', { name: 'Rebuild signals' }).click()
@@ -48,11 +56,11 @@ test('review decisions are saved and a rebuild sends the corrected tags without 
   expect(notes).toHaveLength(52)
   expect(Object.keys(run.tags)).toHaveLength(52)
   expect(Object.values(run.tags).some((tag) => 'text' in tag)).toBe(false)
-  expect(run.config.reviewedFrom).toMatchObject({ notes_reviewed: 1, changes: 3 })
+  expect(run.config.reviewedFrom).toMatchObject({ notes_reviewed: 3, changes: 3 })
   expect(run.label).toMatch(/\(after review\)$/)
   const changed = Object.values(run.tags).flatMap((tag) => tag.features).find((found) => found.reviewed?.decision === 'changed')
   expect(changed).toMatchObject({ feature_id: 'I020', reviewed: { from: 'G044' } })
   expect(Object.values(run.tags).filter((tag) => tag.reviewed)).toHaveLength(3)
-  expect(Object.values(run.tags).filter((tag) => tag.reviewed?.confirmed)).toHaveLength(1)
+  expect(Object.values(run.tags).filter((tag) => tag.reviewed?.confirmed)).toHaveLength(3)
   expect(Object.values(run.tags).some((tag) => tag.new_behaviour?.startsWith('Speaks very fast'))).toBe(false)
 })
