@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as XLSX from 'xlsx'
@@ -297,16 +297,29 @@ test('evaluation counts acceptable alternatives as right but only gold features 
   assert.equal(report.irrelevant_notes_correct, 1)
 })
 
-test('a double-checked command line run writes the second opinion and a review file', async () => {
+test('command line runs tag each note once even with an old second-check setting', async () => {
   const outDir = mkdtempSync(join(tmpdir(), 'model1-run-'))
-  const result = await runPipeline(fakeOllama(), { catalogue: pipelineCatalogue, annotations: pipelineNotes, model: 'fake', checkModel: 'fake-check', outDir, dataStatus: 'x', log: () => {} })
-  const checks = readFileSync(join(result.runPath, 'second_opinion.jsonl'), 'utf8').trim().split('\n')
-  assert.equal(checks.length, 4)
+  const client = fakeOllama()
+  const result = await runPipeline(client, { catalogue: pipelineCatalogue, annotations: pipelineNotes, model: 'fake', checkModel: 'fake-check', outDir, dataStatus: 'x', log: () => {} })
+  const tagCalls = client.calls.filter((call) => call.messages[0].content.includes('Decide which communication features'))
+  assert.equal(tagCalls.length, pipelineNotes.notes.length)
+  assert.equal(existsSync(join(result.runPath, 'second_opinion.jsonl')), false)
   const review = JSON.parse(readFileSync(join(result.runPath, 'review.json'), 'utf8'))
-  // both readings agree in this fake, so nothing is flagged
-  assert.equal(review.summary.notes_flagged, 0)
-  assert.equal(review.summary.second_opinion_used, true)
-  const output = JSON.parse(readFileSync(result.outputPath, 'utf8'))
-  assert.equal(output.provenance.check_model, 'fake-check')
-  assert.equal(output.categories[0].signals[0].needs_review, false)
+  assert.equal(review.summary.second_opinion_used, false)
+  assert.equal(result.catalogue.provenance.check_model, null)
+})
+
+test('command line resumes an older run without repeating the second pass', async () => {
+  const outDir = mkdtempSync(join(tmpdir(), 'model1-run-'))
+  const first = await runPipeline(fakeOllama(), { catalogue: pipelineCatalogue, annotations: pipelineNotes, model: 'fake', outDir, dataStatus: 'x', log: () => {} })
+  const identityPath = join(first.runPath, 'model_identity.json')
+  const identity = JSON.parse(readFileSync(identityPath, 'utf8'))
+  writeFileSync(identityPath, JSON.stringify({ ...identity, checkModel: 'old-checker' }))
+  const oldChecksPath = join(first.runPath, 'second_opinion.jsonl')
+  writeFileSync(oldChecksPath, '{"note_id":"n1"}\n')
+  const client = fakeOllama()
+  const resumed = await runPipeline(client, { catalogue: pipelineCatalogue, annotations: pipelineNotes, model: 'fake', runDir: first.runPath, dataStatus: 'x', log: () => {} })
+  assert.equal(client.calls.filter((call) => call.messages[0].content.includes('Decide which communication features')).length, 0)
+  assert.equal(readFileSync(oldChecksPath, 'utf8'), '{"note_id":"n1"}\n')
+  assert.equal(resumed.catalogue.review_summary.second_opinion_used, false)
 })

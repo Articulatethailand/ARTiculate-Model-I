@@ -49,7 +49,6 @@ export function createSignalJobs({ dir = DEFAULT_DIR, clientFactory = () => crea
     const notesById = new Map(notes.map((note) => [note.note_id, note]))
     const reuse = (saved) => new Map(Object.values(saved || {}).filter((tag) => !tag.error && notesById.has(tag.note_id)).map((tag) => [tag.note_id, { ...tag, text: notesById.get(tag.note_id).text }]))
     const done = reuse(run.tags)
-    const doneChecks = reuse(run.checks)
     const persist = () => { run.updated_at = new Date().toISOString(); save(job) }
     const record = (field, tag, index, total) => {
       const { text, ...saved } = tag
@@ -63,10 +62,9 @@ export function createSignalJobs({ dir = DEFAULT_DIR, clientFactory = () => crea
         runId: run.id, generatedBy: 'ARTiculate Signal Discovery (Model 1 in the app)',
         dataStatus: run.config.dataStatus, inputs: { catalogue: run.config.catalogue, annotations: run.config.annotations },
         done, signal: controller.signal, onTagged: (tag, i, total) => record('tags', tag, i, total),
-        checkModel: run.config.checkModel, doneChecks, onChecked: (tag, i, total) => record('checks', tag, i, total),
         progress: (message, stage) => {
           run.stage = stage
-          job.progress = { ...job.progress, stage, message: message.trim(), ...(stage === 'checking' ? { done: doneChecks.size, lastTag: null } : {}) }
+          job.progress = { ...job.progress, stage, message: message.trim() }
           persist()
         },
       })
@@ -94,7 +92,12 @@ export function createSignalJobs({ dir = DEFAULT_DIR, clientFactory = () => crea
       job = { run, notes, catalogue }
     }
     const client = clientFactory()
-    run.tags ||= {}; run.checks ||= {}; run.status = 'running'; run.error = null
+    // Preserve any earlier second-pass data, but never run or use that pass on resume.
+    if (run.config.checkModel) run.legacy_check_model = run.config.checkModel
+    delete run.config.checkModel
+    if (run.checks && Object.keys(run.checks).length) run.legacy_checks = run.checks
+    delete run.checks
+    run.tags ||= {}; run.status = 'running'; run.error = null
     run.updated_at = new Date().toISOString()
     job.progress = { runId: run.id, stage: 'tagging', message: 'Connecting to SOCLAAS...', done: Object.keys(run.tags).length, total: notes.length, lastTag: null }
     const controller = new AbortController()

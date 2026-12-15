@@ -26,10 +26,12 @@ test('a background run reconnects after its tab closes', async ({ context, page 
   })
   await page.goto('/tests/fixtures/researcher.html')
   await page.getByRole('button', { name: 'Signal Discovery' }).click()
+  await expect(page.getByText('Double-check every note')).toHaveCount(0)
   await page.getByLabel('Sample notes (fake)').check()
   await page.getByRole('button', { name: /Find signals/ }).click()
   await expect(page.getByText('You can close this tab or use another app.')).toBeVisible()
   expect(job).not.toBeNull()
+  expect(job.run.config.checkModel).toBeUndefined()
   const runLabel = job.run.label
   await page.close()
   const reopened = await context.newPage()

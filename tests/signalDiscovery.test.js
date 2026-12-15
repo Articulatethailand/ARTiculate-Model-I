@@ -269,28 +269,26 @@ test('notes are flagged for review with the reason, and linked features count as
   assert.equal(catalogue.categories[0].signals[1].needs_review, false)
 })
 
-test('a double-checked run in the app keeps both readings and flags where they differ', async () => {
-  const storage = memoryStorage()
-  // the second model reads note n2 differently from the first
+test('resuming an older background run skips the second pass and preserves its old data', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'signal-legacy-'))
   const client = fakeOllama()
-  const tagChat = client.chat
-  client.chat = async (request) => {
-    if (request.model === 'checker' && request.messages[1].content.includes('number 2')) {
-      return { message: { content: JSON.stringify({ features: [], new_behaviour: '', relevant: false }) } }
-    }
-    return tagChat(request)
-  }
   const run = newRun('r3')
+  run.status = 'stopped'
   run.config.checkModel = 'checker'
-  const finished = await startRun({ run, notes, catalogue, storage, client })
-  assert.equal(finished.status, 'done')
-  const saved = readRun('r3', storage)
-  assert.equal(Object.keys(saved.checks).length, 3)
-  assert.deepEqual(saved.review.map((item) => item.note_id), ['n2'])
-  assert.match(saved.review[0].reasons[0].text, /not about the adviser/)
-  assert.equal(saved.output.review_summary.notes_flagged, 1)
-  assert.equal(saved.output.categories[0].signals[0].needs_review, true)
-  assert.equal(saved.output.provenance.check_model, 'checker')
+  run.tags.n1 = { ...notes[0], features: [{ feature_id: 'G010', evidence: 'Reflected', evidence_verified: true, occurrence: 'present', facilitator_view: 'positive', confidence: 'high' }], new_behaviour: '', relevant: true }
+  run.checks = { n1: { note_id: 'n1', features: [] } }
+  writeFileSync(join(dir, 'r3.json'), JSON.stringify({ run, notes, catalogue, progress: { stage: 'stopped' } }))
+  const jobs = createSignalJobs({ dir, clientFactory: () => client })
+  jobs.start({ run: { id: 'r3' } })
+  while (jobs.get('r3').run.status === 'running') await new Promise((resolve) => setTimeout(resolve, 5))
+  const saved = jobs.get('r3').run
+  assert.equal(saved.status, 'done')
+  assert.equal(client.calls.filter((content) => content.startsWith('Facilitator note')).length, notes.length - 1)
+  assert.equal(saved.config.checkModel, undefined)
+  assert.equal(saved.legacy_check_model, 'checker')
+  assert.deepEqual(saved.legacy_checks, { n1: { note_id: 'n1', features: [] } })
+  assert.equal(saved.output.review_summary.second_opinion_used, false)
+  assert.equal(saved.output.provenance.check_model, null)
 })
 
 test('a command line run folder with a second opinion opens with its checks', async () => {
