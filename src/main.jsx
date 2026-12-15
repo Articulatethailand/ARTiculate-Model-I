@@ -493,7 +493,7 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
       return false
     }
     if (!sessionRow) {
-      loadedSession = { ...emptySession(recording, user.id), videoFilename: recording.original_filename || '' }
+      loadedSession = { ...emptySession(recording, user.id), serverUpdatedAt: null, videoFilename: recording.original_filename || '' }
     } else {
       const { data: noteRows, error: noteError } = await supabase.from('notes').select('id,timestamp_seconds,note_text,created_at,updated_at').eq('session_id', sessionRow.id).order('timestamp_seconds').order('created_at')
       if (noteError) {
@@ -588,34 +588,25 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
       }
     }
     try {
-      if (sessionToSave.serverUpdatedAt) {
-        const { data: latest, error: latestError } = await supabase.from('annotation_sessions').select('updated_at').eq('id', sessionToSave.id).maybeSingle()
-        if (latestError) throw latestError
-        if (latest?.updated_at && latest.updated_at !== sessionToSave.serverUpdatedAt) {
-          setSaveState('conflict')
-          setSaveError('This session changed in another browser. Reload it before saving so no notes are silently overwritten.')
-          return false
-        }
-      }
-      const { data: saved, error: sessionError } = await supabase.from('annotation_sessions').upsert({ id: sessionToSave.id, recording_id: sessionToSave.recordingId, facilitator_id: user.id, status: sessionToSave.status, video_filename: sessionToSave.videoFilename || null }, { onConflict: 'id' }).select('id,created_at,updated_at').single()
-      if (sessionError) throw sessionError
-      const { data: existingNotes, error: existingError } = await supabase.from('notes').select('id').eq('session_id', sessionToSave.id)
-      if (existingError) throw existingError
-      const currentIds = new Set(sessionToSave.notes.map((note) => note.id))
-      const removedIds = (existingNotes || []).map((note) => note.id).filter((id) => !currentIds.has(id))
-      if (removedIds.length) {
-        const { error } = await supabase.from('notes').delete().in('id', removedIds)
-        if (error) throw error
-      }
-      if (sessionToSave.notes.length) {
-        const { error } = await supabase.from('notes').upsert(sessionToSave.notes.map((note) => ({ id: note.id, session_id: saved.id, timestamp_seconds: Number(note.timestampSeconds), note_text: note.text || '' })), { onConflict: 'id' })
-        if (error) throw error
-      }
+      const { data: saved, error } = await supabase.rpc('save_annotation_session', {
+        p_session_id: sessionToSave.id,
+        p_recording_id: sessionToSave.recordingId,
+        p_status: sessionToSave.status,
+        p_video_filename: sessionToSave.videoFilename || null,
+        p_expected_updated_at: sessionToSave.serverUpdatedAt,
+        p_notes: sessionToSave.notes.map((note) => ({ id: note.id, timestamp_seconds: Number(note.timestampSeconds), note_text: note.text || '' })),
+      })
+      if (error) throw error
       setSession((current) => ({ ...current, id: saved.id, createdAt: saved.created_at, serverUpdatedAt: saved.updated_at }))
       setSaveState('saved')
       notify('Saved to the shared database.')
       return true
     } catch (error) {
+      if (error.code === '40001') {
+        setSaveState('conflict')
+        setSaveError('This session changed in another browser. Reload it before saving so no notes are silently overwritten.')
+        return false
+      }
       setSaveState('error')
       setSaveError(notifyError(error))
       notify(`Save failed: ${notifyError(error)}`, 'error')

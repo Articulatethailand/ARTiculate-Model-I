@@ -46,6 +46,14 @@ Only the public Supabase URL and publishable/anon key belong in frontend environ
 
 Example provisioning statements are included at the bottom of the migration. Run them from the Supabase SQL editor with real UUIDs.
 
+## Shared-save migration required for this branch
+
+Shared saves now call `save_annotation_session` to commit session status, note edits and note deletions together. The function locks existing sessions before checking the last saved timestamp. A failed note write rolls back the whole save; a stale browser receives a conflict instead of overwriting newer observations. The existing Excel export format is unchanged.
+
+Before running this branch against an approved shared workspace, the new migration `supabase/migrations/20261215110001_atomic_annotation_saves.sql` must be reviewed and applied after the existing migrations. This repository change does not apply it automatically. Without that function, shared saves fail visibly and keep the unsaved observations open; there is no fallback to the previous partial-save flow. Local preview saving is unchanged.
+
+Local checks include mocked shared-save browser tests and a transaction/RLS SQL regression script at `tests/database/shared-save.sql`. Run the SQL script only against a disposable local PostgreSQL/Supabase database with the repository migrations already applied, using a database owner connection, for example `psql "$LOCAL_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/shared-save.sql`. It creates synthetic fixtures inside a transaction and rolls them back. These checks do not verify the live project's migration state, authentication or configuration.
+
 ## Workflow
 
 Facilitators sign in, choose an assigned Recording ID, and the associated private video loads automatically. They add timestamped observations and press **Save notes**. A session is unique per Recording ID and authenticated facilitator. Draft and Completed status are stored in the database. Preview mode still supports local video selection, but it is not shared.
