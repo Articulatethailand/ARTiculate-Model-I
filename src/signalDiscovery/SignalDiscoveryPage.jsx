@@ -341,7 +341,7 @@ function NoteDecisions({ noteId, tag, edit = {}, catalogueById, onChange }) {
         <option value="drop">Drop it, not a real behaviour</option>
       </select>
     </label>}
-    {added.map((id) => <div key={`added-${id}`} className="sd-decision"><span>{label(id)} (added by you)</span><button className="text-button" type="button" onClick={() => set({ added: added.filter((other) => other !== id) })}>Take it off</button></div>)}
+    {added.map((id) => <div key={`added-${id}`} className="sd-decision"><span>{label(id)} (added by you)</span><button className="button button-secondary sd-small-button" type="button" onClick={() => set({ added: added.filter((other) => other !== id) })} aria-label={`Remove ${id}, added by you`}>Remove</button></div>)}
     <label className="sd-decision">
       <span>Add a feature the model missed</span>
       <select value="" onChange={(event) => event.target.value && set({ added: [...added, event.target.value] })} aria-label="Add a feature">

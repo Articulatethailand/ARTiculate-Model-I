@@ -106,7 +106,7 @@
 .sd-decisions .sd-label { margin: 0 0 2px; }
 .sd-decision { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 280px); align-items: center; gap: 10px; color: var(--ink-soft); font-size: 12px; }
 .sd-decision select { width: 100%; min-width: 0; padding: 5px 6px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; font: inherit; }
-.sd-decision .text-button { justify-self: start; }
+.sd-decision .sd-small-button { justify-self: start; min-height: 28px; padding: 0 12px; font-size: 12px; }
 .sd-rebuild { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; padding: 12px 14px; background: var(--green-pale); border: 1px solid #cfe7d8; border-radius: 10px; }
 .sd-rebuild strong { color: var(--ink-deep); font: 700 14px Manrope, sans-serif; }
 .sd-rebuild .sd-help { margin: 4px 0 0; }
