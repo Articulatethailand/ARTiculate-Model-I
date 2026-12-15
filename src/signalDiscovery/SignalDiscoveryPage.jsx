@@ -332,8 +332,8 @@ function NoteDecisions({ noteId, tag, edit = {}, catalogueById, onChange }) {
     {(tag.possible_features || []).map((match) => <label key={`possible-${match.feature_id}`} className="sd-decision">
       <span>Possible {label(match.feature_id)}</span>
       <select value={edit.possible?.[match.feature_id] || 'leave'} onChange={(event) => set({ possible: { ...edit.possible, [match.feature_id]: event.target.value } })} aria-label={`Decision for possible ${match.feature_id}`}>
-        <option value="leave">Leave out of the counts</option>
-        <option value="count">Count it as a match</option>
+        <option value="leave">Not a match</option>
+        <option value="count">It's a match, count it</option>
       </select>
     </label>)}
     {tag.new_behaviour && <label className="sd-decision">
