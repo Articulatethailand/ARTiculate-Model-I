@@ -1,45 +1,42 @@
 import { test, expect } from '@playwright/test'
 
-import { firstRecording, secondRecording, openPreview, savedSession, attachSyntheticVideo, blockExternalRequests } from './helpers/preview.js'
+import { firstRecording, secondRecording, openPreview, savedSession, attachSyntheticVideo, blockExternalRequests, openEditedPreview, originalObservation, editedObservation } from './helpers/preview.js'
 
 test('reload protects changes and supports cancel, save, and explicit discard', async ({ page }) => {
-  await openPreview(page)
-  const status = page.getByLabel('Session status', { exact: true })
-  await status.selectOption('completed')
-  await page.getByRole('button', { name: /^Reload\b/ }).click()
+  const observation = await openEditedPreview(page)
+  await page.getByRole('button', { name: /^Reload/ }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
-  await expect(status).toHaveValue('completed')
+  await expect(observation).toHaveValue(editedObservation)
 
-  await page.getByRole('button', { name: /^Reload\b/ }).click()
+  await page.getByRole('button', { name: /^Reload/ }).click()
   await dialog.getByRole('button', { name: 'Save and continue' }).click()
   await expect(dialog).toBeHidden()
-  await expect(status).toHaveValue('completed')
-  expect((await savedSession(page)).status).toBe('completed')
+  await expect(observation).toHaveValue(editedObservation)
+  expect((await savedSession(page)).notes[0].text).toBe(editedObservation)
 
-  await status.selectOption('draft')
-  await page.getByRole('button', { name: /^Reload\b/ }).click()
+  await observation.fill('A change to discard.')
+  await page.getByRole('button', { name: /^Reload/ }).click()
   await dialog.getByRole('button', { name: 'Discard changes' }).click()
-  await expect(status).toHaveValue('completed')
+  await expect(observation).toHaveValue(editedObservation)
 })
 
 test('recording switch preserves changes when cancelled and saves before switching', async ({ page }) => {
-  await openPreview(page)
-  await page.getByLabel('Session status', { exact: true }).selectOption('completed')
+  const observation = await openEditedPreview(page)
   const recording = page.getByRole('combobox', { name: 'Recording', exact: true })
   await recording.selectOption(secondRecording)
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(recording).toHaveValue(firstRecording)
+  await expect(observation).toHaveValue(editedObservation)
   await recording.selectOption(secondRecording)
   await page.getByRole('dialog').getByRole('button', { name: 'Save and continue' }).click()
   await expect(recording).toHaveValue(secondRecording)
-  expect((await savedSession(page)).status).toBe('completed')
+  expect((await savedSession(page)).notes[0].text).toBe(editedObservation)
 })
 
 test('changing preview role warns before discarding and stops warning after a successful save', async ({ page }) => {
-  await openPreview(page)
-  await page.getByLabel('Session status', { exact: true }).selectOption('completed')
+  await openEditedPreview(page)
   page.once('dialog', dialog => dialog.dismiss())
   await page.getByLabel('Preview as', { exact: true }).selectOption('researcher')
   await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible()
@@ -54,12 +51,11 @@ test('changing preview role warns before discarding and stops warning after a su
 })
 
 test('changing preview role discards changes only after explicit confirmation', async ({ page }) => {
-  await openPreview(page)
-  await page.getByLabel('Session status', { exact: true }).selectOption('completed')
+  await openEditedPreview(page)
   page.once('dialog', dialog => dialog.accept())
   await page.getByLabel('Preview as', { exact: true }).selectOption('researcher')
   await expect(page.getByRole('heading', { name: 'Review', exact: true, level: 1 })).toBeVisible()
-  expect(await savedSession(page)).toBeNull()
+  expect((await savedSession(page)).notes[0].text).toBe(originalObservation)
 })
 
 test('a researcher starts on Review without opening the facilitator workspace', async ({ page }) => {
@@ -93,23 +89,22 @@ test('a failed preview recording save shows an error and allows retry', async ({
   await page.evaluate(() => { Storage.prototype.setItem = window.originalRecordingWrite })
   await page.getByRole('button', { name: /Try again/ }).click()
   await expect(page.locator('form')).toBeHidden()
-  await expect(page.locator('.catalog-row').filter({ hasText: 'SYNTHETIC-RETRY-001' })).toBeVisible()
+  await expect(page.getByText('SYNTHETIC-RETRY-001', { exact: true })).toBeVisible()
 })
 
 test('browser refresh warns about unsaved changes and preserves them when cancelled', async ({ page }) => {
-  await openPreview(page)
-  await page.getByLabel('Session status', { exact: true }).selectOption('completed')
+  await openEditedPreview(page)
   const dialogPromise = page.waitForEvent('dialog')
   await page.evaluate(() => { setTimeout(() => window.location.reload(), 0) })
   const dialog = await dialogPromise
   expect(dialog.type()).toBe('beforeunload')
   await dialog.dismiss()
-  await expect(page.getByLabel('Session status', { exact: true })).toHaveValue('completed')
+  await expect(page.getByRole('textbox', { name: 'Observation at 00:12', exact: true })).toHaveValue(editedObservation)
   await page.getByRole('button', { name: /Save notes/ }).click()
   await expect(page.locator('.save-state')).toHaveText('Saved')
   await page.reload()
   await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption(firstRecording)
-  await expect(page.getByLabel('Session status', { exact: true })).toHaveValue('completed')
+  await expect(page.getByRole('textbox', { name: 'Observation at 00:12', exact: true })).toHaveValue(editedObservation)
 })
 
 test('unfinished note cannot be omitted from a save or overwritten by another capture', async ({ page }) => {
@@ -196,4 +191,34 @@ test('failed local save retains observations, blocks save-and-switch, and can be
   expect((await savedSession(page)).notes[0].text).toBe('Keep this observation after storage failure.')
   await page.getByRole('button', { name: /^Reload\b/ }).click()
   await expect(page.getByLabel(/Observation at/)).toHaveValue('Keep this observation after storage failure.')
+})
+
+test('a failed shared session load shows its error and retries the selected recording', async ({ page }) => {
+  await blockExternalRequests(page)
+  await page.route('**/src/lib/supabaseClient.js', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: [
+      "export const supabaseConfigured = false, supabaseUrl = '', supabaseAnonKey = '', VIDEO_BUCKET = 'trusted-advisor-videos';",
+      "export const supabase = { from(table) {",
+      "  const query = { select() { return query }, eq() { return query },",
+      "    order() { return Promise.resolve({ data: [{ id: 'synthetic-only-recording', recording_code: 'SYNTHETIC-ONLY', video_status: 'ready' }], error: null }) },",
+      "    maybeSingle() {",
+      "      window.syntheticSessionReads = (window.syntheticSessionReads || 0) + 1;",
+      "      return Promise.resolve({ data: null, error: window.syntheticSessionReads === 1 ? { message: 'Synthetic temporary connection failure' } : null });",
+      "    }",
+      "  }; return query;",
+      "} };",
+    ].join('\n'),
+  }))
+  await page.goto('/tests/fixtures/shared-facilitator.html')
+  const workspace = page.locator('#shared-facilitator')
+  const recording = workspace.getByRole('combobox', { name: 'Recording', exact: true })
+  await recording.selectOption('synthetic-only-recording')
+  await expect(workspace.getByRole('alert')).toContainText('Synthetic temporary connection failure')
+  await expect(recording).toHaveValue('synthetic-only-recording')
+  await workspace.getByRole('button', { name: 'Open', exact: true }).click()
+  await expect(workspace.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible()
+  await expect(workspace.getByRole('alert')).toBeHidden()
+  await expect(workspace.getByRole('button', { name: 'Reload', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => window.syntheticSessionReads)).toBe(2)
 })

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { firstRecording, secondRecording, storageKey, openPreview, savedSession, attachSyntheticVideo, blockExternalRequests } from './helpers/preview.js'
+import { firstRecording, secondRecording, storageKey, openPreview, savedSession, attachSyntheticVideo, blockExternalRequests, openEditedPreview, editedObservation } from './helpers/preview.js'
 
 function syntheticSession(recordingId = firstRecording) {
   return {
@@ -174,8 +174,7 @@ test('failed reset stays in the dialog and preserves the damaged data', async ({
 })
 
 test('unsaved-changes dialog keeps keyboard focus inside and restores its trigger', async ({ page }) => {
-  await openPreview(page)
-  await page.getByLabel('Session status', { exact: true }).selectOption('completed')
+  await openEditedPreview(page)
   const trigger = page.getByRole('button', { name: /^Reload\b/ })
   await trigger.click()
   const dialog = page.getByRole('dialog', { name: 'Save before continuing?' })
@@ -191,7 +190,7 @@ test('unsaved-changes dialog keeps keyboard focus inside and restores its trigge
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
   await expect(trigger).toBeFocused()
-  await expect(page.getByLabel('Session status', { exact: true })).toHaveValue('completed')
+  await expect(page.getByRole('textbox', { name: 'Observation at 00:12', exact: true })).toHaveValue(editedObservation)
 
   const recording = page.getByRole('combobox', { name: 'Recording', exact: true })
   await recording.focus()
