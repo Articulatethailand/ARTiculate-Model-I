@@ -30,7 +30,7 @@ test('suggestions come from possible matches, features named in the doubt and th
   assert.deepEqual(suggestedFeatures(both.features[1], both, features), ['G010'])
 })
 
-test('review decisions keep, change, remove and add features only on reviewed notes', () => {
+test('review decisions keep, change, remove and add features, ticked or not', () => {
   const tags = {
     n1: tag('n1', [unsure('G040', 'Could be I032.'), unsure('G010', 'Might be G020.')]),
     n2: tag('n2', [unsure('G005', 'Unclear.')], { possible_features: [{ feature_id: 'G020', evidence: 'cost worry', evidence_verified: true, doubt: 'maybe', requires_review: true }] }),
@@ -54,10 +54,12 @@ test('review decisions keep, change, remove and add features only on reviewed no
   assert.equal(out.n3.new_behaviour, '')
   assert.equal('new_behaviour_view' in out.n3, false)
   assert.deepEqual(out.n3.features.map((f) => [f.feature_id, f.evidence, f.reviewed.decision]), [['G010', 'Spoke very fast, hard to follow.', 'added']])
-  // n4 was not ticked as reviewed, so its decision is not applied yet. n5 could not be read
-  assert.equal(out.n4, tags.n4)
+  // n4 was not ticked as reviewed, its decision is still used. n5 could not be read
+  assert.deepEqual(out.n4.features, [])
+  assert.equal(out.n4.reviewed.confirmed, false)
+  assert.equal(out.n1.reviewed.confirmed, true)
   assert.equal(out.n5, tags.n5)
-  assert.deepEqual(changes.map((c) => c.note_id), ['n1', 'n1', 'n2', 'n3', 'n3'])
+  assert.deepEqual(changes.map((c) => c.note_id), ['n1', 'n1', 'n2', 'n3', 'n3', 'n4'])
   assert.match(changes[0].change, /Changed G040 Check understanding to I032/)
   // the run that was reviewed keeps the model's own tags
   assert.equal(tags.n1.features[0].feature_id, 'G040')
@@ -88,4 +90,17 @@ test('reviewed notes are not flagged again and their decisions are what gets cou
   assert.deepEqual(counted.items.map((item) => item.key).sort(), ['G005', 'G010', 'I032'])
   // the kept tag counts even though the model's quote was not found in the note
   assert.equal(counted.totals.unverified_tags, 0)
+})
+
+test('on a note not ticked as reviewed, only the matches a person decided are settled', () => {
+  const tags = { n1: tag('n1', [unsure('G040', 'Could be I032.'), unsure('G010', 'Might be G020.')], { new_behaviour: 'Draws a timeline.' }) }
+  const { tags: out, changes } = applyReviewEdits(tags, { reviewedIds: [], edits: { n1: { features: { G040: 'change:I032' } } }, features })
+  assert.equal(changes.length, 1)
+  assert.equal(out.n1.features[1].reviewed, undefined)
+  const reasons = findReviewItems(Object.values(out), {}, features)[0].reasons
+  // the changed match is settled, the untouched one and the new behaviour are still flagged
+  assert.deepEqual(reasons.map((reason) => [reason.kind, reason.feature_id || null]), [['doubt', 'G010'], ['new', null]])
+  // ticking the note confirms the rest
+  const ticked = applyReviewEdits(tags, { reviewedIds: ['n1'], edits: { n1: { features: { G040: 'change:I032' } } }, features }).tags
+  assert.equal(findReviewItems(Object.values(ticked), {}, features).length, 0)
 })
