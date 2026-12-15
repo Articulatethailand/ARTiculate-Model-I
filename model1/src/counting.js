@@ -72,7 +72,8 @@ export function countFeatures(results, catalogue, { eventWindowSeconds = 20, exa
         facilitator_id: result.facilitator_id,
         timestamp_seconds: result.timestamp_seconds,
       }
-      if (!tag.evidence_verified) {
+      // a tag a person kept or added during review counts, even if the model's quote was off
+      if (!tag.evidence_verified && !tag.reviewed) {
         unverified.push(row)
         continue
       }
@@ -94,6 +95,7 @@ export function countFeatures(results, catalogue, { eventWindowSeconds = 20, exa
       name: feature.name,
       description: feature.behaviour,
       source_category: byId.get(feature.id).category,
+      linked_general_id: feature.linked_general_id || null,
       research_basis: feature.research_basis,
       competency_ids: feature.competency_ids,
       lg_ids: feature.lg_ids,
@@ -129,6 +131,19 @@ export function countFeatures(results, catalogue, { eventWindowSeconds = 20, exa
       observations: [observation],
     })
   })
+
+  // A general and industry tag can share a note. Expose the overlap to synthesis;
+  // the existence of a link alone does not mean every note describes the same event.
+  const itemByKey = new Map(items.map((item) => [item.key, item]))
+  for (const item of items) item.related_features = []
+  for (const item of items) {
+    const general = itemByKey.get(item.linked_general_id)
+    if (!general) continue
+    const generalNotes = new Set(general.note_ids)
+    const shared = item.note_ids.filter((id) => generalNotes.has(id)).length
+    item.related_features.push({ feature_id: general.key, shared_note_count: shared })
+    general.related_features.push({ feature_id: item.key, shared_note_count: shared })
+  }
 
   return {
     items,
