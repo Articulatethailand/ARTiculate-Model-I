@@ -204,7 +204,7 @@ function RunCard({ canRun, blockers, prepared, live, running, onRun, onStop }) {
       : <>
         <p className="sd-help">{prepared ? `${prepared.notes.length} notes selected. Processing time depends on the API.` : 'Choose the notes and the feature list first.'}</p>
         {blockers.length > 0 && <ul className="sd-blockers">{blockers.map((text) => <li key={text}>{text}</li>)}</ul>}
-        <button className="button button-primary" type="button" disabled={!canRun} onClick={onRun}>Find signals <span>↗</span></button>
+        <button className="button button-primary" type="button" disabled={!canRun} onClick={onRun}>Find signals</button>
       </>}
   </section>
 }
@@ -443,13 +443,12 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
   return <section className="sd-results">
     <div className="sd-results-head">
       <div>
-        <div className="section-kicker">RESULTS</div>
         <h2>{run.label}</h2>
         <div className="sd-run-meta"><StatusBadge status={status} /><span>{new Date(run.created_at).toLocaleString()}</span>{provenance.tagging_model && <span>{provenance.tagging_model} + {provenance.synthesis_model}</span>}</div>
       </div>
       <div className="dashboard-actions">
         {(status === 'stopped' || status === 'failed' || status === 'interrupted') && <button className="button button-primary" type="button" disabled={!canResume} onClick={onResume}>Resume</button>}
-        {output && <button className="button button-primary" type="button" disabled={!selectedIds.length} onClick={() => download(`signal_catalogue_${run.id}${selectedIds.length < allIds.length ? `_${selectedIds.length}-signals` : ''}.json`, forModel2())}>Download for Model 2 ({selectedIds.length}) <span>↓</span></button>}
+        {output && <button className="button button-primary" type="button" disabled={!selectedIds.length} onClick={() => download(`signal_catalogue_${run.id}${selectedIds.length < allIds.length ? `_${selectedIds.length}-signals` : ''}.json`, forModel2())}>Download for Model 2 ({selectedIds.length})</button>}
         {output && onModel2 && <button className="button button-secondary" type="button" disabled={!selectedIds.length} onClick={() => onModel2({selected: forModel2(), full: output})}>Open in Model 2</button>}
         {output && <button className="button button-secondary" type="button" onClick={() => download(`signal_discovery_run_${run.id}.json`, { signal_catalogue: output, for_model_2: forModel2(), tags: Object.values(run.tags || {}), totals: run.totals || null, run_log: run.runLog || null, evaluation: run.evaluation || null, reviewed_from: run.config?.reviewedFrom || null, review_changes: run.review_changes || null })}>Download everything</button>}
         {onDelete && <button className="button button-secondary" type="button" onClick={onDelete}>Delete</button>}
@@ -809,13 +808,12 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   }
 
   return <>
-    <section className="page-intro aggregate-intro">
+    <header className="page-head">
       <div>
-        <div className="eyebrow">SIGNAL DISCOVERY</div>
-        <h1>What did facilitators notice?</h1>
-        <p className="intro-copy">Find which communication signals appear in facilitators' notes, grouped and ranked for the rubric. The result is the input for Model 2.</p>
+        <h1>Signal Discovery</h1>
+        <p className="page-sub">Find which communication signals appear in facilitators' notes, grouped and ranked for the rubric. The result feeds Model 2.</p>
       </div>
-    </section>
+    </header>
 
     <div className="sd-steps">
       <ComputerCheck api={api} onCheck={checkApi} />
@@ -825,7 +823,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
 
     <section className="sd-runs">
       <div className="dashboard-toolbar">
-        <div><div className="section-kicker">SAVED RESULTS AND EXAMPLE</div><h2>Runs</h2></div>
+        <div><h2>Runs</h2></div>
         <div className="dashboard-actions">
           <input ref={openInput} className="visually-hidden" type="file" multiple accept=".json,.jsonl" onChange={onOpenFiles} />
           <button className="button button-secondary" type="button" onClick={() => openInput.current?.click()}>Open results from files</button>
