@@ -72,7 +72,8 @@ export function countFeatures(results, catalogue, { eventWindowSeconds = 20, exa
         facilitator_id: result.facilitator_id,
         timestamp_seconds: result.timestamp_seconds,
       }
-      if (!tag.evidence_verified) {
+      // a tag a person kept or added during review counts, even if the model's quote was off
+      if (!tag.evidence_verified && !tag.reviewed) {
         unverified.push(row)
         continue
       }

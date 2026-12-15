@@ -54,6 +54,7 @@ export async function runModel1(client, {
   generatedBy,
   dataStatus,
   inputs = {},
+  reviewedFrom = null,
   eventWindowSeconds = 20,
   think = false,
   numCtx,
@@ -119,6 +120,8 @@ export async function runModel1(client, {
     notes_analysed: results.length,
     facilitators: new Set(results.map((result) => result.facilitator_id)).size,
     recordings: new Set(results.map((result) => result.recording_id)).size,
+    // set when the run was rebuilt from a person's review of an earlier run
+    ...(reviewedFrom ? { reviewed_from: reviewedFrom } : {}),
   }
   const synthesis = await synthesise(client, {
     model: synthesisModel,

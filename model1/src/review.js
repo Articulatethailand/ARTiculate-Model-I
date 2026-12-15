@@ -46,6 +46,8 @@ export function findReviewItems(results, checks = {}, features = new Map()) {
     const reasons = []
     if (result.error) {
       reasons.push({ kind: 'failed', text: `The model could not read this note: ${result.error}` })
+    } else if (result.reviewed) {
+      // a person already checked this note and the run was rebuilt from their decisions
     } else {
       for (const tag of result.features || []) {
         if (tag.doubt) reasons.push({ kind: 'doubt', feature_id: tag.feature_id, text: `Unsure about ${nameOf(features, tag.feature_id)}: ${tag.doubt}` })

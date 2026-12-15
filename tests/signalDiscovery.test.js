@@ -203,6 +203,24 @@ test('background checkpoints can be recovered after the server stops', async () 
   assert.equal(restarted.list().length, 0)
 })
 
+test('a rebuild after review goes straight to the signals without reading the notes again', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'signal-rebuild-'))
+  const client = fakeOllama()
+  const jobs = createSignalJobs({ dir, clientFactory: () => client })
+  // tags as the page sends them after review: every note already read, one changed by a person
+  const tags = Object.fromEntries(notes.map((note) => [note.note_id, { note_id: note.note_id, recording_id: note.recording_id, facilitator_id: note.facilitator_id, timestamp_seconds: note.timestamp_seconds, relevant: true, new_behaviour: '', features: [{ feature_id: 'G010', evidence: note.text.slice(0, 8), evidence_verified: true, confidence: 'medium', doubt: 'Could be another feature.' }] }]))
+  tags.n1 = { ...tags.n1, reviewed: { at: '2026-12-15T00:00:00Z' }, features: [{ ...tags.n1.features[0], confidence: null, doubt: '', reviewed: { decision: 'changed', from: 'G020' } }] }
+  const run = { ...newRun('rebuilt'), tags, config: { ...newRun('rebuilt').config, reviewedFrom: { run_id: 'r-before', label: 'before', notes_reviewed: 1, changes: 1 } } }
+  jobs.start({ run, notes, catalogue })
+  while (jobs.get('rebuilt').run.status === 'running') await new Promise((resolve) => setTimeout(resolve, 5))
+  const done = jobs.get('rebuilt').run
+  assert.equal(done.status, 'done')
+  assert.equal(client.calls.filter((content) => content.startsWith('Facilitator note')).length, 0)
+  assert.deepEqual(done.output.provenance.reviewed_from, { run_id: 'r-before', label: 'before', notes_reviewed: 1, changes: 1 })
+  // the reviewed note is no longer flagged, the other two still are
+  assert.deepEqual(done.review.map((item) => item.note_id).sort(), ['n2', 'n3'])
+})
+
 test('an interrupted server job is shown as resumable after restart', () => {
   const dir = mkdtempSync(join(tmpdir(), 'signal-interrupted-'))
   const job = { run: { ...newRun('interrupted'), status: 'running' }, notes, catalogue, progress: { stage: 'tagging' } }

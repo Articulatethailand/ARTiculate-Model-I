@@ -101,6 +101,21 @@
 .sd-review-item .sd-toggle { margin-top: 8px; }
 .sd-review-done { opacity: .6; }
 .sd-review-note { margin: 4px 0 6px; color: var(--ink); font-size: 12px; line-height: 1.5; }
+/* review decisions on a note, and the rebuild from them */
+.sd-decisions { display: grid; gap: 6px; margin-top: 8px; padding: 8px 10px; background: var(--paper-warm); border-radius: 6px; }
+.sd-decisions .sd-label { margin: 0 0 2px; }
+.sd-decision { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 280px); align-items: center; gap: 10px; color: var(--ink-soft); font-size: 12px; }
+.sd-decision select { width: 100%; min-width: 0; padding: 5px 6px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.sd-decision .text-button { justify-self: start; }
+.sd-rebuild { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; padding: 12px 14px; background: var(--green-pale); border: 1px solid #cfe7d8; border-radius: 10px; }
+.sd-rebuild strong { color: var(--ink-deep); font: 700 14px Manrope, sans-serif; }
+.sd-rebuild .sd-help { margin: 4px 0 0; }
+.sd-rebuild .button { flex: 0 0 auto; }
+.sd-changes, .sd-rebuilt { font-size: 12px; }
+.sd-changes summary, .sd-rebuilt summary { cursor: pointer; }
+.sd-changes ul, .sd-rebuilt ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.5; }
+.sd-rebuilt { display: block; }
+@media (max-width: 700px) { .sd-decision { grid-template-columns: 1fr; } .sd-rebuild { flex-direction: column; } }
 .sd-pickbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; padding: 10px 12px; color: var(--ink-soft); background: var(--orange-pale); border: 1px solid var(--line); border-radius: 8px; font-size: 12px; }
 .sd-pickbar strong { color: var(--ink-deep); }
 .sd-pickbar-actions { display: flex; gap: 14px; }
