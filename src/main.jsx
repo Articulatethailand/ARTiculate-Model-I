@@ -66,6 +66,45 @@ function storageSafeName(value) {
   return String(value || 'video').trim().replace(/[^a-z0-9._-]+/gi, '_').replace(/^_+|_+$/g, '') || 'video'
 }
 
+let youtubeApiPromise
+
+function getYouTubeVideoId(value) {
+  if (!value) return ''
+  try {
+    const url = new URL(value)
+    const hostname = url.hostname.toLowerCase().replace(/^www\./, '')
+    if (hostname === 'youtu.be') return url.pathname.slice(1).split('/')[0] || ''
+    if (hostname !== 'youtube.com' && hostname !== 'm.youtube.com') return ''
+    if (url.pathname === '/watch') return url.searchParams.get('v') || ''
+    const match = url.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/)
+    return match?.[1] || ''
+  } catch {
+    return ''
+  }
+}
+
+function loadYouTubeIframeApi() {
+  if (typeof window === 'undefined') return Promise.reject(new Error('YouTube playback is only available in a browser.'))
+  if (window.YT?.Player) return Promise.resolve(window.YT)
+  if (youtubeApiPromise) return youtubeApiPromise
+  youtubeApiPromise = new Promise((resolve, reject) => {
+    const previousReadyHandler = window.onYouTubeIframeAPIReady
+    window.onYouTubeIframeAPIReady = () => {
+      previousReadyHandler?.()
+      if (window.YT?.Player) resolve(window.YT)
+      else reject(new Error('The YouTube player could not be initialized.'))
+    }
+    const script = document.querySelector('script[src="https://www.youtube.com/iframe_api"]') || document.createElement('script')
+    if (!script.src) {
+      script.src = 'https://www.youtube.com/iframe_api'
+      script.async = true
+      document.head.appendChild(script)
+    }
+    script.onerror = () => reject(new Error('The YouTube player could not be loaded.'))
+  })
+  return youtubeApiPromise
+}
+
 function getVideoDuration(file) {
   return new Promise((resolve) => {
     const objectUrl = URL.createObjectURL(file)
@@ -521,11 +560,10 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
   function addNote(note) { updateSession((current) => ({ ...current, notes: [...current.notes, note] })) }
   function updateNote(noteId, text) { updateSession((current) => ({ ...current, notes: current.notes.map((note) => note.id === noteId ? { ...note, text } : note) })) }
   function deleteNote(noteId) { updateSession((current) => ({ ...current, notes: current.notes.filter((note) => note.id !== noteId) })); notify('Observation deleted.') }
-  function updateStatus(status) { updateSession((current) => ({ ...current, status })) }
   function cancelDraft() { setDraft(null); setSaveError('') }
 
-  async function saveSession() {
-    if (!session || saveState === 'saving') return false
+  async function saveSession(sessionToSave = session) {
+    if (!sessionToSave || saveState === 'saving') return false
     if (draft) {
       const message = 'Add or cancel the unfinished observation before saving the session.'
       setSaveError(message)
@@ -536,8 +574,8 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
     setSaveError('')
     if (previewMode) {
       try {
-        const savedSession = normalisePreviewSessionDates(session, true)
-        window.localStorage.setItem(previewStorageKey(session.recordingId), JSON.stringify(savedSession))
+        const savedSession = normalisePreviewSessionDates(sessionToSave, true)
+        window.localStorage.setItem(previewStorageKey(sessionToSave.recordingId), JSON.stringify(savedSession))
         setSession(savedSession)
         setSaveState('saved')
         notify('Saved in local preview mode. This is not shared.')
@@ -550,27 +588,27 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
       }
     }
     try {
-      if (session.serverUpdatedAt) {
-        const { data: latest, error: latestError } = await supabase.from('annotation_sessions').select('updated_at').eq('id', session.id).maybeSingle()
+      if (sessionToSave.serverUpdatedAt) {
+        const { data: latest, error: latestError } = await supabase.from('annotation_sessions').select('updated_at').eq('id', sessionToSave.id).maybeSingle()
         if (latestError) throw latestError
-        if (latest?.updated_at && latest.updated_at !== session.serverUpdatedAt) {
+        if (latest?.updated_at && latest.updated_at !== sessionToSave.serverUpdatedAt) {
           setSaveState('conflict')
           setSaveError('This session changed in another browser. Reload it before saving so no notes are silently overwritten.')
           return false
         }
       }
-      const { data: saved, error: sessionError } = await supabase.from('annotation_sessions').upsert({ id: session.id, recording_id: session.recordingId, facilitator_id: user.id, status: session.status, video_filename: session.videoFilename || null }, { onConflict: 'id' }).select('id,created_at,updated_at').single()
+      const { data: saved, error: sessionError } = await supabase.from('annotation_sessions').upsert({ id: sessionToSave.id, recording_id: sessionToSave.recordingId, facilitator_id: user.id, status: sessionToSave.status, video_filename: sessionToSave.videoFilename || null }, { onConflict: 'id' }).select('id,created_at,updated_at').single()
       if (sessionError) throw sessionError
-      const { data: existingNotes, error: existingError } = await supabase.from('notes').select('id').eq('session_id', session.id)
+      const { data: existingNotes, error: existingError } = await supabase.from('notes').select('id').eq('session_id', sessionToSave.id)
       if (existingError) throw existingError
-      const currentIds = new Set(session.notes.map((note) => note.id))
+      const currentIds = new Set(sessionToSave.notes.map((note) => note.id))
       const removedIds = (existingNotes || []).map((note) => note.id).filter((id) => !currentIds.has(id))
       if (removedIds.length) {
         const { error } = await supabase.from('notes').delete().in('id', removedIds)
         if (error) throw error
       }
-      if (session.notes.length) {
-        const { error } = await supabase.from('notes').upsert(session.notes.map((note) => ({ id: note.id, session_id: saved.id, timestamp_seconds: Number(note.timestampSeconds), note_text: note.text || '' })), { onConflict: 'id' })
+      if (sessionToSave.notes.length) {
+        const { error } = await supabase.from('notes').upsert(sessionToSave.notes.map((note) => ({ id: note.id, session_id: saved.id, timestamp_seconds: Number(note.timestampSeconds), note_text: note.text || '' })), { onConflict: 'id' })
         if (error) throw error
       }
       setSession((current) => ({ ...current, id: saved.id, createdAt: saved.created_at, serverUpdatedAt: saved.updated_at }))
@@ -583,6 +621,18 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
       notify(`Save failed: ${notifyError(error)}`, 'error')
       return false
     }
+  }
+
+  async function completeSession() {
+    if (!session || draft) {
+      const message = 'Add or cancel the unfinished observation before completing the session.'
+      setSaveError(message)
+      notify(message, 'error')
+      return false
+    }
+    const completedSession = { ...session, status: 'completed' }
+    setSession(completedSession)
+    return saveSession(completedSession)
   }
 
   async function confirmSwitch(saveFirst) {
@@ -613,20 +663,27 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
     <section className="page-intro compact-page-intro"><div><div className="eyebrow">ANNOTATE</div><h1>Choose a recording</h1></div></section>
     <section className="session-card recording-picker-card"><div className="session-card-top"><div><h2>Recording</h2></div>{!previewMode && <div className="signed-in-meta"><span>Signed in as</span><strong>{profile.display_name || profile.email || user.email}</strong></div>}</div><div className="recording-picker-row"><label className="field-label"><span className="visually-hidden">Recording</span><select aria-label="Recording" value={selectedRecordingId} onChange={(event) => requestRecordingChange(event.target.value)} disabled={loadingRecordings || loadingSession || saving}><option value="" disabled>{loadingRecordings ? 'Loading recordings…' : recordings.length ? 'Choose a recording' : 'No recordings assigned'}</option>{recordings.map((recording) => <option key={recording.id} value={recording.id}>{recording.recording_code}{recording.display_name ? ` — ${recording.display_name}` : ''}</option>)}</select></label><button className="button button-primary session-submit" type="button" onClick={() => requestRecordingChange(selectedRecordingId, true)} disabled={!selectedRecording || loadingSession || saving}>{loadingSession ? 'Opening…' : session ? 'Reload' : 'Open'} <span>↗</span></button></div>{!previewMode && !loadingRecordings && !recordings.length && <p className="setup-inline-note">No recordings are assigned to this account yet.</p>}</section>
     {previewLoadFailure && <section className="preview-recovery" aria-label="Local preview recovery"><div role="alert"><h2>Could not open saved local preview</h2><p>{previewLoadFailure.message}</p></div><p>Your saved data has not been changed. You can retry, choose another recording, or explicitly reset only this recording’s saved local preview.</p><div className="confirm-actions"><button className="button button-secondary" type="button" onClick={() => openSession(previewLoadFailure.recordingId)} disabled={loadingSession}>Retry opening preview</button><button className="button button-secondary" type="button" onClick={() => { setResetPreviewError(''); setResetDialogOpen(true) }}>Reset saved local preview…</button></div></section>}
-    {!session && !previewLoadFailure ? <section className="empty-workspace"><p>Select a recording above to begin.</p></section> : session ? <AnnotationWorkspace onCancelDraft={cancelDraft} draft={draft} setDraft={setDraft} session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={retryPlayback} handleVideoFile={previewMode ? handleVideoFile : null} addNote={addNote} updateNote={updateNote} deleteNote={deleteNote} updateStatus={updateStatus} onSave={saveSession} saveState={draft && ['idle', 'saved'].includes(saveState) ? 'unsaved' : saveState} saveError={saveError} previewMode={previewMode} notify={notify} /> : null}
+    {!session && !previewLoadFailure ? <section className="empty-workspace"><p>Select a recording above to begin.</p></section> : session ? <AnnotationWorkspace onCancelDraft={cancelDraft} draft={draft} setDraft={setDraft} session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={retryPlayback} handleVideoFile={previewMode ? handleVideoFile : null} addNote={addNote} updateNote={updateNote} deleteNote={deleteNote} onComplete={completeSession} onSave={saveSession} saveState={draft && ['idle', 'saved'].includes(saveState) ? 'unsaved' : saveState} saveError={saveError} previewMode={previewMode} notify={notify} /> : null}
     {resetDialogOpen && <PreviewResetDialog busy={resettingPreview} error={resetPreviewError} onCancel={() => setResetDialogOpen(false)} onReset={resetSavedPreview} />}{switchDialogOpen && <SwitchDialog saving={saving} onSave={() => confirmSwitch(true)} onDiscard={() => confirmSwitch(false)} onCancel={() => { setSwitchDialogOpen(false); setPendingRecordingId('') }} />}{toast && <div className={`toast toast-${toast.tone}`} role="status" aria-live="polite">{toast.message}</div>}
   </>
 }
 
-function AnnotationWorkspace({ onCancelDraft, draft, setDraft, session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, addNote, updateNote, deleteNote, updateStatus, onSave, saveState, saveError, previewMode, notify }) {
+function AnnotationWorkspace({ onCancelDraft, draft, setDraft, session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, addNote, updateNote, deleteNote, onComplete, onSave, saveState, saveError, previewMode, notify }) {
   const videoRef = useRef(null)
+  const youtubePlayerRef = useRef(null)
   const composerRef = useRef(null)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [readyVideoUrl, setReadyVideoUrl] = useState(null)
+  const youtubeVideoId = getYouTubeVideoId(videoUrl)
   const notes = sortNotes(session.notes)
 
-  useEffect(() => { setCurrentTime(0); setDuration(0); setReadyVideoUrl(null) }, [videoUrl])
+  useEffect(() => {
+    youtubePlayerRef.current = null
+    setCurrentTime(0)
+    setDuration(0)
+    setReadyVideoUrl(null)
+  }, [videoUrl])
   useEffect(() => { if (draft) window.requestAnimationFrame(() => composerRef.current?.focus()) }, [draft?.id])
 
   const canCapture = Boolean(videoUrl && readyVideoUrl === videoUrl && !loadingVideo && !playbackError)
@@ -636,10 +693,18 @@ function AnnotationWorkspace({ onCancelDraft, draft, setDraft, session, videoUrl
     if (video && video.readyState >= 2 && !video.error && !video.seeking) setReadyVideoUrl(videoUrl)
   }
 
+  function youtubePlaybackReady(player) {
+    youtubePlayerRef.current = player
+    setDuration(Number(player.getDuration()) || 0)
+    setReadyVideoUrl(videoUrl)
+  }
+
   function captureNote() {
     if (draft) { composerRef.current?.focus(); return }
-    const seconds = videoRef.current?.currentTime
-    if (!canCapture || !videoRef.current || videoRef.current.readyState < 2 || videoRef.current.error || videoRef.current.seeking || !Number.isFinite(seconds)) { notify('Open a playable video before capturing a timestamp.', 'error'); return }
+    const seconds = youtubeVideoId ? youtubePlayerRef.current?.getCurrentTime() : videoRef.current?.currentTime
+    const nativeVideoReady = videoRef.current && videoRef.current.readyState >= 2 && !videoRef.current.error && !videoRef.current.seeking
+    const youtubeReady = youtubeVideoId && youtubePlayerRef.current
+    if (!canCapture || (!nativeVideoReady && !youtubeReady) || !Number.isFinite(seconds)) { notify('Open a playable video before capturing a timestamp.', 'error'); return }
     setDraft({ id: makeUuid(), timestampSeconds: Math.round(seconds * 100) / 100, text: '' })
   }
   function saveDraft() {
@@ -648,9 +713,16 @@ function AnnotationWorkspace({ onCancelDraft, draft, setDraft, session, videoUrl
     setDraft(null)
     notify(`Observation added at ${formatTime(draft.timestampSeconds)}. Save the session when ready.`)
   }
-  function seekTo(seconds) { if (videoRef.current) { videoRef.current.currentTime = seconds; videoRef.current.focus(); setCurrentTime(seconds) } }
+  function seekTo(seconds) {
+    if (youtubeVideoId && youtubePlayerRef.current) {
+      youtubePlayerRef.current.seekTo(seconds, true)
+      setCurrentTime(seconds)
+      return
+    }
+    if (videoRef.current) { videoRef.current.currentTime = seconds; videoRef.current.focus(); setCurrentTime(seconds) }
+  }
 
-  return <fieldset className="annotation-fields" disabled={saveState === 'saving'}><div className="annotation-layout"><VideoPanel session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={onRetryPlayback} handleVideoFile={handleVideoFile} videoRef={videoRef} currentTime={currentTime} duration={duration} onTimeUpdate={setCurrentTime} onDuration={setDuration} onPlaybackReady={playbackReady} onPlaybackUnavailable={() => setReadyVideoUrl(null)} previewMode={previewMode} /><section className="annotation-column notes-column" aria-label="Facilitator free-text observations"><div className="annotation-toolbar notes-toolbar"><div><div className="section-kicker">FREE-TEXT NOTES</div><h2>Facilitator observations</h2><p className="toolbar-copy">Describe what you notice without selecting a predefined label.</p></div><div className="toolbar-actions"><label className="session-status-control">Session status<select value={session.status} onChange={(event) => updateStatus(event.target.value)} aria-label="Session status"><option value="draft">Draft</option><option value="completed">Completed</option></select></label><SaveStateBadge state={saveState} /></div></div><div className="guidance-strip"><span className="guidance-icon">i</span><span>Record any observations you consider relevant to the interaction. Notes are preserved as written for later analysis.</span></div><div className="note-action-row"><div><strong>{notes.length} observation{notes.length === 1 ? '' : 's'}</strong><span>Sorted by timestamp · multiple notes may share a timestamp</span></div><button className="button button-primary" type="button" onClick={captureNote} disabled={!canCapture || Boolean(draft)}>Add note at current time <span>◷</span></button></div>{draft && <NoteComposer draft={draft} setDraft={setDraft} composerRef={composerRef} onCancel={onCancelDraft} onSave={saveDraft} />}{notes.length ? <div className="notes-list">{notes.map((note) => <NoteCard key={note.id} note={note} updateNote={updateNote} deleteNote={deleteNote} seekTo={seekTo} />)}</div> : <div className="no-results notes-empty"><div className="empty-number">∴</div><h3>No observations yet</h3><p>Start the video, pause when something stands out, then capture the current time and write what you noticed.</p></div>}<SavePanel onSave={onSave} saveState={saveState} saveError={saveError} previewMode={previewMode} noteCount={notes.length} /></section></div></fieldset>
+  return <fieldset className="annotation-fields" disabled={saveState === 'saving'}><div className="annotation-layout"><VideoPanel session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={onRetryPlayback} handleVideoFile={handleVideoFile} videoRef={videoRef} youtubePlayerRef={youtubePlayerRef} youtubeVideoId={youtubeVideoId} currentTime={currentTime} duration={duration} onTimeUpdate={setCurrentTime} onDuration={setDuration} onPlaybackReady={playbackReady} onYouTubeReady={youtubePlaybackReady} onPlaybackUnavailable={() => setReadyVideoUrl(null)} previewMode={previewMode} /><section className="annotation-column notes-column" aria-label="Facilitator free-text observations"><div className="annotation-toolbar notes-toolbar"><div><div className="section-kicker">FREE-TEXT NOTES</div><h2>Facilitator observations</h2><p className="toolbar-copy">Describe what you notice without selecting a predefined label.</p></div><div className="toolbar-actions"><span className={`session-status-badge status-${session.status}`}>{session.status === 'completed' ? 'Completed' : 'In progress'}</span><SaveStateBadge state={saveState} /></div></div><div className="guidance-strip"><span className="guidance-icon">i</span><span>Record any observations you consider relevant to the interaction. Notes are preserved as written for later analysis.</span></div><div className="note-action-row"><div><strong>{notes.length} observation{notes.length === 1 ? '' : 's'}</strong><span>Sorted by timestamp · multiple notes may share a timestamp</span></div><button className="button button-primary" type="button" onClick={captureNote} disabled={!canCapture || Boolean(draft)}>Add note at current time <span>◷</span></button></div>{draft && <NoteComposer draft={draft} setDraft={setDraft} composerRef={composerRef} onCancel={onCancelDraft} onSave={saveDraft} />}{notes.length ? <div className="notes-list">{notes.map((note) => <NoteCard key={note.id} note={note} updateNote={updateNote} deleteNote={deleteNote} seekTo={seekTo} />)}</div> : <div className="no-results notes-empty"><div className="empty-number">∴</div><h3>No observations yet</h3><p>Start the video, pause when something stands out, then capture the current time and write what you noticed.</p></div>}<SavePanel onSave={onSave} onComplete={onComplete} sessionStatus={session.status} saveState={saveState} saveError={saveError} previewMode={previewMode} noteCount={notes.length} /></section></div></fieldset>
 }
 
 function ConfirmationDialog({ labelId, descriptionId, busy, onCancel, children }) {
@@ -701,9 +773,51 @@ function SaveStateBadge({ state }) {
   return <span className={`save-state save-state-${state}`}><span className="save-state-dot" />{labels[state] || labels.idle}</span>
 }
 
-function VideoPanel({ session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, videoRef, currentTime, duration, onTimeUpdate, onDuration, onPlaybackReady, onPlaybackUnavailable, previewMode }) {
+function YouTubePlayer({ videoId, playerRef, onReady, onTimeUpdate, onDuration, onError }) {
+  const containerRef = useRef(null)
+  const callbacksRef = useRef({ onReady, onTimeUpdate, onDuration, onError })
+  callbacksRef.current = { onReady, onTimeUpdate, onDuration, onError }
+
+  useEffect(() => {
+    let active = true
+    let player = null
+    let intervalId = null
+    loadYouTubeIframeApi().then((YT) => {
+      if (!active || !containerRef.current) return
+      player = new YT.Player(containerRef.current, {
+        videoId,
+        playerVars: { enablejsapi: 1, origin: window.location.origin, playsinline: 1, rel: 0 },
+        events: {
+          onReady: (event) => {
+            if (!active) return
+            playerRef.current = event.target
+            callbacksRef.current.onReady(event.target)
+            callbacksRef.current.onDuration(Number(event.target.getDuration()) || 0)
+            intervalId = window.setInterval(() => {
+              if (!active || !playerRef.current) return
+              callbacksRef.current.onTimeUpdate(Number(playerRef.current.getCurrentTime()) || 0)
+              callbacksRef.current.onDuration(Number(playerRef.current.getDuration()) || 0)
+            }, 250)
+          },
+          onError: () => { if (active) callbacksRef.current.onError() },
+        },
+      })
+    }).catch(() => { if (active) callbacksRef.current.onError() })
+
+    return () => {
+      active = false
+      if (intervalId) window.clearInterval(intervalId)
+      if (playerRef.current === player) playerRef.current = null
+      player?.destroy()
+    }
+  }, [videoId, playerRef])
+
+  return <div ref={containerRef} className="youtube-player" aria-label={`YouTube video ${videoId}`} />
+}
+
+function VideoPanel({ session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, videoRef, youtubePlayerRef, youtubeVideoId, currentTime, duration, onTimeUpdate, onDuration, onPlaybackReady, onYouTubeReady, onPlaybackUnavailable, previewMode }) {
   const fileInputRef = useRef(null)
-  return <aside className="video-panel"><div className="video-panel-heading"><div><div className="section-kicker">RECORDING</div><h2>{session.recordingCode}</h2></div><span className="local-pill">{videoIsRemote ? 'Private playback' : 'Local preview'}</span></div><div className="video-frame">{videoUrl ? <video key={videoUrl} ref={videoRef} src={videoUrl} controls onError={() => { onPlaybackUnavailable(); if (!playbackError) onRetryPlayback(true) }} onEmptied={onPlaybackUnavailable} onSeeking={onPlaybackUnavailable} onSeeked={onPlaybackReady} onLoadedData={onPlaybackReady} onCanPlay={onPlaybackReady} onTimeUpdate={(event) => onTimeUpdate(event.currentTarget.currentTime)} onLoadedMetadata={(event) => onDuration(event.currentTarget.duration)} aria-label={`Video for ${session.recordingCode}`} /> : <div className="video-placeholder"><div className="play-glyph">{loadingVideo ? '…' : '▶'}</div><strong>{loadingVideo ? 'Opening private video…' : 'Video unavailable'}</strong><span>{loadingVideo ? 'Refreshing secure playback access.' : 'The researcher may need to finish the upload or restore access.'}</span></div>}</div><div className="video-time-row"><span className="time-current">{formatTime(currentTime)}</span><span className="time-divider">/</span><span>{formatTime(duration)}</span><span className="time-help">Use the native player controls to play, pause and seek</span></div>{playbackError && <div className="playback-error" role="alert"><strong>Playback unavailable.</strong><span>{playbackError}</span><button className="text-button" type="button" onClick={() => { onRetryPlayback(); videoRef.current?.load() }}>Retry playback</button></div>}{handleVideoFile && <><input ref={fileInputRef} className="visually-hidden" type="file" accept="video/*" onChange={handleVideoFile} /><button className="button button-secondary select-video-button" type="button" onClick={() => fileInputRef.current?.click()}><span className="button-icon">＋</span>{videoUrl ? 'Replace local video' : 'Select local video'}</button></>}<div className="filename-block"><span className="file-icon">▧</span><div><span className="file-label">Original filename</span><strong>{videoFileName || session.videoFilename || 'Not available'}</strong></div></div>{!videoIsRemote && !videoUrl && session.videoFilename && <div className="video-reselect-note"><strong>Select this file again after refresh.</strong><span>A matching filename does not prove it is the correct recording.</span></div>}<div className="video-evidence-note"><span className="evidence-dot" />{previewMode ? 'This preview keeps video local.' : 'Private video playback uses a short-lived signed URL. The file is not stored in the browser.'}</div><div className="video-session-meta"><span>Recording</span><strong>{session.recordingCode}</strong><span>Facilitator</span><strong>{session.facilitatorId}</strong><span>Status</span><strong>{SESSION_STATUS_LABELS[session.status]}</strong></div></aside>
+  return <aside className="video-panel"><div className="video-panel-heading"><div><div className="section-kicker">RECORDING</div><h2>{session.recordingCode}</h2></div><span className="local-pill">{youtubeVideoId ? 'YouTube playback' : videoIsRemote ? 'Private playback' : 'Local preview'}</span></div><div className="video-frame">{videoUrl ? youtubeVideoId ? <YouTubePlayer videoId={youtubeVideoId} playerRef={youtubePlayerRef} onReady={onYouTubeReady} onTimeUpdate={onTimeUpdate} onDuration={onDuration} onError={() => { onPlaybackUnavailable(); if (!playbackError) onRetryPlayback(true) }} /> : <video key={videoUrl} ref={videoRef} crossOrigin={videoIsRemote ? 'anonymous' : undefined} src={videoUrl} controls onError={() => { onPlaybackUnavailable(); if (!playbackError) onRetryPlayback(true) }} onEmptied={onPlaybackUnavailable} onSeeking={onPlaybackUnavailable} onSeeked={onPlaybackReady} onLoadedData={onPlaybackReady} onCanPlay={onPlaybackReady} onTimeUpdate={(event) => onTimeUpdate(event.currentTarget.currentTime)} onLoadedMetadata={(event) => onDuration(event.currentTarget.duration)} aria-label={`Video for ${session.recordingCode}`} /> : <div className="video-placeholder"><div className="play-glyph">{loadingVideo ? '…' : '▶'}</div><strong>{loadingVideo ? 'Opening private video…' : 'Video unavailable'}</strong><span>{loadingVideo ? 'Refreshing secure playback access.' : 'The researcher may need to finish the upload or restore access.'}</span></div>}</div><div className="video-time-row"><span className="time-current">{formatTime(currentTime)}</span><span className="time-divider">/</span><span>{formatTime(duration)}</span><span className="time-help">Use the player controls to play, pause and seek</span></div>{playbackError && <div className="playback-error" role="alert"><strong>Playback unavailable.</strong><span>{playbackError}</span><button className="text-button" type="button" onClick={() => { onRetryPlayback(); if (youtubeVideoId && youtubePlayerRef.current) youtubePlayerRef.current.loadVideoById(youtubeVideoId); else videoRef.current?.load() }}>Retry playback</button></div>}{handleVideoFile && <><input ref={fileInputRef} className="visually-hidden" type="file" accept="video/*" onChange={handleVideoFile} /><button className="button button-secondary select-video-button" type="button" onClick={() => fileInputRef.current?.click()}><span className="button-icon">＋</span>{videoUrl ? 'Replace local video' : 'Select local video'}</button></>}<div className="filename-block"><span className="file-icon">▧</span><div><span className="file-label">Original filename</span><strong>{videoFileName || session.videoFilename || 'Not available'}</strong></div></div>{!videoIsRemote && !videoUrl && session.videoFilename && <div className="video-reselect-note"><strong>Select this file again after refresh.</strong><span>A matching filename does not prove it is the correct recording.</span></div>}<div className="video-evidence-note"><span className="evidence-dot" />{youtubeVideoId ? 'YouTube hosts the video. Notes remain in the shared database.' : previewMode ? 'This preview keeps video local.' : 'Private video playback uses a short-lived signed URL. The file is not stored in the browser.'}</div><div className="video-session-meta"><span>Recording</span><strong>{session.recordingCode}</strong><span>Facilitator</span><strong>{session.facilitatorId}</strong><span>Status</span><strong>{SESSION_STATUS_LABELS[session.status]}</strong></div></aside>
 }
 
 function NoteComposer({ draft, setDraft, composerRef, onCancel, onSave }) {
@@ -714,9 +828,9 @@ function NoteCard({ note, updateNote, deleteNote, seekTo }) {
   return <article className="note-card"><div className="note-card-top"><button className="timestamp-link" type="button" onClick={() => seekTo(Number(note.timestampSeconds))} title={`Seek to ${formatTime(Number(note.timestampSeconds))}`}><span>◷</span>{formatTime(Number(note.timestampSeconds))}</button><span className="note-id">{note.id}</span><button className="delete-note" type="button" onClick={() => deleteNote(note.id)}>Delete</button></div><label className="note-edit-label"><span className="visually-hidden">Observation at {formatTime(Number(note.timestampSeconds))}</span><textarea value={note.text} onChange={(event) => updateNote(note.id, event.target.value)} rows="3" /></label></article>
 }
 
-function SavePanel({ onSave, saveState, saveError, previewMode, noteCount }) {
+function SavePanel({ onSave, onComplete, sessionStatus, saveState, saveError, previewMode, noteCount }) {
   const disabled = saveState === 'saving'
-  return <section className="save-panel compact-save-panel"><div><strong>{noteCount} note{noteCount === 1 ? '' : 's'}</strong>{saveError && <div className="save-error" role="alert">{saveError}</div>}</div><button className="button button-primary" type="button" onClick={onSave} disabled={disabled}>{disabled ? 'Saving…' : 'Save notes'} <span>↗</span></button></section>
+  return <section className="save-panel compact-save-panel"><div><strong>{noteCount} note{noteCount === 1 ? '' : 's'}</strong>{saveError && <div className="save-error" role="alert">{saveError}</div>}</div><div className="save-panel-actions">{sessionStatus !== 'completed' && <button className="button button-secondary" type="button" onClick={onComplete} disabled={disabled}>Complete session</button>}<button className="button button-primary" type="button" onClick={onSave} disabled={disabled}>{disabled ? 'Saving…' : 'Save notes'} <span>↗</span></button></div></section>
 }
 
 function ResearcherDashboard({ previewMode = false }) {
@@ -817,6 +931,7 @@ function ResearcherRecordingManager({ previewMode = false, recordings, onChanged
     const name = displayName.trim()
     const link = videoUrl.trim()
     if (!code || !name || !link) { setError('Enter a Recording ID, display name and video link.'); return }
+    if (!getYouTubeVideoId(link)) { setState('error'); setError('Paste a valid public or unlisted YouTube video link.'); return }
     setState('uploading')
     setError('')
     try {
@@ -853,7 +968,7 @@ function ResearcherRecordingManager({ previewMode = false, recordings, onChanged
     }
   }
 
-  return <section className="recording-manager"><div className="recording-manager-heading"><div><div className="section-kicker">VIDEO LIBRARY</div><h2>Recordings</h2></div><button className="button button-primary" type="button" onClick={() => { setOpen((current) => !current); setError('') }}>{open ? 'Close' : 'Add recording'} <span>{open ? '×' : '＋'}</span></button></div>{open && <form className="recording-upload-form" onSubmit={submit}><div className="recording-upload-fields"><label className="field-label">Recording ID<input value={recordingCode} onChange={(event) => setRecordingCode(event.target.value)} placeholder="e.g. TA-2026-014" disabled={state === 'uploading'} /></label><label className="field-label">Display name<input value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="Short name for the team" disabled={state === 'uploading'} /></label><label className="field-label">Video link<input type="url" value={videoUrl} onChange={(event) => setVideoUrl(event.target.value)} placeholder="Paste the private video link" disabled={state === 'uploading'} /></label></div>{error && <div className="upload-error" role="alert">{error}</div>}<div className="recording-upload-actions"><span>{previewMode ? 'Preview only · the link is saved in this browser.' : 'The video stays in external storage; only its link is saved here.'}</span><button className="button button-primary" type="submit" disabled={state === 'uploading'}>{state === 'error' ? 'Try again' : 'Add recording'} <span>↗</span></button></div></form>}<div className="recording-catalog">{recordings.length ? recordings.map((recording) => <div className="catalog-row" key={recording.id}><div><strong>{recording.recording_code}</strong><span>{recording.display_name || 'No display name'}{recording.external_video_url ? ' · External video' : ''}</span></div><span className={`catalog-status catalog-${recording.video_status}`}>{recording.video_status === 'ready' ? 'Ready' : recording.video_status === 'failed' ? 'Link error' : 'Pending'}</span></div>) : <p className="catalog-empty">No recordings yet.</p>}</div></section>
+  return <section className="recording-manager"><div className="recording-manager-heading"><div><div className="section-kicker">VIDEO LIBRARY</div><h2>Recordings</h2></div><button className="button button-primary" type="button" onClick={() => { setOpen((current) => !current); setError('') }}>{open ? 'Close' : 'Add recording'} <span>{open ? '×' : '＋'}</span></button></div>{open && <form className="recording-upload-form" onSubmit={submit}><div className="recording-upload-fields"><label className="field-label">Recording ID<input value={recordingCode} onChange={(event) => setRecordingCode(event.target.value)} placeholder="e.g. TA-2026-014" disabled={state === 'uploading'} /></label><label className="field-label">Display name<input value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="Short name for the team" disabled={state === 'uploading'} /></label><label className="field-label">YouTube link<input type="url" value={videoUrl} onChange={(event) => setVideoUrl(event.target.value)} placeholder="https://youtu.be/..." disabled={state === 'uploading'} /></label></div>{error && <div className="upload-error" role="alert">{error}</div>}<div className="recording-upload-actions"><span>{previewMode ? 'Preview only · the YouTube link is saved in this browser.' : 'YouTube hosts the video; only its link is saved here.'}</span><button className="button button-primary" type="submit" disabled={state === 'uploading'}>{state === 'error' ? 'Try again' : 'Add recording'} <span>↗</span></button></div></form>}<div className="recording-catalog">{recordings.length ? recordings.map((recording) => <div className="catalog-row" key={recording.id}><div><strong>{recording.recording_code}</strong><span>{recording.display_name || 'No display name'}{recording.external_video_url ? ' · YouTube video' : ''}</span></div><span className={`catalog-status catalog-${recording.video_status}`}>{recording.video_status === 'ready' ? 'Ready' : recording.video_status === 'failed' ? 'Link error' : 'Pending'}</span></div>) : <p className="catalog-empty">No recordings yet.</p>}</div></section>
 }
 
 export default App
