@@ -11,11 +11,23 @@ import { countFeatures } from '../model1/src/counting.js'
 import { runPipeline, contextSize } from '../model1/src/pipeline.js'
 import { evaluateRun } from '../model1/src/evaluate.js'
 import { createOllamaClient, normaliseHost, readChatStream } from '../model1/src/ollama.js'
-import { categoryRange } from '../model1/src/prompts.js'
+import { categoryRange, taggingSystemPrompt, groupingUserPrompt, signalUserPrompt } from '../model1/src/prompts.js'
 import { assembleSignalCatalogue, checkGrouping } from '../model1/src/synthesis.js'
 import { observationSummary, withExampleInterpretations, withObservationEvidence } from '../model1/src/observations.js'
 import { selectSignals } from '../model1/src/selection.js'
+import { attachReview, findReviewItems } from '../model1/src/review.js'
 import { buildWorkbook } from '../src/lib/annotationData.js'
+
+test('the tagging prompt exposes linked general features and preserves genuine uncertainty', () => {
+  const prompt = taggingSystemPrompt({ features: [
+    { id: 'G005', category: 'Questioning', name: 'Elicit priorities', behaviour: 'Asks which goal matters most' },
+    { id: 'I010', category: 'Insurance', name: 'Priorities among goals', behaviour: 'Asks which protection need matters most', linked_general_id: 'G005' },
+  ] })
+  assert.match(prompt, /I010.*General feature: G005/)
+  assert.match(prompt, /both be tagged when the note supports both/)
+  assert.match(prompt, /industry-specific feature only when the note itself supports/)
+  assert.match(prompt, /Still report genuine uncertainty/)
+})
 
 // research sheets put a title above the table and leave column A empty, so the test does too
 function researchSheet(headers, rows, extraTables = []) {
@@ -124,6 +136,37 @@ test('one tag per feature, and a tagged note is always relevant', () => {
   assert.equal(cleaned.relevant, true)
 })
 
+test('possible extra matches stay visible but do not count or flag an otherwise clear note', () => {
+  const note = { note_id: 'n1', recording_id: 'r1', facilitator_id: 'f1', timestamp_seconds: 4, text: 'Reflected the cost worry accurately.' }
+  const feature = { feature_id: 'G010', evidence: 'Reflected the cost worry', occurrence: 'present', facilitator_view: 'positive', confidence: 'high', doubt: '' }
+  const possible = { feature_id: 'G020', evidence: 'cost worry', doubt: 'Could be a simple reflection.', requires_review: false }
+  const cleaned = cleanTagReply({ features: [feature], possible_features: [possible], new_behaviour: '', relevant: true }, note)
+  assert.equal(cleaned.possible_features[0].evidence_verified, true)
+  const result = { ...note, ...cleaned }
+  const catalogue = { features: [{ id: 'G010', name: 'Reflection', behaviour: 'Reflects', category: 'Listening' }, { id: 'G020', name: 'Concern', behaviour: 'Names concern', category: 'Listening' }] }
+  assert.deepEqual(countFeatures([result], catalogue).items.map((item) => item.key), ['G010'])
+  assert.deepEqual(findReviewItems([result], {}, new Map(catalogue.features.map((f) => [f.id, f]))), [])
+  assert.equal(checkTagReply({ features: [feature], possible_features: [possible] }, new Set(['G010', 'G020'])).length, 0)
+  assert.match(checkTagReply({ features: [feature], possible_features: [{ ...possible, feature_id: 'G010' }] }, new Set(['G010', 'G020']))[0], /both/)
+})
+
+test('important or only possible matches still trigger review', () => {
+  const main = { feature_id: 'G010', confidence: 'high', doubt: '', evidence_verified: true }
+  const maybe = { feature_id: 'G054', evidence: 'dismissed', doubt: 'Unclear whether dismissed.', requires_review: true }
+  const results = [
+    { note_id: 'critical', features: [main], possible_features: [maybe] },
+    { note_id: 'only', features: [], possible_features: [{ ...maybe, requires_review: false }] },
+    { note_id: 'uncertain-main', features: [{ ...main, confidence: 'medium', doubt: 'Not clear.' }], possible_features: [] },
+  ]
+  const items = findReviewItems(results)
+  assert.deepEqual(items.map((item) => item.note_id), ['critical', 'only', 'uncertain-main'])
+  assert.deepEqual(items.map((item) => item.reasons[0].kind), ['possible', 'possible', 'doubt'])
+  const reviewedCatalogue = attachReview({ categories: [{ signals: [{ source_feature_ids: ['G010'], evidence_note_ids: ['critical'] }] }] }, items, {})
+  assert.equal(reviewedCatalogue.categories[0].signals[0].needs_review, true)
+  const concerns = new Map([['G054', { id: 'G054', category: 'Concerns' }]])
+  assert.equal(findReviewItems([{ note_id: 'concern', features: [main], possible_features: [{ ...maybe, requires_review: false }] }], {}, concerns).length, 1)
+})
+
 test('counting merges the same moment across facilitators and drops unverified tags', () => {
   const catalogue = { features: [{ id: 'G010', name: 'Simple reflection', behaviour: 'Restates', category: 'Listening', competency_ids: [], lg_ids: [] }] }
   const tag = (verified, view = 'positive') => ({ feature_id: 'G010', evidence: 'x', occurrence: 'present', facilitator_view: view, confidence: 'high', evidence_verified: verified })
@@ -147,6 +190,28 @@ test('counting merges the same moment across facilitators and drops unverified t
   assert.equal(extra.counts.present, 0)
   assert.equal(extra.counts.occurrence_not_recorded, 1)
   assert.equal(extra.counts.view_not_recorded, 1)
+})
+
+test('linked general and industry tags retain their overlap while signal evidence counts distinct notes', () => {
+  const catalogue = { features: [
+    { id: 'G005', name: 'Elicit priorities', behaviour: 'Asks what matters most', category: 'Questioning' },
+    { id: 'I010', name: 'Protection priorities', behaviour: 'Asks which protection need matters most', category: 'Insurance', linked_general_id: 'G005' },
+  ] }
+  const tag = (feature_id, evidence_verified = true) => ({ feature_id, evidence: 'asked which matters most', occurrence: 'present', facilitator_view: 'positive', evidence_verified })
+  const note = (note_id, features) => ({ note_id, recording_id: 'r1', facilitator_id: note_id, timestamp_seconds: 1, features })
+  const { items } = countFeatures([note('shared', [tag('G005'), tag('I010')]), note('general', [tag('G005')]), note('specific', [tag('I010')]), note('unverified', [tag('I010', false)])], catalogue)
+  const general = items.find((item) => item.key === 'G005')
+  const specific = items.find((item) => item.key === 'I010')
+  assert.deepEqual(general.related_features, [{ feature_id: 'I010', shared_note_count: 1 }])
+  assert.deepEqual(specific.related_features, [{ feature_id: 'G005', shared_note_count: 1 }])
+  assert.match(groupingUserPrompt(items), /G005 \(1 shared note\(s\)\)/)
+  assert.match(signalUserPrompt({ category: 'Priorities', description: '' }, items), /I010 \(1 shared note\(s\)\)/)
+  const result = assembleSignalCatalogue({ categories: [{ category: 'Priorities', signals: [{ signal: 'Asks which goal matters most.', item_keys: ['G005', 'I010'], importance_score: 4, rationale: 'The notes cover customer priorities.' }] }], items, meta: { dataStatus: 'Synthetic', synthesisModel: 'fake', provenance: {} } })
+  const signal = result.categories[0].signals[0]
+  assert.equal(signal.note_count, 3)
+  assert.equal(signal.observation_summary.facilitator_view.positive, 3)
+  assert.deepEqual(signal.source_feature_links, [{ industry_feature_id: 'I010', general_feature_id: 'G005', shared_note_count_in_run: 1 }])
+  assert.deepEqual(new Set(signal.source_feature_ids), new Set(['G005', 'I010']))
 })
 
 test('a negative new behaviour retains its direction through counts and the Model 2 handoff', () => {

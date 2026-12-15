@@ -89,7 +89,7 @@ function ObservationDetails({ observations, catalogueById }) {
       const feature = catalogueById.get(observation.feature_id)
       const subject = observation.source_type === 'new_behaviour'
         ? `New behaviour: ${observation.behaviour}`
-        : `${observation.feature_id}${feature ? ` ${feature.name}` : ''}`
+        : `${observation.feature_id}${feature ? ` ${feature.name}` : ''}${feature?.linked_general_id ? ` (general feature: ${feature.linked_general_id})` : ''}`
       return <div className="sd-observation" key={`${observation.source_type}-${observation.feature_id || index}`}>
         <strong>{subject}</strong>
         <span>Behaviour: {OCCURRENCE_LABELS[observation.occurrence] || 'Not recorded'}</span>
@@ -244,7 +244,7 @@ function SignalRow({ signal, run, notesById, facilitatorLabels, catalogueById, s
     </summary>
     <div className="sd-signal-body">
       {signal.importance_rationale && <p><span className="sd-label">Why this score</span>{signal.importance_rationale}</p>}
-      {!!signal.source_feature_ids?.length && <div className="sd-sources"><span className="sd-label">From workbook features</span>{signal.source_feature_ids.map((id) => <span key={id} className="sd-feature">{id}{catalogueById.get(id) ? ` ${catalogueById.get(id).name}` : ''}</span>)}</div>}
+      {!!signal.source_feature_ids?.length && <div className="sd-sources"><span className="sd-label">From workbook features</span>{signal.source_feature_ids.map((id) => <span key={id} className="sd-feature">{id}{catalogueById.get(id) ? ` ${catalogueById.get(id).name}` : ''}{catalogueById.get(id)?.linked_general_id ? ` (general feature: ${catalogueById.get(id).linked_general_id})` : ''}</span>)}</div>}
       {!!signal.new_behaviours?.length && <div className="sd-sources"><span className="sd-label">Not in the workbook</span>{signal.new_behaviours.map((text) => <span key={text} className="sd-feature">{text}</span>)}</div>}
       {signal.observation_summary && <p className="sd-observation-summary"><span className="sd-label">Facilitator views in linked notes</span>{Object.entries(signal.observation_summary.facilitator_view).filter(([, count]) => count > 0).map(([view, count]) => `${VIEW_LABELS[view] || view}: ${count}`).join(' · ')}. A note can contain more than one view.{signal.observation_summary.unrecorded_note_count > 0 && ` ${signal.observation_summary.unrecorded_note_count} linked note(s) have no recorded interpretation.`}</p>}
       <span className="sd-label">Notes behind this signal</span>
@@ -273,7 +273,31 @@ function CategoryPick({ ids, selected, onChange, label }) {
   return <input ref={box} className="sd-pick" type="checkbox" checked={count === ids.length} onChange={() => onChange(ids, count < ids.length)} aria-label={`Send all of ${label} to Model 2`} title="Send this whole category to Model 2" />
 }
 
-const REASON_LABELS = { second_opinion: 'Second check disagrees', doubt: 'Model unsure', quote: 'Quote not in note', new: 'Not in the Excel', failed: 'Could not read' }
+const REASON_LABELS = { second_opinion: 'Second check disagrees', doubt: 'Model unsure', possible: 'Possible match needs review', quote: 'Quote not in note', new: 'Not in the Excel', failed: 'Could not read' }
+
+function PossibleMatchesPanel({ run, notesById, catalogueById, reviewByNote }) {
+  const entries = Object.values(run.tags || {}).filter((tag) => tag.possible_features?.length)
+  if (!entries.length) return null
+  return <details className="sd-review">
+    <summary><span className="sd-review-title">Possible matches</span><span className="sd-muted">{entries.length} note{entries.length === 1 ? '' : 's'}</span></summary>
+    <div className="sd-review-body">
+      <p className="sd-help">These are uncertain extra matches, not counted in signals or the Model 2 catalogue. A possible match that needs review also appears under Needs review. The review tick does not change a match.</p>
+      {entries.map((tag) => {
+        const note = notesById.get(tag.note_id)
+        const review = reviewByNote.get(tag.note_id)
+        return <div className="sd-review-item" key={tag.note_id}>
+          <div className="sd-note-meta"><strong>{tag.recording_id || note?.recording_id}</strong><span>{formatTime(tag.timestamp_seconds ?? note?.timestamp_seconds ?? 0)}</span></div>
+          <p className="sd-review-note">{note?.text || tag.text || `Note ${shortId(tag.note_id)} is not available here.`}</p>
+          <ul className="sd-doubts">{tag.possible_features.map((feature) => <li key={feature.feature_id}>
+            <span className="sd-reason-kind">{feature.feature_id}{catalogueById.get(feature.feature_id) ? ` ${catalogueById.get(feature.feature_id).name}` : ''}</span>
+            {feature.doubt}{review?.reasons.some((reason) => reason.kind === 'possible' && reason.feature_id === feature.feature_id) ? ' (Needs review)' : ''}
+            {feature.evidence && <> <span>Evidence: “{feature.evidence}”{feature.evidence_verified === false ? ' (quote not verified)' : ''}</span></>}
+          </li>)}</ul>
+        </div>
+      })}
+    </div>
+  </details>
+}
 
 // notes flagged for a person to check, with a tick to mark each one reviewed
 function ReviewPanel({ items, run, notesById, facilitatorLabels, catalogueById, reviewed, onReviewedChange }) {
@@ -302,7 +326,7 @@ function ReviewPanel({ items, run, notesById, facilitatorLabels, catalogueById, 
         return <div key={item.note_id} className={reviewed.has(item.note_id) ? 'sd-review-item sd-review-done' : 'sd-review-item'}>
           <div className="sd-note-meta"><strong>{item.recording_id || note?.recording_id}</strong><span>{formatTime(item.timestamp_seconds ?? note?.timestamp_seconds ?? 0)}</span><span>{facilitatorLabels.get(item.facilitator_id) || `Facilitator ${shortId(item.facilitator_id)}`}</span></div>
           <p className="sd-review-note">{note ? <Highlighted text={note.text} quotes={(tag?.features || []).map((f) => f.evidence)} /> : <span className="sd-muted">Note {shortId(item.note_id)} is not available here.</span>}</p>
-          <div className="sd-sources"><span className="sd-label">Catalogue matches</span>{item.feature_ids.length ? item.feature_ids.map((id) => <span key={id} className="sd-feature">{id}{catalogueById.get(id) ? ` ${catalogueById.get(id).name}` : ''}</span>) : <span className="sd-muted">No catalogue match{tag?.new_behaviour ? '; a new behaviour was identified.' : '.'}</span>}</div>
+          <div className="sd-sources"><span className="sd-label">Catalogue matches</span>{item.feature_ids.length ? item.feature_ids.map((id) => <span key={id} className="sd-feature">{id}{catalogueById.get(id) ? ` ${catalogueById.get(id).name}` : ''}{catalogueById.get(id)?.linked_general_id ? ` (general feature: ${catalogueById.get(id).linked_general_id})` : ''}</span>) : <span className="sd-muted">No catalogue match{tag?.new_behaviour ? '; a new behaviour was identified.' : '.'}</span>}</div>
           <ObservationDetails observations={observations} catalogueById={catalogueById} />
           <ul className="sd-doubts">{item.reasons.map((reason) => <li key={reason.text}><span className="sd-reason-kind">{REASON_LABELS[reason.kind] || reason.kind}</span>{reason.text}</li>)}</ul>
           <label className="sd-toggle"><input type="checkbox" checked={reviewed.has(item.note_id)} onChange={() => toggle(item.note_id)} /> Reviewed</label>
@@ -374,6 +398,7 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
       <div className="sd-info"><span className="sd-info-icon">i</span><span>{output.data_status} Scores are the model's judgement and need facilitator review{totals.unverified_tags ? `. ${totals.unverified_tags} tag(s) were left out because the quoted words were not in the note` : ''}{totals.irrelevant_notes ? `. ${totals.irrelevant_notes} note(s) were off-topic` : ''}.</span></div>
       {evaluation && <div className="sd-eval">Against the fake answers: precision {Math.round(evaluation.precision * 100)}%, recall {Math.round(evaluation.recall * 100)}%, F1 {Math.round(evaluation.f1 * 100)}% over {evaluation.notes} notes.</div>}
       <ReviewPanel items={reviewItems} run={run} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} reviewed={reviewed} onReviewedChange={onReviewedChange} />
+      <PossibleMatchesPanel run={run} notesById={notesById} catalogueById={catalogueById} reviewByNote={reviewByNote} />
       <div className="sd-pickbar">
         <span><strong>{selectedIds.length}</strong> of {allIds.length} signals will go to Model 2. Tick the ones to keep.</span>
         <span className="sd-pickbar-actions">

@@ -52,6 +52,13 @@ export function findReviewItems(results, checks = {}, features = new Map()) {
         else if (tag.confidence && tag.confidence !== 'high') reasons.push({ kind: 'doubt', feature_id: tag.feature_id, text: `The model had ${tag.confidence} confidence in ${nameOf(features, tag.feature_id)}.` })
         if (tag.evidence_verified === false) reasons.push({ kind: 'quote', feature_id: tag.feature_id, text: `The quote given for ${nameOf(features, tag.feature_id)} ("${tag.evidence}") is not in the note, so this tag was left out of the counts.` })
       }
+      const possible = result.possible_features || []
+      for (const tag of possible) {
+        const isConcern = features.get(tag.feature_id)?.category === 'Concerns'
+        if (tag.requires_review || isConcern || (!(result.features || []).length && !result.new_behaviour)) {
+          reasons.push({ kind: 'possible', feature_id: tag.feature_id, text: `Possible ${nameOf(features, tag.feature_id)} needs review: ${tag.doubt}` })
+        }
+      }
       if (result.new_behaviour) reasons.push({ kind: 'new', text: `Describes something not in the Excel: ${result.new_behaviour}` })
       const differs = disagreement(features, result, checks[result.note_id])
       if (differs) reasons.push({ kind: 'second_opinion', text: differs, second_opinion: (checks[result.note_id].features || []).map((f) => f.feature_id) })
@@ -88,7 +95,7 @@ export function attachReview(catalogue, items, summary) {
         if (!item) continue
         for (const reason of item.reasons) {
           // a reason about one feature only matters to the signal built from that feature
-          if (reason.feature_id && !(signal.source_feature_ids || []).includes(reason.feature_id)) continue
+          if (reason.kind !== 'possible' && reason.feature_id && !(signal.source_feature_ids || []).includes(reason.feature_id)) continue
           reasons.push({ note_id: noteId, kind: reason.kind, reason: reason.text })
         }
       }
