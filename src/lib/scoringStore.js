@@ -1,5 +1,5 @@
 import { supabase } from './supabaseClient.js'
-import { MODEL2_BATCH_LIMIT,normalizeRubric,validateScores,totalScore,planUsage } from './rubricScoring.js'
+import { MODEL2_BATCH_LIMIT,assessmentTypeForRole,normalizeRubric,validateScores,totalScore,planUsage } from './rubricScoring.js'
 import { PREVIEW_SCORING_KEY as key } from './previewDemoData.js'
 import { fetchAllRows } from './fetchAllRows.js'
 import { legacySignalNameForGenerated } from './signalRubric.js'
@@ -30,11 +30,11 @@ export async function getOwnScores(preview,recordingId,facilitatorId){
   if(preview)return read().assessments.filter(r=>r.recording_id===recordingId&&r.facilitator_id===facilitatorId)
   return fetchAllRows(()=>supabase.from('rubric_assessments').select('*').eq('recording_id',recordingId).eq('facilitator_id',facilitatorId).order('id'))
 }
-export async function submitScores(preview,recordingId,facilitatorId,rubric,raw){
+export async function submitScores(preview,recordingId,facilitatorId,rubric,raw,facilitatorRole){
   const scores=validateScores(rubric,raw)
   if(!preview)return unwrap(await supabase.rpc('submit_rubric_assessment',{p_recording:recordingId,p_rubric:rubric.id,p_scores:scores}))
   const db=read();if(db.assessments.some(r=>r.recording_id===recordingId&&r.facilitator_id===facilitatorId&&r.rubric_id===rubric.id))throw new Error('Scores already submitted for this video and rubric')
-  const id=crypto.randomUUID(), totals=totalScore(rubric,scores);db.assessments.push({id,recording_id:recordingId,facilitator_id:facilitatorId,rubric_id:rubric.id,scores,total_score:totals.total,max_score:totals.max,created_at:new Date().toISOString()});write(db);return id
+  const id=crypto.randomUUID(), totals=totalScore(rubric,scores);db.assessments.push({id,recording_id:recordingId,facilitator_id:facilitatorId,rubric_id:rubric.id,scores,total_score:totals.total,max_score:totals.max,assessment_type:assessmentTypeForRole(facilitatorRole),type_source:'preview_role',created_at:new Date().toISOString()});write(db);return id
 }
 export async function getVideoAssessments(preview,recordingId){
   if(preview){const db=read();return {rows:db.assessments.filter(r=>r.recording_id===recordingId),rubrics:db.rubrics,usage:db.usage}}

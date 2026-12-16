@@ -44,7 +44,7 @@ export async function mockScoringBackend(page, { rows = [], rubrics = [scoringRu
           if (name === 'submit_rubric_assessment') {
             if (db.rows.some(r => r.recording_id === params.p_recording && r.rubric_id === params.p_rubric && r.facilitator_id === 'synthetic-facilitator')) return {data:null,error:{message:'Duplicate submission'}};
             const id = 'saved-assessment';
-            db.rows.push({id,recording_id:params.p_recording,rubric_id:params.p_rubric,facilitator_id:'synthetic-facilitator',scores:params.p_scores,created_at:'2026-01-01'});
+            db.rows.push({id,recording_id:params.p_recording,rubric_id:params.p_rubric,facilitator_id:'synthetic-facilitator',scores:params.p_scores,assessment_type:'expert',type_source:'at_submission',created_at:'2026-01-01'});
             if (db.failAfterWrite) db.failReads = true;
             return {data:id,error:null};
           }
