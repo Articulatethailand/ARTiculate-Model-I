@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx'
 import { getRubrics, importRubric, getOwnScores, submitScores } from '../lib/scoringStore.js'
 import { groupSignalComponents, isSignalRubric, rubricDisplayName, signalGroupScore } from '../lib/signalRubric.js'
 import { EXAMPLE_RUBRIC as template } from '../lib/previewDemoData.js'
+import { validateScores } from '../lib/rubricScoring.js'
 import './rubricWorkflow.css'
 
 function downloadTemplate() {
@@ -58,8 +59,11 @@ export default function RubricScoringPanel({ recordingId, facilitatorId, preview
       // For the signal checklist, an unchecked item becomes 0 only after the
       // facilitator confirms that every signal could be assessed.
       const values = binary ? Object.fromEntries(rubric.components.map((c) => [c.id, scores[c.id] === 1 ? 1 : 0])) : scores
-      await submitScores(previewMode, recordingId, actor, rubric, values)
-      setSubmitted(await getOwnScores(previewMode, recordingId, actor)); setScores({}); setAssessed(false); setMessage('Scores submitted')
+      const savedScores = validateScores(rubric, values)
+      const id = await submitScores(previewMode, recordingId, actor, rubric, savedScores)
+      // Once the write succeeds, lock that exact snapshot even if later reads fail.
+      setSubmitted((current) => [...current.filter((row) => row.rubric_id !== rubric.id), { id, rubric_id: rubric.id, scores: savedScores }])
+      setScores({}); setAssessed(false); setMessage('Scores submitted')
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
   const values = saved ? saved.scores : scores

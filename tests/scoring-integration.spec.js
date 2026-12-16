@@ -1,0 +1,132 @@
+import { test, expect } from '@playwright/test'
+import { mockScoringBackend, scoringRubric } from './helpers/scoringBackend.js'
+
+async function openScoring(page) {
+  await page.goto('/tests/fixtures/shared-facilitator.html')
+  const workspace = page.locator('#shared-facilitator')
+  await workspace.getByRole('combobox', { name: 'Recording', exact: true }).selectOption('synthetic-recording')
+  await workspace.getByRole('button', { name: 'Scoring', exact: true }).click()
+  await workspace.getByRole('combobox', { name: 'Rubric', exact: true }).selectOption(scoringRubric.id)
+  return workspace
+}
+
+test('acknowledged submission stays locked when subsequent reads fail, and reopens after recovery', async ({ page }) => {
+  await mockScoringBackend(page)
+  const workspace = await openScoring(page)
+  await workspace.getByLabel('Synthetic criterion', { exact: true }).fill('4')
+  await page.evaluate(() => { window.scoringBackend.failAfterWrite = true })
+  await workspace.getByRole('button', { name: 'Submit scores', exact: true }).click()
+  await expect(workspace.getByText('Submitted', { exact: true })).toBeVisible()
+  await expect(workspace.getByLabel('Synthetic criterion', { exact: true })).toBeDisabled()
+  await expect(workspace.getByRole('button', { name: 'Submit scores', exact: true })).toHaveCount(0)
+  expect(await page.evaluate(() => window.scoringBackend.writes.length)).toBe(1)
+  await page.evaluate(() => { window.scoringBackend.failReads = false })
+  await workspace.getByRole('button', { name: 'Reload', exact: true }).click()
+  await workspace.getByRole('button', { name: 'Scoring', exact: true }).click()
+  await workspace.getByRole('combobox', { name: 'Rubric', exact: true }).selectOption(scoringRubric.id)
+  await expect(workspace.getByLabel('Synthetic criterion', { exact: true })).toHaveValue('4')
+  await expect(workspace.getByText('Submitted', { exact: true })).toBeVisible()
+})
+
+test('a signal checklist remains submitted when the write succeeds but later reads fail', async ({ page }) => {
+  const rubric = { id: scoringRubric.id, name: 'rubric_abcdef12_2026-12-16', version: 'm1-test-0123456789abcdef01234567', components: [
+    { id: 'C1', label: 'Asks a question', category: 'Listening', max: 1 },
+    { id: 'C2', label: 'Summarises the answer', category: 'Listening', max: 1 },
+  ] }
+  await mockScoringBackend(page, { rubrics: [rubric] })
+  const workspace = await openScoring(page)
+  await workspace.getByRole('checkbox', { name: 'Observed: Asks a question' }).check()
+  await workspace.getByRole('checkbox', { name: /I assessed every signal/ }).check()
+  await page.evaluate(() => { window.scoringBackend.failAfterWrite = true })
+  await workspace.getByRole('button', { name: 'Submit checklist', exact: true }).click()
+  await expect(workspace.getByText('Submitted', { exact: true })).toBeVisible()
+  await expect(workspace.getByRole('checkbox', { name: 'Observed: Asks a question' })).toBeDisabled()
+  expect(await page.evaluate(() => window.scoringBackend.writes[0].params.p_scores)).toEqual({ C1: 1, C2: 0 })
+})
+
+test('a rejected score write retains the draft and allows a successful retry', async ({ page }) => {
+  await mockScoringBackend(page)
+  const workspace = await openScoring(page)
+  await workspace.getByLabel('Synthetic criterion', { exact: true }).fill('0')
+  await page.evaluate(() => { window.scoringBackend.failWrites = true })
+  await workspace.getByRole('button', { name: 'Submit scores', exact: true }).click()
+  await expect(workspace.getByRole('alert')).toHaveText('Synthetic write failure')
+  await expect(workspace.getByLabel('Synthetic criterion', { exact: true })).toHaveValue('0')
+  await expect(workspace.getByRole('button', { name: 'Submit scores', exact: true })).toBeEnabled()
+  await page.evaluate(() => { window.scoringBackend.failWrites = false })
+  await workspace.getByRole('button', { name: 'Submit scores', exact: true }).click()
+  await expect(workspace.getByText('Submitted', { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => window.scoringBackend.rows.length)).toBe(1)
+})
+
+test('all scoring queries page past row caps and any failed page rejects the entire load', async ({ page }) => {
+  const rubrics = Array.from({ length: 1002 }, (_, i) => ({ ...scoringRubric, id: `r-${String(i).padStart(4, '0')}` }))
+  const rows = rubrics.map((r, i) => ({ id: `a-${String(i).padStart(4, '0')}`, recording_id: 'synthetic-recording', facilitator_id: 'synthetic-facilitator', rubric_id: r.id, scores: { C1: 4 }, created_at: '2026-01-01' }))
+  const usage = rows.map(r => ({ assessment_id: r.id, kind: 'benchmark', expert_ids: [] }))
+  await mockScoringBackend(page, { rows, rubrics, usage, serverLimit: 50 })
+  await page.goto('/')
+  const counts = await page.evaluate(async () => {
+    const store = await import('/src/lib/scoringStore.js')
+    const video = await store.getVideoAssessments(false, 'synthetic-recording')
+    const own = await store.getOwnScores(false, 'synthetic-recording', 'synthetic-facilitator')
+    return { rows: video.rows.length, unique: new Set(video.rows.map(r => r.id)).size, rubrics: video.rubrics.length, usage: video.usage.length, own: own.length, calls: window.scoringBackend.calls }
+  })
+  expect(counts).toMatchObject({ rows: 1002, unique: 1002, rubrics: 1002, usage: 1002, own: 1002 })
+  expect(counts.calls.every(c => c.orders.at(-1) === (c.table === 'model2_usage' ? 'assessment_id' : 'id'))).toBe(true)
+  expect(counts.calls.filter(c => c.ids).every(c => c.ids.length <= 100)).toBe(true)
+  for (const table of ['rubric_assessments', 'model2_usage', 'scoring_rubrics']) {
+    const result = await page.evaluate(async table => {
+      window.scoringBackend.failAt = { table, from: 50 }
+      try { await (await import('/src/lib/scoringStore.js')).getVideoAssessments(false, 'synthetic-recording'); return 'partial success' }
+      catch (error) { return error.message }
+    }, table)
+    expect(result).toBe('Synthetic read failure')
+  }
+})
+
+test('select-all processes at most 200 assessments and leaves the rest for the next batch', async ({ page }) => {
+  const rows = Array.from({ length: 201 }, (_, i) => ({ id: `a-${String(i).padStart(3, '0')}`, recording_id: 'synthetic-recording', facilitator_id: `expert-${i}`, rubric_id: scoringRubric.id, scores: { C1: 4 }, created_at: '2026-01-01' }))
+  await mockScoringBackend(page, { rows })
+  await page.goto('/tests/fixtures/shared-researcher.html')
+  const workspace = page.locator('#shared-researcher')
+  await workspace.getByRole('button', { name: 'Facilitator Assessment', exact: true }).click()
+  await workspace.getByRole('combobox', { name: 'Recording', exact: true }).selectOption('SYN-001')
+  await workspace.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(workspace.getByText('201 submitted assessments')).toBeVisible()
+  // Set the displayed type controls, firing the same change events as selecting Expert.
+  await workspace.locator('select[aria-label^="Type for "]').evaluateAll(selects => selects.forEach(select => {
+    select.value = 'expert'; select.dispatchEvent(new Event('change', { bubbles: true }))
+  }))
+  await workspace.getByLabel('Select first 200 unused assessments', { exact: true }).check()
+  await expect(workspace.getByText('200 selected', { exact: true })).toBeVisible()
+  await expect(workspace.getByLabel('Select expert-200', { exact: true })).toBeDisabled()
+  await workspace.getByRole('button', { name: 'Add to benchmark', exact: true }).click()
+  await expect(workspace.getByText('200 in benchmark', { exact: true })).toBeVisible()
+  await workspace.getByLabel('Select all unused assessments', { exact: true }).check()
+  await expect(workspace.getByText('1 selected', { exact: true })).toBeVisible()
+  await workspace.getByRole('button', { name: 'Add to benchmark', exact: true }).click()
+  await expect(workspace.getByText('201 in benchmark', { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => window.scoringBackend.writes.map(w => w.params.p_ids.length))).toEqual([200, 1])
+})
+
+test('saved benchmark action blocks duplicate retries until a failed refresh recovers', async ({ page }) => {
+  const rows = [{ id: 'expert-assessment', recording_id: 'synthetic-recording', facilitator_id: 'expert-1', rubric_id: scoringRubric.id, scores: { C1: 4 }, created_at: '2026-01-01' }]
+  await mockScoringBackend(page, { rows })
+  await page.goto('/tests/fixtures/shared-researcher.html')
+  const workspace = page.locator('#shared-researcher')
+  await workspace.getByRole('button', { name: 'Facilitator Assessment', exact: true }).click()
+  await workspace.getByRole('combobox', { name: 'Recording', exact: true }).selectOption('SYN-001')
+  await workspace.getByRole('button', { name: 'Search', exact: true }).click()
+  await workspace.getByLabel('Type for expert-1', { exact: true }).selectOption('expert')
+  await workspace.getByLabel('Select expert-1', { exact: true }).check()
+  await page.evaluate(() => { window.scoringBackend.failAfterWrite = true })
+  await workspace.getByRole('button', { name: 'Add to benchmark', exact: true }).click()
+  await expect(workspace.getByRole('alert')).toContainText('The change was saved')
+  await expect(workspace.getByLabel('Select expert-1', { exact: true })).toBeDisabled()
+  await expect(workspace.getByRole('button', { name: 'Add to benchmark', exact: true })).toBeDisabled()
+  await page.evaluate(() => { window.scoringBackend.failReads = false })
+  await workspace.getByRole('button', { name: 'Refresh assessments', exact: true }).click()
+  await expect(workspace.getByText('1 in benchmark', { exact: true })).toBeVisible()
+  await expect(workspace.getByRole('alert')).toHaveCount(0)
+  expect(await page.evaluate(() => window.scoringBackend.writes.length)).toBe(1)
+})

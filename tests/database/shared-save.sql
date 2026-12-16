@@ -13,6 +13,8 @@ insert into auth.users (id, email) values
   ('10000000-0000-4000-8000-000000000002', 'save-test-b@example.test'),
   ('10000000-0000-4000-8000-000000000003', 'save-test-researcher@example.test');
 update public.profiles set role = 'researcher' where id = '10000000-0000-4000-8000-000000000003';
+-- New accounts start as new facilitators; the two annotating accounts must be experts.
+update public.profiles set role = 'expert_facilitator' where id in ('10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002');
 insert into public.recordings (id, recording_code, video_status) values
   ('20000000-0000-4000-8000-000000000001', 'SYNTHETIC-ATOMIC-1', 'ready'),
   ('20000000-0000-4000-8000-000000000002', 'SYNTHETIC-ATOMIC-2', 'ready'),

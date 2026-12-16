@@ -14,6 +14,7 @@ test('signal categories show live subtotals and preserve binary scores in Model 
   await page.goto('/tests/fixtures/researcher.html')
   await page.getByRole('button', { name: 'Recordings', exact: true }).click()
   await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption('demo-recording-001')
+  await page.getByRole('button', { name: 'Complete session', exact: true }).click()
   await page.getByRole('button', { name: 'Scoring', exact: true }).click()
   await page.getByLabel('Preview facilitator ID').fill('synthetic-facilitator')
   await page.getByRole('combobox', { name: 'Rubric' }).selectOption(rubric.id)
@@ -92,6 +93,7 @@ test('confirmed edited signals become a shared preview rubric and checkbox asses
 
   await page.getByRole('button', { name: 'Recordings', exact: true }).click()
   await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption('demo-recording-001')
+  await page.getByRole('button', { name: 'Complete session', exact: true }).click()
   await page.getByRole('button', { name: 'Scoring', exact: true }).click()
   await page.getByLabel('Preview facilitator ID').fill('synthetic-facilitator')
   await page.getByRole('combobox', { name: 'Rubric' }).selectOption(rubric.id)

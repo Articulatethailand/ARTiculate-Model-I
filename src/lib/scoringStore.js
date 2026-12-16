@@ -1,5 +1,5 @@
 import { supabase } from './supabaseClient.js'
-import { normalizeRubric,validateScores,totalScore,planUsage } from './rubricScoring.js'
+import { MODEL2_BATCH_LIMIT,normalizeRubric,validateScores,totalScore,planUsage } from './rubricScoring.js'
 import { PREVIEW_SCORING_KEY as key } from './previewDemoData.js'
 import { fetchAllRows } from './fetchAllRows.js'
 import { legacySignalNameForGenerated } from './signalRubric.js'
@@ -39,12 +39,16 @@ export async function submitScores(preview,recordingId,facilitatorId,rubric,raw)
 export async function getVideoAssessments(preview,recordingId){
   if(preview){const db=read();return {rows:db.assessments.filter(r=>r.recording_id===recordingId),rubrics:db.rubrics,usage:db.usage}}
   const rows=await fetchAllRows(()=>supabase.from('rubric_assessments').select('*').eq('recording_id',recordingId).order('created_at').order('id'))
-  const ids=rows.map(r=>r.id), batches=[]
-  for(let i=0;i<ids.length;i+=100)batches.push(ids.slice(i,i+100))
-  const usage=(await Promise.all(batches.map(batch=>fetchAllRows(()=>supabase.from('model2_usage').select('*').in('assessment_id',batch).order('assessment_id'))))).flat()
+  // Keep UUID filters short enough for API/proxy URL limits, and page each group.
+  const usage=[]
+  for(let offset=0;offset<rows.length;offset+=100){
+    const ids=rows.slice(offset,offset+100).map(r=>r.id)
+    usage.push(...await fetchAllRows(()=>supabase.from('model2_usage').select('*').in('assessment_id',ids).order('assessment_id')))
+  }
   return {rows,rubrics:await getRubrics(false),usage}
 }
 export async function markUsage(preview,ids,kind){
+  if(ids.length>MODEL2_BATCH_LIMIT)throw new Error(`Select at most ${MODEL2_BATCH_LIMIT} assessments per action`)
   if(!preview)return unwrap(await supabase.rpc('record_model2_usage',{p_ids:ids,p_kind:kind}))
   const db=read();const entries=planUsage(db.assessments,db.usage,ids,kind);db.usage.push(...entries);write(db);return entries.length
 }

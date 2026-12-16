@@ -40,7 +40,7 @@ test('changing preview role warns before discarding and stops warning after a su
   page.once('dialog', dialog => dialog.dismiss())
   await page.getByLabel('Preview as', { exact: true }).selectOption('researcher')
   await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible()
-  await expect(page.getByLabel('Preview as', { exact: true })).toHaveValue('facilitator')
+  await expect(page.getByLabel('Preview as', { exact: true })).toHaveValue('expert_facilitator')
   await page.getByRole('button', { name: /Save notes/ }).click()
   await expect(page.locator('.save-state')).toHaveText('Saved')
   let prompted = false

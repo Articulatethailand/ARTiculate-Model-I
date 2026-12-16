@@ -716,6 +716,9 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
       if (!event.key || event.key.startsWith('signal-discovery-run')) { setRuns(listRuns()); setRunVersion((n) => n + 1) }
     }
     window.addEventListener('storage', changed)
+    // Another tab may have written after the initial render, before this
+    // listener was attached. Reconcile once so that update is not missed.
+    changed({ key: null })
     return () => window.removeEventListener('storage', changed)
   }, [])
 

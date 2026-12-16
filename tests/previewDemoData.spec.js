@@ -28,7 +28,7 @@ test('local demo traverses annotation, scoring, benchmark and evaluation without
   await expect(page.getByText('7 submitted assessments')).toBeVisible()
   await expect(page.getByLabel('Select all unused assessments')).toBeDisabled()
 
-  await page.getByLabel('Preview as', { exact: true }).selectOption('facilitator')
+  await page.getByLabel('Preview as', { exact: true }).selectOption('expert_facilitator')
   await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption(firstRecording)
   await expect(page.getByLabel('5 notes', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Scoring', exact: true }).click()

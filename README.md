@@ -39,9 +39,9 @@ Only the public Supabase URL and publishable/anon key belong in frontend environ
 
 1. Create a Supabase project.
 2. In the Supabase SQL editor, run [`supabase/migrations/20261211000000_trusted_advisor_annotations.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261211000000_trusted_advisor_annotations.sql>), [`supabase/migrations/20261212000000_private_recording_videos.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261212000000_private_recording_videos.sql>), [`supabase/migrations/20261214000000_external_video_links.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261214000000_external_video_links.sql>) and [`supabase/migrations/20261214100000_assign_recordings_to_facilitators.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261214100000_assign_recordings_to_facilitators.sql>). The external-link migration keeps video binaries outside Supabase Storage; the final migration makes ready recordings visible to all approved facilitators and backfills recordings already added.
-3. Enable Email/Password in Authentication > Sign In / Providers. Disable public sign-up if the research team will provision accounts manually.
-4. Create approved users in Authentication > Users. The migration creates a facilitator profile automatically for a new Auth user.
-5. Promote a coordinator by setting their profile role to `researcher`.
+3. Enable Email/Password in Authentication > Sign In / Providers, with sign-up allowed: people create their own accounts from the sign-in page. Keep **Confirm email** on so only real addresses get accounts.
+4. Every new account starts as a **new facilitator** (see [Roles](#roles)). Accounts can also be created in Authentication > Users.
+5. Make the first admin once from the SQL editor: `update public.profiles set role = 'admin' where email = 'you@example.com';`. After that, admins change everyone else's role on the **People** page.
 6. Researchers can register a Recording ID, display name and private external video link from the Researcher dashboard. Ready recordings are automatically assigned to all facilitator profiles, so each facilitator sees the recording after signing in. The video remains in the external storage platform; Supabase stores the link and annotation data.
 
 Example provisioning statements are included at the bottom of the migration. Run them from the Supabase SQL editor with real UUIDs.
@@ -66,13 +66,28 @@ The transaction/RLS checks in `tests/database/publish-signal-rubric.sql` are for
 
 ## Workflow
 
-Facilitators sign in, choose an assigned Recording ID, and the associated private video loads automatically. They add timestamped observations and press **Save notes**. A session is unique per Recording ID and authenticated facilitator. Draft and Completed status are stored in the database. Preview mode still supports local video selection, but it is not shared.
+Expert facilitators sign in, choose a Recording ID, and the associated private video loads automatically. They add timestamped observations and press **Save notes**. A session is unique per Recording ID and authenticated facilitator. Draft and Completed status are stored in the database. Preview mode still supports local video selection, but it is not shared.
 
 Finish each observation with **Add note**, or cancel it, before saving the session. A new timestamp cannot replace an unfinished observation. Reloading a session or changing recordings offers Save, Discard and Cancel; leaving the workspace warns before discarding unsaved work. Browser refresh and tab closure use the browser's own unsaved-changes warning where supported. Failed local saves retain the open observations and allow another save attempt.
 
 Researchers sign in with a profile whose role is `researcher`, open the Researcher dashboard, and register a unique Recording ID, display name and private external video link. The facilitator receives the link through the app, while notes and session metadata remain in Supabase. Researchers can filter saved sessions by Recording ID, facilitator and status, and export the visible sessions. The workbook contains `Notes`, `Sessions`, and `Summary` sheets. Sessions with zero notes remain visible and are not interpreted as negative evidence.
 
 The existing export sheets, column names and column order are preserved. **Facilitator ID** contains the authenticated reviewer UUID, including in Summary, so reviewers who share a display name remain distinct.
+
+## Roles
+
+| Role | What they can do |
+| --- | --- |
+| New facilitator | Every new account starts here. Opens recordings and **scores** them (the Scoring tab); cannot annotate. |
+| Expert facilitator | Annotates and scores recordings. Everyone who was a facilitator before roles were added became an expert facilitator. |
+| Researcher | Review, Recordings (annotate and score their own sessions), Signal Discovery and Facilitator Assessment. |
+| Admin | Only the **People** page: sees every account and changes roles. Admins don't see annotations. |
+
+Roles are enforced by the database, not just the screens. A role can only be changed through the `set_user_role` function, which only admins can call; there is no direct way to edit a role, and the role in sign-up data is ignored. Role changes are serialized before the caller's current admin status is checked, and an admin cannot change their own role. Concurrent demotions therefore preserve at least one admin. Someone moved from expert to new facilitator keeps read access to their own past notes but can no longer change them. A role change applies the next time the person opens or reloads the workspace.
+
+Roles need four migrations, run **one at a time** in this order (Postgres cannot use a new role value in the same transaction that adds it): [`20261216000000_four_roles.sql`](supabase/migrations/20261216000000_four_roles.sql), [`20261216000001_admin_role_management.sql`](supabase/migrations/20261216000001_admin_role_management.sql), [`20261216000002_facilitators_score_experts_annotate.sql`](supabase/migrations/20261216000002_facilitators_score_experts_annotate.sql), then [`20261216000003_serialize_admin_role_changes.sql`](supabase/migrations/20261216000003_serialize_admin_role_changes.sql). Then make the first admin (step 5 above). Projects with the earlier role migrations already applied must also apply the new serialization migration; merging the PR does not update a live database automatically.
+
+After `npm ci`, run `LOCAL_TEST_DATABASE_URL="postgresql://owner:password@127.0.0.1:5432/disposable_test" npm run test:database` against a disposable local database with all migrations applied. This runs the role and shared-save SQL checks plus real two-connection tests for mutual demotion, a stale repeatable-read snapshot and rollback recovery. Synthetic concurrency fixtures are deleted afterward, and the SQL scripts roll back their fixtures. Never use the research database for these tests.
 
 ## Local frontend checks
 
@@ -89,7 +104,7 @@ If Google Chrome is already installed, `PLAYWRIGHT_CHANNEL=chrome npm run test:u
 
 ## Security model
 
-Row Level Security policies are included in the migrations. Facilitators can read and write only their own sessions and notes for assigned recordings. Researchers can read the combined data and manage recording metadata. The facilitator identity comes from Supabase Auth and cannot be changed by editing an Assessor ID field because the workflow does not expose one. External video links must be restricted by the chosen storage platform; the app does not make a private link public or use a service-role key.
+Row Level Security policies are included in the migrations. Expert facilitators (and researchers) can read and write only their own sessions and notes. New facilitators can watch and score ready recordings but cannot annotate. Admins can read accounts and change roles, but not annotations. Researchers can read the combined data and manage recording metadata. The facilitator identity comes from Supabase Auth and cannot be changed by editing an Assessor ID field because the workflow does not expose one. External video links must be restricted by the chosen storage platform; the app does not make a private link public or use a service-role key.
 
 ## Signal Discovery API
 
@@ -105,6 +120,10 @@ Build the frontend with `npm run build` and deploy the generated `dist/` directo
 
 The React production build and the unauthenticated/local-preview interface can be verified without external credentials. Supabase authentication, RLS permissions, shared saves, private signed playback, researcher uploads, conflict detection and researcher exports require a configured Supabase project, provisioned users, recordings and assignments; those cannot be claimed as tested until those credentials and records are supplied. The current local preview verifies the UI and note workflow but has no shared video storage.
 
-## Model 2 local synthetic pilot (V9)
+## Model 2 scoring and integration checks
 
-See [MODEL_2_V9.md](MODEL_2_V9.md) for the combined local workflow. The existing annotation application remains unchanged for ordinary builds.
+The current recording workspace includes Annotation and Scoring tabs. See [MODEL_2_V17.md](MODEL_2_V17.md) for the scoring schema and [MODEL_2_V19.md](MODEL_2_V19.md) for the synthetic demo. Shared scoring requires the existing `supabase/migrations/20261215120000_rubric_scoring_model2.sql` migration; local preview uses browser storage. The older Python research prototype is documented in [MODEL_2_V9.md](MODEL_2_V9.md).
+
+An acknowledged score submission locks immediately using the saved score snapshot. A failed write keeps the draft available for retry. If a benchmark or evaluation saves but its list refresh fails, the page confirms the save and requires **Refresh assessments** before another action. Scoring reads all result pages, and benchmark/evaluation actions accept at most 200 assessments at a time in both preview and shared mode. Larger selections can be processed in successive batches. These reliability fixes require no additional database migration.
+
+`tests/scoring-integration.spec.js` covers successful and failed submissions, reopening scores, paginated reads with a lower API row cap, failed pages, 200-record batches and refresh recovery using a mocked backend. `tests/previewDemoData.spec.js` covers the browser-only demo. These tests do not verify live authentication or database RLS. On staging, use separate facilitator and researcher accounts to verify own-score visibility, researcher access, duplicate rejection and persistence across browsers after applying the scoring migration through the team's existing process.
