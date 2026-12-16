@@ -1,11 +1,24 @@
 // Pure scoring functions shared by the preview and database-backed interface.
+// Matches record_model2_usage's atomic batch limit.
+export const MODEL2_BATCH_LIMIT = 200
+export function assessmentTypeForRole(role) {
+  return role === 'expert_facilitator' ? 'expert' : role === 'new_facilitator' ? 'new' : role === 'researcher' ? 'researcher' : 'unknown'
+}
+export function assessmentType(assessment, usage) {
+  // Older already-used assessments keep the classification recorded in their ledger.
+  if (usage?.kind === 'benchmark') return 'expert'
+  if (usage?.kind === 'evaluation') return 'new'
+  return ['expert', 'new', 'researcher'].includes(assessment?.assessment_type) ? assessment.assessment_type : 'unknown'
+}
 export function normalizeRubric(input) {
   const name = String(input?.name ?? '').trim(), version = String(input?.version ?? '').trim()
   if (!name || !version || name.length > 200 || version.length > 80 || !Array.isArray(input.components) || !input.components.length || input.components.length > 200) throw new Error('A rubric needs a name, version and 1–200 components')
   const components = input.components.map(c => {
     const id = String(c.id ?? '').trim(), label = String(c.label ?? '').trim(), max = Number(c.max)
     if (!id || id.length > 100 || !label || label.length > 500 || !Number.isInteger(max) || max < 1 || max > 1000) throw new Error('Each component needs an ID, label and positive integer maximum')
-    return { id, label, max }
+    const category = c.category == null ? '' : String(c.category).trim()
+    if (category.length > 200) throw new Error('Component categories must be 200 characters or fewer')
+    return { id, label, max, ...(category ? { category } : {}) }
   })
   if (new Set(components.map(c => c.id)).size !== components.length) throw new Error('Component IDs must be unique')
   return {name, version, components}
@@ -38,10 +51,12 @@ export function compareAssessment(candidate, experts, rubric) {
 }
 // The immutable usage ledger prevents re-adding a rating or using it as its own reference.
 export function planUsage(rows, usage, ids, kind) {
+  if (ids.length > MODEL2_BATCH_LIMIT) throw new Error(`Select at most ${MODEL2_BATCH_LIMIT} assessments per action`)
   if (!['benchmark','evaluation'].includes(kind)||!ids.length||new Set(ids).size!==ids.length) throw new Error('Select unique assessments')
   const selected=ids.map(id=>rows.find(r=>r.id===id))
   if (selected.some(r=>!r)||selected.some(r=>!sameGroup(r,selected[0]))) throw new Error('Select assessments for one video and rubric version')
   if (selected.some(r=>usage.some(u=>u.assessment_id===r.id))) throw new Error('An assessment has already been used')
+  if (selected.some(r=>assessmentType(r)!==(kind==='benchmark'?'expert':'new'))) throw new Error(kind==='benchmark'?'Only expert assessments can be added to the benchmark':'Only new facilitator assessments can be evaluated')
   return selected.map(r=>{
     const refs=kind==='evaluation'?rows.filter(e=>sameGroup(e,r)&&usage.some(u=>u.assessment_id===e.id&&u.kind==='benchmark')):[]
     if (kind==='evaluation'&&(refs.length<2||refs.some(e=>e.facilitator_id===r.facilitator_id)||new Set(refs.map(e=>e.facilitator_id)).size!==refs.length)) throw new Error('Two independent experts are required before evaluation')

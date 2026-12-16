@@ -154,20 +154,25 @@ export function signalSystemPrompt() {
 You get one competency category and the behaviours facilitators noticed for it. Write the rubric signals for this category.
 
 Rules:
-- Each signal is one observable adviser behaviour written as one plain sentence in the third person, starting with a verb, for example "Asks the customer about their main goal before making a recommendation."
-- Write the desired behaviour. For a problem behaviour, write what a good adviser does instead, for example "Accepts the customer's refusal without urging them to commit immediately."
-- Use every item key exactly once. Merge items that describe the same behaviour into one signal. Keep different behaviours as separate signals.
-- Linked general and industry features can describe the same behaviour at different levels. Consider merging them when appropriate, while retaining distinct behaviours. Do not add overlapping counts as if the same observation were independent evidence; one note can also describe different behaviours.
-- importance_score: your rating from 1.0 to 5.0 (one decimal place) of how important the signal is for judging effective, trustworthy advice. Weigh how many facilitators noticed it on their own and in how many recordings, whether they criticised its absence or misuse, and how much it affects the customer's interests and decision.
-- rationale: one sentence explaining the score using that evidence.`
+- Each signal is one specific, observable adviser action that can be assessed with one checkbox. Write a short plain sentence in the third person, starting with a verb or an observable condition such as "When the customer asks for time". Say what the adviser says or does, not a broad skill, intention, outcome, or a list of actions.
+- If two actions could be observed separately, give them separate signals. For example, split "Addresses a customer's concern and uses it to guide a later option" into "Addresses the customer's concern before changing the topic" and "Refers to the customer's stated concern when discussing an option", only if the evidence supports each action. Do not split a single action into artificial fragments or near-duplicates.
+- Use the most specific action supported by the notes without inventing context, examples, customer understanding, or details. If the action applies only in a particular situation, include the observable condition in the sentence. Do not add a condition merely because of the role-play setting.
+- Keep the action narrow but reusable across customers. Do not make incidental case details mandatory just because one note mentions them: for example, a home loan may be an example of a financial commitment, not a requirement that every customer have a home loan. Likewise, do not require a particular product, amount, relationship, or follow-up method unless it is essential to the action. A genuinely necessary context or condition should remain.
+- Write a desired action for a problem behaviour, for example "Accepts the customer's request for time to decide". A negative note may support why this action matters, but it does not prove the desired action occurred. Avoid treating a lack of evidence of a problem as evidence of good behaviour.
+- A desired action motivated by a negative note must address the specific problem described, without adding an unrelated context or action. For example, a note saying the adviser only asked "understand?" despite confusion may motivate asking the customer to explain a key point in their own words; it does not establish that the adviser confirmed factual details. If the note and an item label do not support a precise action, do not invent the missing details.
+- Use each item key when its supplied notes support a defensible signal. If they do not, omit the item rather than inventing an action or relying on the feature label alone; the application will report omitted items. Reuse a key for distinct actions only when the supplied notes support each action. Merge keys only if they describe the same action; linked general and industry features may overlap. Avoid near-duplicate checkboxes.
+- For each signal, evidence_note_ids must contain only IDs of supplied notes that support that specific action or an observed absence/problem that motivates it. For each item key included in a signal, at least one of those IDs must belong to that item. A note can support more than one distinct action. Do not assign an entire feature's notes to every split signal unless each note supports each action. Leave ambiguous notes out rather than guess.
+- Model importance is a separate research priority, not a facilitator's checkbox score. Do not add overlapping counts as if the same observation were independent evidence.
+- importance_score: your rating from 1.0 to 5.0 (one decimal place) of how important the signal is for judging effective, trustworthy advice. Consider its selected evidence, whether facilitators criticised its absence or misuse, and how much it affects the customer's interests and decision. Item-level counts cover the whole feature and may not apply to a narrower signal.
+- rationale: one sentence explaining the score. Do not claim exact numbers of facilitators or recordings for a split signal; those are calculated from the selected evidence in code.`
 }
 
 export function signalUserPrompt(category, items) {
   const lines = items.map((item) => {
-    const quotes = item.examples.map((example) => `"${example}"`).join('; ')
-    return `${itemLine(item)}${quotes ? ` | example notes: ${quotes}` : ''}`
+    const records = (item.evidence_records || []).map((record) => ({ note_id: record.note_id, evidence: record.evidence, occurrence: record.observation?.occurrence, facilitator_view: record.observation?.facilitator_view }))
+    return `${itemLine(item)} | evidence records: ${JSON.stringify(records)}`
   })
-  return `Category: ${category.category}\nDescription: ${category.description}\n\nItems (key | behaviour | how facilitators noticed it | example notes):\n${lines.join('\n')}`
+  return `Category: ${category.category}\nDescription: ${category.description}\n\nItems (key | behaviour | how facilitators noticed it | evidence records):\n${lines.join('\n')}`
 }
 
 export function signalSchema(itemKeys) {
@@ -181,10 +186,11 @@ export function signalSchema(itemKeys) {
           properties: {
             signal: { type: 'string' },
             item_keys: { type: 'array', items: { type: 'string', enum: itemKeys } },
+            evidence_note_ids: { type: 'array', items: { type: 'string' } },
             importance_score: { type: 'number', minimum: 1, maximum: 5 },
             rationale: { type: 'string' },
           },
-          required: ['signal', 'item_keys', 'importance_score', 'rationale'],
+          required: ['signal', 'item_keys', 'evidence_note_ids', 'importance_score', 'rationale'],
         },
       },
     },

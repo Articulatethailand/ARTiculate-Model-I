@@ -8,7 +8,7 @@ test('local demo traverses annotation, scoring, benchmark and evaluation without
   await page.getByRole('button', { name: 'Facilitator Assessment', exact: true }).click()
   await page.getByRole('button', { name: 'Load demo data', exact: true }).click()
   await expect(page.getByText('7 submitted assessments')).toBeVisible()
-  await expect(page.getByLabel('Video ID', { exact: true })).toHaveValue('TA-DEMO-001')
+  await expect(page.getByRole('combobox', { name: 'Recording', exact: true })).toHaveValue('TA-DEMO-001')
 
   await page.getByRole('button', { name: 'Expert', exact: true }).click()
   await page.getByLabel('Select all unused assessments').check()
@@ -28,12 +28,12 @@ test('local demo traverses annotation, scoring, benchmark and evaluation without
   await expect(page.getByText('7 submitted assessments')).toBeVisible()
   await expect(page.getByLabel('Select all unused assessments')).toBeDisabled()
 
-  await page.getByLabel('Preview as', { exact: true }).selectOption('facilitator')
+  await page.getByLabel('Preview as', { exact: true }).selectOption('expert_facilitator')
   await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption(firstRecording)
   await expect(page.getByLabel('5 notes', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Scoring', exact: true }).click()
   await page.getByLabel('Preview facilitator ID', { exact: true }).fill('DEMO-E1')
-  await page.getByLabel('Rubric', { exact: true }).selectOption({ label: 'Trusted Advisor example · 1' })
+  await page.getByRole('combobox', { name: 'Rubric', exact: true }).selectOption({ label: 'Trusted Advisor example · 1' })
   await expect(page.getByText('Submitted', { exact: true })).toBeVisible()
   await expect(page.getByLabel('Understanding customer needs', { exact: true })).toHaveValue('4')
 })

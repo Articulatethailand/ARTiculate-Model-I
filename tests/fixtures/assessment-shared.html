@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8"><title>Shared assessment fixture</title></head>
+  <body>
+    <div id="assessment-fixture"></div>
+    <script type="module">
+      import React from 'react'
+      import { createRoot } from 'react-dom/client'
+      import FacilitatorAssessmentPage from '/src/facilitatorAssessment/FacilitatorAssessmentPage.jsx'
+
+      createRoot(document.getElementById('assessment-fixture')).render(
+        React.createElement(FacilitatorAssessmentPage, { previewMode: false }),
+      )
+    </script>
+  </body>
+</html>

@@ -743,3 +743,19 @@ button.ws-time-chip:hover { background: #dfe7fb; text-decoration: underline; }
   .rv-notes li { grid-template-columns: 52px minmax(0, 1fr); }
   .rv-note-id { display: none; }
 }
+
+/* Sign-up and People (admin) */
+.auth-hint { display: block; margin-top: 6px; color: var(--muted); font-size: 11px; font-weight: 500; text-transform: none; letter-spacing: 0; }
+.auth-switch { margin: 18px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
+.auth-switch .text-button { font-size: 12px; }
+.pp-list { margin: 0; padding: 0; list-style: none; }
+.pp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 190px; align-items: center; gap: 16px; padding: 12px 18px; border-top: 1px solid var(--line); }
+.pp-who { display: grid; gap: 2px; min-width: 0; }
+.pp-who strong { display: flex; align-items: center; gap: 8px; color: var(--ink-deep); font-size: 14px; }
+.pp-who span, .pp-joined { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.pp-you { padding: 2px 7px; color: var(--ink); background: var(--paper-warm); border: 1px solid var(--line); border-radius: 999px; font-size: 10px; font-weight: 600; }
+.pp-role select { width: 100%; height: 36px; padding: 0 28px 0 10px; color: var(--ink); background: var(--paper); border: 1px solid var(--line-strong); border-radius: 7px; font: 600 13px 'DM Sans', sans-serif; cursor: pointer; }
+.pp-role select:disabled { color: var(--muted); background: var(--paper-warm); cursor: not-allowed; }
+@media (max-width: 720px) {
+  .pp-row { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 14px; }
+}

@@ -12,7 +12,7 @@ import { runPipeline, contextSize } from '../model1/src/pipeline.js'
 import { evaluateRun } from '../model1/src/evaluate.js'
 import { createOllamaClient, normaliseHost, readChatStream } from '../model1/src/ollama.js'
 import { categoryRange, taggingSystemPrompt, groupingUserPrompt, signalUserPrompt } from '../model1/src/prompts.js'
-import { assembleSignalCatalogue, checkGrouping } from '../model1/src/synthesis.js'
+import { assembleSignalCatalogue, checkGrouping, checkSignals, synthesise } from '../model1/src/synthesis.js'
 import { observationSummary, withExampleInterpretations, withObservationEvidence } from '../model1/src/observations.js'
 import { selectSignals } from '../model1/src/selection.js'
 import { attachReview, findReviewItems } from '../model1/src/review.js'
@@ -214,6 +214,41 @@ test('linked general and industry tags retain their overlap while signal evidenc
   assert.deepEqual(new Set(signal.source_feature_ids), new Set(['G005', 'I010']))
 })
 
+test('a broad feature can produce separate signals with only their own evidence', async () => {
+  const catalogue = { features: [{ id: 'G010', name: 'Respond', behaviour: 'Addresses concerns and refers to them later', category: 'Listening' }], competencies: [] }
+  const tag = (note_id, facilitator_id, recording_id, evidence) => ({ note_id, facilitator_id, recording_id, timestamp_seconds: 1, features: [{ feature_id: 'G010', evidence, evidence_verified: true, occurrence: 'present', facilitator_view: 'positive' }] })
+  const { items } = countFeatures([
+    tag('n1', 'fac1', 'r1', 'Responded to the concern.'),
+    tag('n2', 'fac2', 'r2', 'Referred to the concern when explaining the option.'),
+  ], catalogue)
+  const signals = [
+    { signal: 'Responds to the customer’s concern.', item_keys: ['G010'], evidence_note_ids: ['n1'], importance_score: 4, rationale: 'Noticed in a note.' },
+    { signal: 'Refers to the concern when explaining an option.', item_keys: ['G010'], evidence_note_ids: ['n2'], importance_score: 4, rationale: 'Noticed in a note.' },
+  ]
+  assert.deepEqual(checkSignals({ signals }, ['G010'], items), [])
+  assert.match(checkSignals({ signals: [{ ...signals[0], evidence_note_ids: ['unknown'] }] }, ['G010'], items).join(' '), /no evidence|unrelated/)
+  let attempts = 0
+  const client = { chat: async ({ messages }) => {
+    if (messages[0].content.includes('Group them into broader')) return { message: { content: JSON.stringify({ categories: [{ category: 'Listening', description: '', item_keys: ['G010'] }] }) } }
+    attempts += 1
+    const answer = attempts === 1 ? [{ ...signals[0], evidence_note_ids: ['unknown'] }, signals[1]] : signals
+    return { message: { content: JSON.stringify({ signals: answer }) } }
+  } }
+  const output = await synthesise(client, { model: 'fake', catalogue, items, options: {}, meta: { dataStatus: 'Synthetic', synthesisModel: 'fake', provenance: {} } })
+  const produced = output.catalogue.categories[0].signals
+  assert.equal(attempts, 2)
+  assert.equal(produced.length, 2)
+  assert.deepEqual(produced.map((entry) => entry.evidence_note_ids), [['n1'], ['n2']])
+  assert.deepEqual(produced.map((entry) => [entry.note_count, entry.facilitator_count, entry.recording_count]), [[1, 1, 1], [1, 1, 1]])
+  assert.ok(produced.every((entry) => entry.source_feature_ids[0] === 'G010'))
+  assert.equal(JSON.stringify(produced).includes('Responded to the concern.'), false)
+
+  const emptyClient = { chat: async ({ messages }) => ({ message: { content: JSON.stringify(messages[0].content.includes('Group them into broader') ? { categories: [{ category: 'Listening', description: '', item_keys: ['G010'] }] } : { signals: [] }) } }) }
+  const omitted = await synthesise(emptyClient, { model: 'fake', catalogue, items, options: {}, meta: { dataStatus: 'Synthetic', synthesisModel: 'fake', provenance: {} } })
+  assert.equal(omitted.catalogue.categories.length, 0)
+  assert.match(omitted.warnings.join(' '), /no signal was written.*G010/)
+})
+
 test('a negative new behaviour retains its direction through counts and the Model 2 handoff', () => {
   const note = { note_id: 'n1', recording_id: 'R1', facilitator_id: 'f1', timestamp_seconds: 640, text: 'Spoke very fast throughout, hard to follow even for me.' }
   const reply = { features: [], new_behaviour: 'Speaks very fast, making the conversation hard to follow.', new_behaviour_occurrence: 'present', new_behaviour_view: 'negative', relevant: true }
@@ -349,8 +384,8 @@ function fakeOllama({ badFirstTagReply = false } = {}) {
         message: {
           content: JSON.stringify({
             signals: [
-              { signal: 'Responds to concerns without dismissing them.', item_keys: ['G054'], importance_score: 4.62, rationale: 'Criticised when missing.' },
-              { signal: 'Restates the customer\'s concern.', item_keys: ['G010'], importance_score: 4.9, rationale: 'Two facilitators noticed it.' },
+              { signal: 'Responds to concerns without dismissing them.', item_keys: ['G054'], evidence_note_ids: ['n3'], importance_score: 4.62, rationale: 'Criticised when missing.' },
+              { signal: 'Restates the customer\'s concern.', item_keys: ['G010'], evidence_note_ids: ['n1', 'n2'], importance_score: 4.9, rationale: 'Two facilitators noticed it.' },
             ],
           }),
         },

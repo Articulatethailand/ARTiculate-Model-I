@@ -105,6 +105,7 @@ export function countFeatures(results, catalogue, { eventWindowSeconds = 20, exa
       recording_ids: [...new Set(tags.map((tag) => tag.recording_id))],
       examples: pickExamples(tags, exampleLimit),
       observations: tags.map((tag) => featureObservation(tag.note_id, tag)),
+      evidence_records: tags.map((tag) => ({ note_id: tag.note_id, facilitator_id: tag.facilitator_id, recording_id: tag.recording_id, evidence: tag.evidence || '', observation: featureObservation(tag.note_id, tag) })),
     })
   }
 
@@ -129,6 +130,7 @@ export function countFeatures(results, catalogue, { eventWindowSeconds = 20, exa
       recording_ids: [result.recording_id],
       examples: [result.text],
       observations: [observation],
+      evidence_records: [{ note_id: result.note_id, facilitator_id: result.facilitator_id, recording_id: result.recording_id, evidence: result.text || result.new_behaviour, observation }],
     })
   })
 

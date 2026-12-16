@@ -88,6 +88,16 @@ test('saved runs are listed newest first, capped, deleted, and slimmed when stor
   assert.match(readRun('big', tight).runLog.trimmed, /storage was full/)
 })
 
+test('confirmed runs survive the recent-run limit', () => {
+  const storage = memoryStorage()
+  const confirmed = { id: 'confirmed', label: 'Confirmed', status: 'done', created_at: '2026-01-01', tags: {}, selection_confirmation: { confirmed_at: '2026-01-01', catalogue: { categories: [{ signals: [{ signal_id: 'SIG-001' }] }] } } }
+  saveRun(confirmed, storage)
+  for (let i = 0; i < 12; i += 1) saveRun({ id: `new-${i}`, label: `New ${i}`, status: 'done', created_at: `2026-12-${String(i + 1).padStart(2, '0')}`, tags: {} }, storage)
+  assert.deepEqual(readRun('confirmed', storage), confirmed)
+  assert.equal(listRuns(storage).length, 11)
+  assert.equal(readRun('new-0', storage), null)
+})
+
 test('results from a command line run folder can be opened in the app', async () => {
   const output = JSON.parse(readFileSync('model1/contract/sample_signal_catalogue.json', 'utf8'))
   output.provenance = { run_id: 'cli-run', tagging_model: 'qwen3:8b', synthesis_model: 'qwen3.5:4b', generated_at: '2026-12-14T05:00:00Z' }
@@ -133,7 +143,8 @@ function fakeOllama({ holdAfterFirst = false } = {}) {
       if (system.includes('Group them into broader competency categories')) {
         return { message: { content: JSON.stringify({ categories: [{ category: 'Listening', description: 'x', item_keys: ['G010'] }] }) } }
       }
-      return { message: { content: JSON.stringify({ signals: [{ signal: 'Restates the customer\'s concern.', item_keys: ['G010'], importance_score: 4.5, rationale: 'Noticed often.' }] }) } }
+      const evidence = JSON.parse(messages[1].content.match(/evidence records: (\[.*\])/)[1])
+      return { message: { content: JSON.stringify({ signals: [{ signal: 'Restates the customer\'s concern.', item_keys: ['G010'], evidence_note_ids: evidence.map((record) => record.note_id), importance_score: 4.5, rationale: 'Noticed often.' }] }) } }
     },
   }
 }
@@ -158,6 +169,18 @@ test('a background run saves each tag without the note text and finishes with th
   assert.equal(saved.output.output_type, 'communication_signal_catalogue')
   assert.equal(saved.output.categories[0].signals[0].facilitator_count, 3)
   assert.equal(saved.runLog.models.tagging.name, 'fake')
+})
+
+test('a new version records its confirmed parent and analyses all supplied notes again', async () => {
+  const storage = memoryStorage()
+  const versionFrom = { run_id: 'old-version', label: 'Old version', confirmed_at: '2026-12-14T00:00:00Z', new_notes: 1 }
+  const run = newRun('new-version')
+  run.config.versionFrom = versionFrom
+  const client = fakeOllama()
+  const result = await startRun({ run, notes, catalogue, storage, client })
+  assert.equal(result.status, 'done')
+  assert.equal(client.calls.filter((content) => content.startsWith('Facilitator note')).length, notes.length)
+  assert.deepEqual(result.output.provenance.version_from, versionFrom)
 })
 
 test('a stopped run keeps its progress and resumes without re-reading finished notes', async () => {
