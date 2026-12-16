@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {normalizeRubric,validateScores,totalScore,compareAssessment,planUsage} from '../src/lib/rubricScoring.js'
+import {MODEL2_BATCH_LIMIT,normalizeRubric,validateScores,totalScore,compareAssessment,planUsage} from '../src/lib/rubricScoring.js'
 const rubric=normalizeRubric({name:'Example',version:'1',components:[{id:'a',label:'A',max:5},{id:'b',label:'B',max:10}]})
 const row=(id,facilitator_id,scores,recording_id='v',rubric_id='r')=>({id,facilitator_id,scores,recording_id,rubric_id})
 const a=row('1','expert1',{a:4,b:8}),b=row('2','expert2',{a:4,b:6}),c=row('3','new',{a:4,b:8}),d=row('4','expert3',{a:5,b:10}),rows=[a,b,c,d]
@@ -13,3 +13,8 @@ test('cannot add assessment twice or use training assessment for testing',()=>{c
 test('batch evaluation requires two expert assessments',()=>{assert.throws(()=>planUsage(rows,[] ,['3'],'evaluation'));const u=planUsage(rows,[],['1'],'benchmark');assert.throws(()=>planUsage(rows,u,['3'],'evaluation'))})
 test('evaluation snapshot does not change when more experts added',()=>{const u=planUsage(rows,[],['1','2'],'benchmark');const e=planUsage(rows,u,['3'],'evaluation');assert.deepEqual(e[0].expert_ids,['1','2']);const later=planUsage(rows,[...u,...e],['4'],'benchmark');assert.equal(later.length,1);assert.deepEqual(e[0].expert_ids,['1','2']);assert.throws(()=>planUsage(rows,[...u,...e],['3'],'benchmark'))})
 test('cannot mix rubric or recording in batch',()=>assert.throws(()=>planUsage([...rows,row('5','e5',{a:4,b:8},'v2')],[],['1','5'],'benchmark')))
+test('preview accepts the database batch limit and rejects one more without partial usage',()=>{
+  const many=Array.from({length:MODEL2_BATCH_LIMIT+1},(_,i)=>row(`a-${i}`,`expert-${i}`,{a:4,b:8}))
+  assert.equal(planUsage(many,[],many.slice(0,MODEL2_BATCH_LIMIT).map(r=>r.id),'benchmark').length,MODEL2_BATCH_LIMIT)
+  assert.throws(()=>planUsage(many,[],many.map(r=>r.id),'benchmark'),/at most 200/)
+})

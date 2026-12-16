@@ -1,4 +1,6 @@
 // Pure scoring functions shared by the preview and database-backed interface.
+// Matches record_model2_usage's atomic batch limit.
+export const MODEL2_BATCH_LIMIT = 200
 export function normalizeRubric(input) {
   const name = String(input?.name ?? '').trim(), version = String(input?.version ?? '').trim()
   if (!name || !version || name.length > 200 || version.length > 80 || !Array.isArray(input.components) || !input.components.length || input.components.length > 200) throw new Error('A rubric needs a name, version and 1–200 components')
@@ -38,6 +40,7 @@ export function compareAssessment(candidate, experts, rubric) {
 }
 // The immutable usage ledger prevents re-adding a rating or using it as its own reference.
 export function planUsage(rows, usage, ids, kind) {
+  if (ids.length > MODEL2_BATCH_LIMIT) throw new Error(`Select at most ${MODEL2_BATCH_LIMIT} assessments per action`)
   if (!['benchmark','evaluation'].includes(kind)||!ids.length||new Set(ids).size!==ids.length) throw new Error('Select unique assessments')
   const selected=ids.map(id=>rows.find(r=>r.id===id))
   if (selected.some(r=>!r)||selected.some(r=>!sameGroup(r,selected[0]))) throw new Error('Select assessments for one video and rubric version')

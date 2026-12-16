@@ -1,10 +1,11 @@
 import { supabase } from './supabaseClient.js'
-import { normalizeRubric,validateScores,totalScore,planUsage } from './rubricScoring.js'
+import { MODEL2_BATCH_LIMIT,normalizeRubric,validateScores,totalScore,planUsage } from './rubricScoring.js'
 import { PREVIEW_SCORING_KEY as key } from './previewDemoData.js'
+import { fetchAllRows } from './fetchAllRows.js'
 function read(){return JSON.parse(localStorage.getItem(key)||'{"rubrics":[],"assessments":[],"usage":[]}')}
 function write(v){localStorage.setItem(key,JSON.stringify(v))}
 function unwrap({data,error}){if(error)throw new Error(error.message);return data}
-export async function getRubrics(preview){return preview?read().rubrics:unwrap(await supabase.from('scoring_rubrics').select('*').order('name').order('version'))}
+export async function getRubrics(preview){return preview?read().rubrics:fetchAllRows(()=>supabase.from('scoring_rubrics').select('*').order('name').order('version').order('id'))}
 export async function importRubric(preview,input){
   const rubric=normalizeRubric(input)
   if(!preview)return unwrap(await supabase.rpc('import_scoring_rubric',{p_rubric:rubric}))
@@ -14,7 +15,7 @@ export async function importRubric(preview,input){
 }
 export async function getOwnScores(preview,recordingId,facilitatorId){
   if(preview)return read().assessments.filter(r=>r.recording_id===recordingId&&r.facilitator_id===facilitatorId)
-  return unwrap(await supabase.from('rubric_assessments').select('*').eq('recording_id',recordingId).eq('facilitator_id',facilitatorId))
+  return fetchAllRows(()=>supabase.from('rubric_assessments').select('*').eq('recording_id',recordingId).eq('facilitator_id',facilitatorId).order('id'))
 }
 export async function submitScores(preview,recordingId,facilitatorId,rubric,raw){
   const scores=validateScores(rubric,raw)
@@ -24,11 +25,17 @@ export async function submitScores(preview,recordingId,facilitatorId,rubric,raw)
 }
 export async function getVideoAssessments(preview,recordingId){
   if(preview){const db=read();return {rows:db.assessments.filter(r=>r.recording_id===recordingId),rubrics:db.rubrics,usage:db.usage}}
-  const rows=unwrap(await supabase.from('rubric_assessments').select('*').eq('recording_id',recordingId).order('created_at'))
-  const usage=rows.length?unwrap(await supabase.from('model2_usage').select('*').in('assessment_id',rows.map(r=>r.id))):[]
+  const rows=await fetchAllRows(()=>supabase.from('rubric_assessments').select('*').eq('recording_id',recordingId).order('created_at').order('id'))
+  // Keep UUID filters short enough for API/proxy URL limits, and page each group.
+  const usage=[]
+  for(let offset=0;offset<rows.length;offset+=100){
+    const ids=rows.slice(offset,offset+100).map(r=>r.id)
+    usage.push(...await fetchAllRows(()=>supabase.from('model2_usage').select('*').in('assessment_id',ids).order('assessment_id')))
+  }
   return {rows,rubrics:await getRubrics(false),usage}
 }
 export async function markUsage(preview,ids,kind){
+  if(ids.length>MODEL2_BATCH_LIMIT)throw new Error(`Select at most ${MODEL2_BATCH_LIMIT} assessments per action`)
   if(!preview)return unwrap(await supabase.rpc('record_model2_usage',{p_ids:ids,p_kind:kind}))
   const db=read();const entries=planUsage(db.assessments,db.usage,ids,kind);db.usage.push(...entries);write(db);return entries.length
 }
