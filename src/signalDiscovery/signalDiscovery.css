@@ -129,6 +129,9 @@
 .sd-score-export p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
 .sd-score-export-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .sd-confirm-export { background: var(--blue-pale); }
+.sd-confirm-export-sent { background: #eef8f2; border-color: #b8ddc5; }
+.sd-confirm-export-sent p[role="status"] { color: #17643c; font-weight: 600; }
+.sd-sent-button:disabled { opacity: 1; color: #17643c; background: #e1f3e8; border-color: #a9d2b7; cursor: default; }
 .sd-pick { width: 16px; height: 16px; flex: 0 0 auto; margin: 0; accent-color: var(--orange); cursor: pointer; }
 .sd-signal-row { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; border-bottom: 1px solid var(--line); }
 .sd-signal-row > .sd-pick { margin-top: 15px; }

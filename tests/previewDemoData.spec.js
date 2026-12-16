@@ -22,7 +22,7 @@ test('local demo traverses annotation, scoring, benchmark and evaluation without
   const results = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Results', exact: true }) })
   await expect(results.getByRole('row').filter({ hasText: 'DEMO-N1' })).toContainText('60.0%')
   await expect(results.getByRole('row').filter({ hasText: 'DEMO-N2' })).toContainText('20.0%')
-  await expect(results.getByText('Pending validation')).toHaveCount(2)
+  await expect(results.getByText('Pending review')).toHaveCount(2)
 
   await page.getByRole('button', { name: 'Load demo data', exact: true }).click()
   await expect(page.getByText('7 submitted assessments')).toBeVisible()

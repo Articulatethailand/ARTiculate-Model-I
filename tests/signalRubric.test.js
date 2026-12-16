@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { signalRubricFromSelection, isSignalRubric, rubricDisplayName, groupSignalComponents, signalGroupScore } from '../src/lib/signalRubric.js'
+import { signalRubricFromSelection, sameSignalRubricSelection, isSignalRubric, rubricDisplayName, groupSignalComponents, signalGroupScore } from '../src/lib/signalRubric.js'
 import { normalizeRubric } from '../src/lib/rubricScoring.js'
 import { confirmSelection } from '../model1/src/selection.js'
 
@@ -29,6 +29,20 @@ const source = {
     { category: 'Questioning', signals: [{ signal_id: 'SIG-3', signal: 'Asks the main goal.' }] },
   ],
 }
+
+test('sent status compares only the actual Model 2 rubric content', () => {
+  const ids = ['SIG-1', 'SIG-3']
+  const sent = confirmSelection(source, ids).catalogue
+  assert.equal(sameSignalRubricSelection(source, ids, sent), true)
+  const changedNotes = structuredClone(source)
+  changedNotes.categories[0].signals[0].evidence_note_ids = ['different-note']
+  assert.equal(sameSignalRubricSelection(changedNotes, ids, sent), true)
+  changedNotes.categories[0].signals[0].signal = 'Different wording'
+  assert.equal(sameSignalRubricSelection(changedNotes, ids, sent), false)
+  assert.equal(sameSignalRubricSelection(source, ['SIG-1'], sent), false)
+  assert.equal(sameSignalRubricSelection(source, [], sent), false)
+  assert.equal(sameSignalRubricSelection({ ...source, data_status: 'Synthetic sample' }, ids, sent), false)
+})
 
 test('confirmed signals become an idempotent, private binary rubric', async () => {
   const one = confirmSelection(source, ['SIG-1', 'SIG-3'], { confirmedAt: '2026-12-16T00:00:00Z' })

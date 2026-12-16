@@ -65,19 +65,18 @@ test('review decisions are saved and a rebuild sends the corrected tags without 
   expect(Object.values(run.tags).some((tag) => tag.new_behaviour?.startsWith('Speaks very fast'))).toBe(false)
 })
 
-test('editing a review keeps the locked selection and the review decision after reload', async ({ page }) => {
+test('editing a review keeps the sent selection and the review decision after reload', async ({ page }) => {
   await page.route('**/api/signal-discovery/**', (route) => route.fulfill({ status: 503, json: { error: 'Unavailable' } }))
   await page.goto('/tests/fixtures/researcher.html')
   await page.getByRole('button', { name: 'Signal Discovery' }).click()
-  const handoff = page.waitForEvent('download')
-  await page.getByRole('button', { name: /Confirm, lock & export for Model 2 \(44\)/ }).click()
-  await handoff
+  await page.getByRole('button', { name: /Confirm & send to Model 2 \(44\)/ }).click()
+  await expect(page.getByText('These signals have already been sent to Model 2 in this browser’s preview.')).toBeVisible()
   const fast = page.locator('.sd-review-item').filter({ hasText: 'Spoke very fast throughout' })
   await fast.getByLabel('Decision for the new behaviour').selectOption('drop')
-  await expect(page.getByText('Selection locked', { exact: true })).toBeVisible()
+  await expect(page.getByText('These signals have already been sent to Model 2 in this browser’s preview.')).toBeVisible()
   await page.reload()
   await page.getByRole('button', { name: 'Signal Discovery' }).click()
-  await expect(page.getByText('Selection locked', { exact: true })).toBeVisible()
+  await expect(page.getByText('These signals have already been sent to Model 2 in this browser’s preview.')).toBeVisible()
   await expect(page.locator('.sd-review-item').filter({ hasText: 'Spoke very fast throughout' }).getByLabel('Decision for the new behaviour')).toHaveValue('drop')
-  await expect(page.getByRole('button', { name: 'Unlock selection (testing)' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Clear all' })).toBeEnabled()
 })

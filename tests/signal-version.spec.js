@@ -27,9 +27,8 @@ test('an updated version includes newly saved notes and preserves the confirmed 
   })
   await page.goto('/tests/fixtures/researcher.html')
   await page.getByRole('button', { name: 'Signal Discovery' }).click()
-  const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: /Confirm, lock & export for Model 2 \(44\)/ }).click()
-  await download
+  await page.getByRole('button', { name: /Confirm & send to Model 2 \(44\)/ }).click()
+  await expect(page.getByText('These signals have already been sent to Model 2 in this browser’s preview.')).toBeVisible()
   const frozen = await page.evaluate(() => JSON.parse(localStorage.getItem('signal-discovery-run-version-original')).selection_confirmation)
   await page.evaluate(() => {
     const key = 'articulate-preview-session-demo-recording-001'
