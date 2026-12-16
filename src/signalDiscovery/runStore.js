@@ -62,11 +62,17 @@ export function saveRun(run, storage = window.localStorage) {
     }
   }
 
-  // newest first, and only the most recent runs are kept
+  // Keep confirmed versions; limit only the other recent runs.
   const index = [summariseRun(run), ...listRuns(storage).filter((entry) => entry.id !== run.id)]
   index.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
-  for (const old of index.slice(MAX_RUNS)) storage.removeItem(RUN_PREFIX + old.id)
-  storage.setItem(INDEX_KEY, JSON.stringify(index.slice(0, MAX_RUNS)))
+  let unconfirmed = 0
+  const kept = []
+  for (const entry of index) {
+    const saved = entry.id === run.id ? run : readRun(entry.id, storage)
+    if (saved?.selection_confirmation || unconfirmed++ < MAX_RUNS) kept.push(entry)
+    else storage.removeItem(RUN_PREFIX + entry.id)
+  }
+  storage.setItem(INDEX_KEY, JSON.stringify(kept))
 }
 
 export function deleteRun(id, storage = window.localStorage) {
