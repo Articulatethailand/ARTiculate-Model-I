@@ -1,10 +1,12 @@
 import { supabase } from './supabaseClient.js'
 import { normalizeRubric,validateScores,totalScore,planUsage } from './rubricScoring.js'
 import { PREVIEW_SCORING_KEY as key } from './previewDemoData.js'
+import { fetchAllRows } from './fetchAllRows.js'
+import { legacySignalNameForGenerated } from './signalRubric.js'
 function read(){return JSON.parse(localStorage.getItem(key)||'{"rubrics":[],"assessments":[],"usage":[]}')}
 function write(v){localStorage.setItem(key,JSON.stringify(v))}
 function unwrap({data,error}){if(error)throw new Error(error.message);return data}
-export async function getRubrics(preview){return preview?read().rubrics:unwrap(await supabase.from('scoring_rubrics').select('*').order('name').order('version'))}
+export async function getRubrics(preview){return preview?read().rubrics:fetchAllRows(()=>supabase.from('scoring_rubrics').select('*').order('name').order('version').order('id'))}
 export async function importRubric(preview,input){
   const rubric=normalizeRubric(input)
   if(!preview)return unwrap(await supabase.rpc('import_scoring_rubric',{p_rubric:rubric}))
@@ -12,9 +14,21 @@ export async function importRubric(preview,input){
   if(existing){if(JSON.stringify(existing.components)!==JSON.stringify(rubric.components))throw new Error('This rubric version already exists with different components');return existing.id}
   const id=crypto.randomUUID();db.rubrics.push({...rubric,id});write(db);return id
 }
+// Shared signal rubrics use a researcher-only RPC; preview stays in local storage.
+export async function publishSignalRubric(preview,input,{client=supabase}={}){
+  const rubric=normalizeRubric(input)
+  if(preview){
+    const legacyName=legacySignalNameForGenerated(rubric)
+    const legacy=legacyName&&read().rubrics.find(r=>r.name===legacyName&&r.version===rubric.version)
+    if(legacy){if(JSON.stringify(normalizeRubric(legacy).components)!==JSON.stringify(rubric.components))throw new Error('This rubric version already exists with different components');return legacy.id}
+    return importRubric(true,rubric)
+  }
+  if(!client)throw new Error('Supabase is not configured. The selection is saved locally; retry after signing in.')
+  return unwrap(await client.rpc('publish_signal_rubric',{p_rubric:rubric}))
+}
 export async function getOwnScores(preview,recordingId,facilitatorId){
   if(preview)return read().assessments.filter(r=>r.recording_id===recordingId&&r.facilitator_id===facilitatorId)
-  return unwrap(await supabase.from('rubric_assessments').select('*').eq('recording_id',recordingId).eq('facilitator_id',facilitatorId))
+  return fetchAllRows(()=>supabase.from('rubric_assessments').select('*').eq('recording_id',recordingId).eq('facilitator_id',facilitatorId).order('id'))
 }
 export async function submitScores(preview,recordingId,facilitatorId,rubric,raw){
   const scores=validateScores(rubric,raw)
@@ -24,8 +38,10 @@ export async function submitScores(preview,recordingId,facilitatorId,rubric,raw)
 }
 export async function getVideoAssessments(preview,recordingId){
   if(preview){const db=read();return {rows:db.assessments.filter(r=>r.recording_id===recordingId),rubrics:db.rubrics,usage:db.usage}}
-  const rows=unwrap(await supabase.from('rubric_assessments').select('*').eq('recording_id',recordingId).order('created_at'))
-  const usage=rows.length?unwrap(await supabase.from('model2_usage').select('*').in('assessment_id',rows.map(r=>r.id))):[]
+  const rows=await fetchAllRows(()=>supabase.from('rubric_assessments').select('*').eq('recording_id',recordingId).order('created_at').order('id'))
+  const ids=rows.map(r=>r.id), batches=[]
+  for(let i=0;i<ids.length;i+=100)batches.push(ids.slice(i,i+100))
+  const usage=(await Promise.all(batches.map(batch=>fetchAllRows(()=>supabase.from('model2_usage').select('*').in('assessment_id',batch).order('assessment_id'))))).flat()
   return {rows,rubrics:await getRubrics(false),usage}
 }
 export async function markUsage(preview,ids,kind){

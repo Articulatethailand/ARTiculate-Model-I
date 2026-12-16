@@ -161,6 +161,7 @@ test('locking in one tab disables selection changes in another tab', async ({ co
   for (const tab of [page, other]) {
     await tab.goto('/tests/fixtures/researcher.html')
     await tab.getByRole('button', { name: 'Signal Discovery' }).click()
+    await expect(tab.getByRole('button', { name: /Confirm, lock & export for Model 2 \(44\)/ })).toBeEnabled()
   }
   await page.locator('input[aria-label^="Send to Model 2:"]').first().uncheck()
   await expect(other.getByRole('button', { name: /Confirm, lock & export for Model 2 \(43\)/ })).toBeEnabled()

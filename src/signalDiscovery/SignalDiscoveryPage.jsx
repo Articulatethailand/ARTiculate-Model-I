@@ -8,6 +8,8 @@ import bundledExample from '../../model1/sample-data/signal_discovery_example.js
 import { DEFAULT_DATA_STATUS } from '../../model1/src/defaults.js'
 import { confirmSelection, confirmedSelection, lockedSelection, selectedIdsFor } from '../../model1/src/selection.js'
 import { applySignalEdits, makeSignalEdit, SIGNAL_TEXT_MAX } from '../../model1/src/signalEdits.js'
+import { signalRubricFromSelection } from '../lib/signalRubric.js'
+import { publishSignalRubric } from '../lib/scoringStore.js'
 import { findReviewItems } from '../../model1/src/review.js'
 import { applyReviewEdits, suggestedFeatures } from '../../model1/src/reviewEdits.js'
 import { featureObservation, newBehaviourObservation, withExampleInterpretations, withObservationEvidence } from '../../model1/src/observations.js'
@@ -38,8 +40,9 @@ function readExamplePreferences() {
       selection_confirmation: value.selection_confirmation || null,
       review_edits: value.review_edits && typeof value.review_edits === 'object' ? value.review_edits : {},
       signal_edits: value.signal_edits && typeof value.signal_edits === 'object' && !Array.isArray(value.signal_edits) ? value.signal_edits : {},
+      rubric_publication: value.rubric_publication || null,
     }
-  } catch { return { excluded_signal_ids: [], reviewed_note_ids: [], review_edits: {}, signal_edits: {}, selection_confirmation: null } }
+  } catch { return { excluded_signal_ids: [], reviewed_note_ids: [], review_edits: {}, signal_edits: {}, rubric_publication: null, selection_confirmation: null } }
 }
 
 function saveExamplePreferences(value) {
@@ -463,12 +466,15 @@ function ReviewPanel({ items, run, notesById, facilitatorLabels, catalogueById, 
   </details>
 }
 
-function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById, onResume, onDelete, canResume, onSelectionChange, onConfirmationChange, onUnlockSelection, onSignalEditChange, onDiscardStaleSignalEdits, onReviewedChange, onEditChange, onRebuild, rebuildBlocker, onPrepareVersion, running, onModel2 }) {
+function Results({ run, previewMode, interrupted, notesById, facilitatorLabels, catalogueById, onResume, onDelete, canResume, onSelectionChange, onConfirmationChange, onRubricPublished, onUnlockSelection, onSignalEditChange, onDiscardStaleSignalEdits, onReviewedChange, onEditChange, onRebuild, rebuildBlocker, onPrepareVersion, running, onModel2 }) {
   const [sheetError, setSheetError] = useState('')
   const [exportingWord, setExportingWord] = useState(false)
   const [exportingExcel, setExportingExcel] = useState(false)
   const [editingSignalId, setEditingSignalId] = useState(null)
   const [editMode, setEditMode] = useState(false)
+  const [publishing, setPublishing] = useState(false)
+  const publishInFlight = useRef(false)
+  const confirmInFlight = useRef(false)
   const modelOutput = useMemo(() => withObservationEvidence(run.output, run.tags || {}), [run.output, run.tags])
   const { catalogue: output, staleIds } = useMemo(() => applySignalEdits(modelOutput, run.signal_edits || {}), [modelOutput, run.signal_edits])
   const originalSignals = new Map((modelOutput?.categories || []).flatMap((category) => category.signals.map((signal) => [signal.signal_id, signal])))
@@ -483,6 +489,7 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
   const locked = Boolean(run.selection_confirmation)
   useEffect(() => { setEditingSignalId(null); setEditMode(false) }, [run.id, locked])
   const confirmed = lockedSelection(run.selection_confirmation)
+  const publication = run.rubric_publication?.confirmed_at === run.selection_confirmation?.confirmed_at ? run.rubric_publication : null
   const sourceSelectedIds = output ? selectedIdsFor(output, run.excluded_signal_ids) : []
   const sourceMatches = confirmedSelection(output, sourceSelectedIds, run.selection_confirmation)
   const displayOutput = confirmed || output
@@ -504,15 +511,35 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
   }
   const totalSignals = confirmed?.selection?.total_signals ?? allIds.length
   const handoffFilename = `signal_catalogue_${run.id}${selectedIds.length < totalSignals ? `_${selectedIds.length}-signals` : ''}.json`
-  const confirmAndExport = () => {
+  const saveRubric = async (confirmation, preparedRubric) => {
+    if (publishInFlight.current) return
+    publishInFlight.current = true
+    setPublishing(true)
     try {
+      const rubric = preparedRubric || await signalRubricFromSelection(confirmation.catalogue, run.id, { createdAt: run.created_at || confirmation.confirmed_at })
+      const rubricId = await publishSignalRubric(previewMode, rubric)
+      if (!rubricId) throw new Error('The rubric service returned no ID.')
+      onRubricPublished(confirmation, { rubric_id: rubricId, version: rubric.version, name: rubric.name, storage: previewMode ? 'preview' : 'supabase' })
+      setSheetError('')
+    } catch (error) {
+      setSheetError(`The selection is locked locally, but the rubric was not confirmed saved to Model 2: ${error.message}. You can retry below.`)
+    } finally { publishInFlight.current = false; setPublishing(false) }
+  }
+  const confirmAndExport = async () => {
+    try {
+      if (publishInFlight.current || confirmInFlight.current) return
+      confirmInFlight.current = true
+      setPublishing(true)
       setSheetError('')
       if (editingSignalId) throw new Error('Save or cancel the open signal edit before confirming.')
       if (staleIds.length) throw new Error('Discard outdated signal edits before confirming.')
       const confirmation = confirmSelection(output, selectedIds)
+      const rubric = await signalRubricFromSelection(confirmation.catalogue, run.id, { createdAt: run.created_at || confirmation.confirmed_at })
       onConfirmationChange(confirmation)
       download(handoffFilename, confirmation.catalogue)
+      await saveRubric(confirmation, rubric)
     } catch (error) { setSheetError(error.message || 'Could not confirm and export the selection.') }
+    finally { confirmInFlight.current = false; if (!publishInFlight.current) setPublishing(false) }
   }
   const unlockSelection = () => {
     try { setSheetError(''); onUnlockSelection() }
@@ -607,10 +634,10 @@ function Results({ run, interrupted, notesById, facilitatorLabels, catalogueById
         </div>
       })}
       <div className="sd-score-export sd-confirm-export">
-        <div><strong>{locked ? 'Selection locked' : 'Confirm and lock your selection'}</strong><p>{confirmed ? `${selectedIds.length} signals are locked in this browser for this run. Unlocking is available for testing; previously downloaded files will not change.` : locked ? 'The locked selection could not be read from browser storage. Unlock it to choose signals again.' : 'Confirming locks this selection in this browser and downloads the Model 2 JSON file. During testing you can unlock it to make changes. This does not approve the rubric.'}</p>{confirmed && <p>The JSON export is a local file; it is not sent to Model 2 automatically.</p>}{confirmed && !sourceMatches && <p>The original run changed after locking. Downloads use the locked selection; the local Model 2 preview is unavailable for this changed source.</p>}</div>
+        <div><strong>{locked ? 'Selection locked' : 'Confirm and lock your selection'}</strong><p>{confirmed ? `${selectedIds.length} signals are locked in this browser. Unlocking for testing does not change a rubric already saved to Model 2.` : locked ? 'The locked selection could not be read from browser storage. Unlock it to choose signals again.' : 'Confirming locks the selection, downloads the JSON file and saves the selected signals as a Model 2 rubric.'}</p>{confirmed && <p role="status">{publishing ? 'Saving rubric…' : publication ? (publication.storage === 'preview' ? 'Rubric saved in this browser’s preview.' : 'Rubric saved to Supabase and available in Model 2.') : 'Rubric not yet saved to Model 2. Use Save to Model 2 to retry.'}</p>}{confirmed && !sourceMatches && <p>The original run changed after locking. Downloads use the locked selection.</p>}</div>
         <div className="sd-score-export-actions">
-          {confirmed && <><button className="button button-secondary" type="button" onClick={() => download(handoffFilename, confirmed)}>Download Model 2 file again</button>{run.source === 'app' && <button className="button button-secondary" type="button" disabled={running} onClick={() => onPrepareVersion(run)}>Prepare updated version</button>}{onModel2 && <button className="button button-secondary" type="button" disabled={!sourceMatches} onClick={() => onModel2({ selected: confirmed, full: output })}>Open in Model 2</button>}</>}
-          {locked ? <button className="button button-secondary" type="button" onClick={unlockSelection}>Unlock selection (testing)</button> : <button className="button button-primary" type="button" disabled={!selectedIds.length || Boolean(editingSignalId) || staleIds.length > 0} onClick={confirmAndExport}>Confirm, lock &amp; export for Model 2 ({selectedIds.length})</button>}
+          {confirmed && <><button className="button button-secondary" type="button" onClick={() => download(handoffFilename, confirmed)}>Download Model 2 file again</button>{!publication && <button className="button button-secondary" type="button" disabled={publishing} onClick={() => saveRubric(run.selection_confirmation)}>{publishing ? 'Saving…' : 'Save to Model 2'}</button>}{run.source === 'app' && <button className="button button-secondary" type="button" disabled={running || publishing} onClick={() => onPrepareVersion(run)}>Prepare updated version</button>}{onModel2 && publication && <button className="button button-secondary" type="button" onClick={() => onModel2({ rubricId: publication.rubric_id })}>Open in Model 2</button>}</>}
+          {locked ? <button className="button button-secondary" type="button" disabled={publishing} onClick={unlockSelection}>Unlock selection (testing)</button> : <button className="button button-primary" type="button" disabled={publishing || !selectedIds.length || Boolean(editingSignalId) || staleIds.length > 0} onClick={confirmAndExport}>Confirm, lock &amp; export for Model 2 ({selectedIds.length})</button>}
         </div>
       </div>
       {confirmed && <div className="sd-score-export">
@@ -1019,7 +1046,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
       const { catalogue: latestOutput, staleIds } = applySignalEdits(withObservationEvidence(latest.output, latest.tags || {}), preferences.signal_edits || {})
       if (staleIds.length) throw new Error('Some signal edits are outdated. Review them before confirming.')
       if (!confirmedSelection(latestOutput, selectedIdsFor(latestOutput, preferences.excluded_signal_ids), confirmation)) throw new Error('The selection changed in another tab. Reload and check it before confirming.')
-      const next = { ...preferences, selection_confirmation: confirmation }
+      const next = { ...preferences, selection_confirmation: confirmation, rubric_publication: null }
       if (!saveExamplePreferences(next)) throw new Error('Could not save your confirmation in this browser. Free up browser storage and try again.')
       setExamplePreferences(next)
       return
@@ -1031,13 +1058,27 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
     if (staleIds.length) throw new Error('Some signal edits are outdated. Review them before confirming.')
     if (!latestOutput || !confirmedSelection(latestOutput, selectedIdsFor(latestOutput, run.excluded_signal_ids), confirmation)) throw new Error('The run or selection changed. Reload and check it before confirming.')
     run.selection_confirmation = confirmation
+    run.rubric_publication = null
     saveRun(run)
     setRunVersion((n) => n + 1)
   }
 
+  function onRubricPublished(confirmation, publication) {
+    const current = selectedRun.bundled ? readExamplePreferences() : readRun(selectedRun.id)
+    if (!current || JSON.stringify(current.selection_confirmation) !== JSON.stringify(confirmation)) throw new Error('The rubric was saved, but this selection changed while saving. Confirm the current selection to save its own version')
+    const next = { ...current, rubric_publication: { ...publication, confirmed_at: confirmation.confirmed_at } }
+    if (selectedRun.bundled) {
+      if (!saveExamplePreferences(next)) throw new Error('The rubric was saved, but this browser could not record it')
+      setExamplePreferences(next)
+    } else {
+      saveRun(next)
+      setRunVersion((n) => n + 1)
+    }
+  }
+
   function onUnlockSelection() {
     if (selectedRun.bundled) {
-      const next = { ...readExamplePreferences(), selection_confirmation: null }
+      const next = { ...readExamplePreferences(), selection_confirmation: null, rubric_publication: null }
       if (!saveExamplePreferences(next)) throw new Error('Could not save the unlocked selection in this browser.')
       setExamplePreferences(next)
       return
@@ -1045,6 +1086,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
     const run = readRun(selectedRun.id)
     if (!run) throw new Error('This run is no longer available in the browser.')
     run.selection_confirmation = null
+    run.rubric_publication = null
     saveRun(run)
     setRunVersion((n) => n + 1)
   }
@@ -1105,6 +1147,6 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
         </button>)}</div>
     </section>
 
-    {selectedRun && <Results run={selectedRun} interrupted={interrupted} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} onResume={onResume} onDelete={selectedRun.bundled ? null : onDelete} canResume={!running && api.status === 'ready'} onSelectionChange={onSelectionChange} onConfirmationChange={onConfirmationChange} onUnlockSelection={onUnlockSelection} onSignalEditChange={onSignalEditChange} onDiscardStaleSignalEdits={onDiscardStaleSignalEdits} onReviewedChange={onReviewedChange} onEditChange={onEditChange} onRebuild={onRebuild} rebuildBlocker={rebuildBlocker} onPrepareVersion={onPrepareVersion} running={running} onModel2={onModel2} />}
+    {selectedRun && <Results key={selectedRun.id} run={selectedRun} previewMode={previewMode} interrupted={interrupted} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} onResume={onResume} onDelete={selectedRun.bundled ? null : onDelete} canResume={!running && api.status === 'ready'} onSelectionChange={onSelectionChange} onConfirmationChange={onConfirmationChange} onRubricPublished={onRubricPublished} onUnlockSelection={onUnlockSelection} onSignalEditChange={onSignalEditChange} onDiscardStaleSignalEdits={onDiscardStaleSignalEdits} onReviewedChange={onReviewedChange} onEditChange={onEditChange} onRebuild={onRebuild} rebuildBlocker={rebuildBlocker} onPrepareVersion={onPrepareVersion} running={running} onModel2={onModel2} />}
   </>
 }
