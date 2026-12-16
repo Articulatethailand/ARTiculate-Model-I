@@ -17,6 +17,8 @@ test('signal categories show live subtotals and preserve binary scores in Model 
   await page.getByRole('button', { name: 'Complete session', exact: true }).click()
   await page.getByRole('button', { name: 'Scoring', exact: true }).click()
   await page.getByLabel('Preview facilitator ID').fill('synthetic-facilitator')
+  await expect(page.getByText('Import rubric', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Rubric template' })).toHaveCount(0)
   await page.getByRole('combobox', { name: 'Rubric' }).selectOption(rubric.id)
   const listening = page.getByRole('region', { name: 'Listening' })
   const questioning = page.getByRole('region', { name: 'Questioning' })
@@ -62,10 +64,12 @@ test('confirmed edited signals become a shared preview rubric and checkbox asses
   const dialog = page.getByRole('dialog', { name: 'Edit signal' })
   await dialog.getByRole('textbox', { name: 'Signal wording' }).fill('Asks the customer which goal matters most.')
   await dialog.getByRole('button', { name: 'Save signal' }).click()
-  const pending = page.waitForEvent('download')
-  await page.getByRole('button', { name: /Confirm, lock & export for Model 2 \(2\)/ }).click()
-  const catalogue = JSON.parse(await readFile(await (await pending).path(), 'utf8'))
-  await expect(page.getByText('Rubric saved in this browser’s preview.')).toBeVisible()
+  const downloads = []
+  page.on('download', file => downloads.push(file.suggestedFilename()))
+  await page.getByRole('button', { name: /Confirm & send to Model 2 \(2\)/ }).click()
+  await expect(page.getByText('These signals have already been sent to Model 2 in this browser’s preview.')).toBeVisible()
+  const catalogue = await page.evaluate(() => JSON.parse(localStorage.getItem('signal-discovery-example-preferences-v1')).selection_confirmation.catalogue)
+  expect(downloads).toEqual([])
   const preview = await page.evaluate(() => JSON.parse(localStorage.getItem('articulate-rubric-scoring-v17')))
   expect(preview.rubrics).toHaveLength(1)
   const rubric = preview.rubrics[0]
@@ -75,12 +79,10 @@ test('confirmed edited signals become a shared preview rubric and checkbox asses
   expect(rubric.components.map((item) => item.id)).toEqual(catalogue.categories.flatMap((category) => category.signals.map((signal) => signal.signal_id)))
   expect(JSON.stringify(rubric)).not.toContain('Spoke very fast throughout')
 
-  // Unlocking and confirming the same selection retries the same immutable rubric.
-  await page.getByRole('button', { name: 'Unlock selection (testing)' }).click()
-  const again = page.waitForEvent('download')
-  await page.getByRole('button', { name: /Confirm, lock & export for Model 2 \(2\)/ }).click()
-  await again
-  await expect(page.getByText('Rubric saved in this browser’s preview.')).toBeVisible()
+  // The sent indicator persists and an intentional resend reuses the same rubric.
+  await expect(page.getByRole('button', { name: '✓ Sent to Model 2' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Send again' }).click()
+  await expect(page.getByText('These signals have already been sent to Model 2 in this browser’s preview.')).toBeVisible()
   const retried = await page.evaluate(() => JSON.parse(localStorage.getItem('articulate-rubric-scoring-v17')))
   expect(retried.rubrics).toHaveLength(1)
   expect(retried.rubrics[0].id).toBe(rubric.id)
@@ -108,7 +110,7 @@ test('confirmed edited signals become a shared preview rubric and checkbox asses
   expect(saved.assessments[0].scores).toEqual({ [rubric.components[0].id]: 1, [rubric.components[1].id]: 0 })
 })
 
-test('a failed save keeps the selection locked and can be retried without duplicates', async ({ page }) => {
+test('a failed save leaves the selection editable and can be retried without duplicates', async ({ page }) => {
   await page.addInitScript(() => {
     const original = Storage.prototype.setItem
     window.failRubricWrite = true
@@ -120,18 +122,42 @@ test('a failed save keeps the selection locked and can be retried without duplic
   await page.route('**/api/signal-discovery/**', (route) => route.fulfill({ status: 503, json: { error: 'Unavailable' } }))
   await page.goto('/tests/fixtures/researcher.html')
   await page.getByRole('button', { name: 'Signal Discovery' }).click()
-  const pending = page.waitForEvent('download')
-  await page.getByRole('button', { name: /Confirm, lock & export for Model 2 \(44\)/ }).click()
-  await pending
-  await expect(page.getByText('Selection locked', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: /Confirm & send to Model 2 \(44\)/ }).click()
   await expect(page.getByRole('alert')).toContainText('Synthetic storage failure')
-  await expect(page.getByRole('button', { name: 'Save to Model 2' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Clear all' })).toBeEnabled()
   await page.evaluate(() => { window.failRubricWrite = false })
-  await page.getByRole('button', { name: 'Save to Model 2' }).click()
-  await expect(page.getByText('Rubric saved in this browser’s preview.')).toBeVisible()
+  await page.getByRole('button', { name: /Confirm & send to Model 2 \(44\)/ }).click()
+  await expect(page.getByText('These signals have already been sent to Model 2 in this browser’s preview.')).toBeVisible()
   const db = await page.evaluate(() => JSON.parse(localStorage.getItem('articulate-rubric-scoring-v17')))
   expect(db.rubrics).toHaveLength(1)
   expect(db.rubrics[0].components).toHaveLength(44)
+})
+
+test('a failed update keeps the earlier published rubric and the new draft selection', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = Storage.prototype.setItem
+    window.failRubricWrite = false
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'articulate-rubric-scoring-v17' && window.failRubricWrite) throw new Error('Synthetic storage failure')
+      return original.call(this, key, value)
+    }
+  })
+  await page.route('**/api/signal-discovery/**', route => route.fulfill({ status: 503, json: { error: 'Unavailable' } }))
+  await page.goto('/tests/fixtures/researcher.html')
+  await page.getByRole('button', { name: 'Signal Discovery' }).click()
+  await page.getByRole('button', { name: /Confirm & send to Model 2 \(44\)/ }).click()
+  await expect(page.getByText('These signals have already been sent to Model 2 in this browser’s preview.')).toBeVisible()
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('signal-discovery-example-preferences-v1')))
+  await page.locator('input[aria-label^="Send to Model 2:"]').first().uncheck()
+  await page.evaluate(() => { window.failRubricWrite = true })
+  await page.getByRole('button', { name: /Confirm & send to Model 2 \(43\)/ }).click()
+  await expect(page.getByRole('alert')).toContainText('Synthetic storage failure')
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('signal-discovery-example-preferences-v1')))
+  expect(after.rubric_publication).toEqual(before.rubric_publication)
+  expect(after.selection_confirmation).toEqual(before.selection_confirmation)
+  expect(after.excluded_signal_ids).toHaveLength(1)
+  await expect(page.getByRole('button', { name: 'Open in Model 2' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: /Confirm & send to Model 2 \(43\)/ })).toBeEnabled()
 })
 
 test('shared publication calls the researcher RPC and reports errors', async ({ page }) => {
@@ -165,6 +191,25 @@ test('a renamed preview retry reuses the previously published legacy rubric', as
   expect(result).toEqual({ id: 'old-id', rubrics: 1 })
 })
 
+test('a rubric sent to local preview is not marked as sent to Supabase', async ({ page }) => {
+  const example = JSON.parse(await readFile('model1/sample-data/signal_discovery_example.json', 'utf8'))
+  const confirmation = { confirmed_at: '2026-12-16T00:00:00Z', catalogue: example.output }
+  await page.addInitScript(confirmation => {
+    localStorage.setItem('signal-discovery-example-preferences-v1', JSON.stringify({ selection_confirmation: confirmation, rubric_publication: { rubric_id: 'preview-only', storage: 'preview', confirmed_at: confirmation.confirmed_at } }))
+  }, confirmation)
+  await page.route('**/src/lib/supabaseClient.js*', route => route.fulfill({ contentType: 'application/javascript', body: `
+    export const supabaseUrl = 'https://synthetic.invalid', supabaseAnonKey = 'synthetic', VIDEO_BUCKET = 'synthetic', supabaseConfigured = true;
+    function query() { const q = { select() { return q }, order() { return q }, eq() { return q }, range: async () => ({ data: [], error: null }) }; return q }
+    export const supabase = { auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) }, from: () => query() };
+  ` }))
+  await page.route('**/api/signal-discovery/**', route => route.fulfill({ status: 503, json: { error: 'Unavailable' } }))
+  await page.goto('/tests/fixtures/researcher-shared.html')
+  await page.getByRole('button', { name: 'Signal Discovery' }).click()
+  await expect(page.getByText(/last rubric was sent to a different workspace/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /Confirm & send to Model 2 \(44\)/ })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Open in Model 2' })).toHaveCount(0)
+})
+
 test('a shared run retries the same Supabase rubric after a failed publication', async ({ page }) => {
   const example = JSON.parse(await readFile('model1/sample-data/signal_discovery_example.json', 'utf8'))
   const run = { ...example, id: 'shared-selection', source: 'app', bundled: false, label: 'Shared selection' }
@@ -183,13 +228,11 @@ test('a shared run retries the same Supabase rubric after a failed publication',
   await page.getByRole('button', { name: 'Signal Discovery' }).click()
   await page.getByRole('button', { name: 'Clear all' }).click()
   await page.locator('input[aria-label^="Send to Model 2:"]').first().check()
-  const pending = page.waitForEvent('download')
-  await page.getByRole('button', { name: /Confirm, lock & export for Model 2 \(1\)/ }).click()
-  await pending
+  await page.getByRole('button', { name: /Confirm & send to Model 2 \(1\)/ }).click()
   await expect(page.getByRole('alert')).toContainText('Synthetic database failure')
   await expect(page.getByRole('button', { name: 'Open in Model 2' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Save to Model 2' }).click()
-  await expect(page.getByText('Rubric saved to Supabase and available in Model 2.')).toBeVisible()
+  await page.getByRole('button', { name: /Confirm & send to Model 2 \(1\)/ }).click()
+  await expect(page.getByText('These signals have already been sent to Model 2 and saved to Supabase.')).toBeVisible()
   const calls = await page.evaluate(() => window.rubricCalls)
   expect(calls).toHaveLength(2)
   expect(calls[0].name).toBe('publish_signal_rubric')
@@ -200,4 +243,38 @@ test('a shared run retries the same Supabase rubric after a failed publication',
   expect(JSON.stringify(calls[0].args)).not.toContain('evidence_note_ids')
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('signal-discovery-run-shared-selection')))
   expect(saved.rubric_publication.rubric_id).toBe('shared-rubric-id')
+})
+
+test('a change in another tab during a send stays editable and does not alter the sent snapshot', async ({ context, page }) => {
+  const example = JSON.parse(await readFile('model1/sample-data/signal_discovery_example.json', 'utf8'))
+  const run = { ...example, id: 'concurrent-selection', source: 'app', bundled: false, label: 'Concurrent selection' }
+  await context.addInitScript(saved => {
+    if (localStorage.getItem('signal-discovery-runs')) return
+    localStorage.setItem('signal-discovery-runs', JSON.stringify([{ id: saved.id, label: saved.label, status: saved.status, created_at: saved.created_at }]))
+    localStorage.setItem(`signal-discovery-run-${saved.id}`, JSON.stringify(saved))
+  }, run)
+  await context.route('**/src/lib/supabaseClient.js*', route => route.fulfill({ contentType: 'application/javascript', body: `
+    export const supabaseUrl = 'https://synthetic.invalid', supabaseAnonKey = 'synthetic', VIDEO_BUCKET = 'synthetic', supabaseConfigured = true;
+    function query() { const q = { select() { return q }, order() { return q }, eq() { return q }, range: async () => ({ data: [], error: null }), then(resolve) { resolve({ data: [], error: null }) } }; return q }
+    export const supabase = { auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) }, from: () => query(), rpc: (name, args) => new Promise(resolve => { window.sentRubric = args.p_rubric; window.finishRubric = () => resolve({ data: 'concurrent-rubric', error: null }) }) };
+  ` }))
+  await context.route('**/api/signal-discovery/**', route => route.fulfill({ status: 503, json: { error: 'Unavailable' } }))
+  const other = await context.newPage()
+  for (const tab of [page, other]) {
+    await tab.goto('/tests/fixtures/researcher-shared.html')
+    await tab.getByRole('button', { name: 'Signal Discovery' }).click()
+    await expect(tab.getByRole('button', { name: /Confirm & send to Model 2 \(44\)/ })).toBeEnabled()
+  }
+  await page.getByRole('button', { name: /Confirm & send to Model 2 \(44\)/ }).click()
+  await expect(page.getByRole('button', { name: 'Sending…' })).toBeDisabled()
+  await other.locator('input[aria-label^="Send to Model 2:"]').first().uncheck()
+  await expect(other.getByRole('button', { name: /Confirm & send to Model 2 \(43\)/ })).toBeEnabled()
+  await page.evaluate(() => window.finishRubric())
+  await expect(page.getByText(/selection has changed since it was sent/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /Confirm & send to Model 2 \(43\)/ })).toBeEnabled()
+  const state = await page.evaluate(() => ({ run: JSON.parse(localStorage.getItem('signal-discovery-run-concurrent-selection')), sent: window.sentRubric }))
+  expect(state.sent.components).toHaveLength(44)
+  expect(state.run.selection_confirmation.catalogue.selection.selected_signals).toBe(44)
+  expect(state.run.excluded_signal_ids).toHaveLength(1)
+  expect(state.run.rubric_publication.rubric_id).toBe('concurrent-rubric')
 })

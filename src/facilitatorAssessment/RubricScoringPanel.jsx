@@ -1,24 +1,8 @@
 import React, { useEffect, useState } from 'react'
-import * as XLSX from 'xlsx'
-import { getRubrics, importRubric, getOwnScores, submitScores } from '../lib/scoringStore.js'
+import { getRubrics, getOwnScores, submitScores } from '../lib/scoringStore.js'
 import { groupSignalComponents, isSignalRubric, rubricDisplayName, signalGroupScore } from '../lib/signalRubric.js'
-import { EXAMPLE_RUBRIC as template } from '../lib/previewDemoData.js'
 import { validateScores } from '../lib/rubricScoring.js'
 import './rubricWorkflow.css'
-
-function downloadTemplate() {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(template, null, 2)], { type: 'application/json' }))
-  const a = document.createElement('a'); a.href = url; a.download = 'rubric_example.json'; a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-async function readRubric(file) {
-  if (file.name.toLowerCase().endsWith('.json')) return JSON.parse(await file.text())
-  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' })
-  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' })
-  if (!rows.length || rows.some((r) => r.name !== rows[0].name || r.version !== rows[0].version)) throw new Error('Use one rubric name and version per file')
-  return { name: rows[0].name, version: rows[0].version, components: rows.map((r) => ({ id: r.id, label: r.label, max: r.max })) }
-}
 
 export default function RubricScoringPanel({ recordingId, facilitatorId, facilitatorRole, previewMode, onDirty }) {
   const [previewId, setPreviewId] = useState('')
@@ -47,12 +31,6 @@ export default function RubricScoringPanel({ recordingId, facilitatorId, facilit
     return () => { current = false }
   }, [actor, recordingId, previewMode])
 
-  async function upload(file) {
-    if (!file) return
-    setBusy(true); setError(''); setMessage('')
-    try { const id = await importRubric(previewMode, await readRubric(file)); setRubrics(await getRubrics(previewMode)); setRubricId(id); setScores({}); setAssessed(false) }
-    catch (e) { setError(e.message) } finally { setBusy(false) }
-  }
   async function submit() {
     setBusy(true); setError(''); setMessage('')
     try {
@@ -74,8 +52,8 @@ export default function RubricScoringPanel({ recordingId, facilitatorId, facilit
 
   return <section className="panel rubric-scoring" aria-label="Rubric scoring"><header className="rw-head"><h2>Rubric scoring</h2></header><div className="rw-body">
     {previewMode && <label className="rw-field">Preview facilitator ID<input value={previewId} disabled={busy} onChange={(e) => { if (canChange()) { setPreviewId(e.target.value); setScores({}); setAssessed(false); setMessage('') } }} /></label>}
-    <div className="rw-toolbar"><label className="rw-field rw-grow">Rubric<select value={rubricId} disabled={busy || loading} onChange={(e) => { if (canChange()) { setRubricId(e.target.value); setScores({}); setAssessed(false); setMessage('') } }}><option value="">Select rubric</option>{rubrics.map((r) => <option key={r.id} value={r.id}>{rubricDisplayName(r)}</option>)}</select></label><label className="button button-secondary rw-file">Import rubric<input type="file" accept=".json,.csv,.xlsx" disabled={busy || loading} onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (canChange()) upload(f) }} /></label></div>
-    <button type="button" className="text-button" onClick={downloadTemplate}>Rubric template</button>
+    <div className="rw-toolbar"><label className="rw-field rw-grow">Rubric<select value={rubricId} disabled={busy || loading} onChange={(e) => { if (canChange()) { setRubricId(e.target.value); setScores({}); setAssessed(false); setMessage('') } }}><option value="">Select rubric</option>{rubrics.map((r) => <option key={r.id} value={r.id}>{rubricDisplayName(r)}</option>)}</select></label></div>
+    {!loading && !error && !rubrics.length && <p className="rw-muted">No rubrics are available yet. A researcher can send signals from Signal Discovery.</p>}
     {error && <p role="alert" className="save-error">{error}</p>}{message && <p role="status" className="rw-success">{message}</p>}
     {rubric && <>{binary ? <><p className="rw-muted">Tick each signal you observed. Each tick counts as 1 point towards its category and the overall score.</p><div className="rw-signal-groups">{groupSignalComponents(rubric.components).map((group) => {
       const groupScore = signalGroupScore(group, values)

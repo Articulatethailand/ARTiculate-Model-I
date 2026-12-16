@@ -38,13 +38,13 @@ test('edit mode opens a signal popup and saves wording into confirmed exports', 
   await page.getByRole('button', { name: 'Signal Discovery' }).click()
   const revised = page.locator('.sd-signal-row').first()
   await expect(revised).toContainText('Asks which goal matters most.')
-  const pending = page.waitForEvent('download')
-  await page.getByRole('button', { name: /Confirm, lock & export for Model 2 \(1\)/ }).click()
-  const exported = JSON.parse(await readFile(await (await pending).path(), 'utf8'))
+  await page.getByRole('button', { name: /Confirm & send to Model 2 \(1\)/ }).click()
+  await expect(page.getByText('These signals have already been sent to Model 2 in this browser’s preview.')).toBeVisible()
+  const exported = await page.evaluate(() => JSON.parse(localStorage.getItem('signal-discovery-example-preferences-v1')).selection_confirmation.catalogue)
   const signal = exported.categories.flatMap((category) => category.signals)[0]
   expect(signal.signal).toBe('Asks which goal matters most.')
   expect(signal.manual_edit.original_signal).toBe(original)
-  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled()
   const excelPending = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download Excel' }).click()
   const workbook = XLSX.read(await readFile(await (await excelPending).path()), { type: 'buffer' })
@@ -62,12 +62,13 @@ test('edit mode opens a signal popup and saves wording into confirmed exports', 
   const popup = await popupPending
   await expect(popup.getByText('Asks which goal matters most.', { exact: true })).toBeVisible()
   await popup.close()
-  await page.getByRole('button', { name: 'Unlock selection (testing)' }).click()
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
   await revised.locator('summary').click()
   await page.getByRole('dialog', { name: 'Edit signal' }).getByRole('button', { name: 'Restore original' }).click()
   await page.getByRole('dialog', { name: 'Edit signal' }).getByRole('button', { name: 'Save signal' }).click()
   await expect(revised.locator('.sd-signal-text')).toContainText(original)
+  await expect(page.getByRole('button', { name: /Confirm & send to Model 2 \(1\)/ })).toBeEnabled()
+  await expect(page.getByText(/selection has changed since it was sent/)).toBeVisible()
 })
 
 test('an old draft cannot overwrite a signal edited in another tab', async ({ context, page }) => {
@@ -116,7 +117,7 @@ test('background sync keeps edits and flags a changed source signal', async ({ p
   const changedPoll = polls + 1
   await expect.poll(() => polls).toBeGreaterThanOrEqual(changedPoll)
   await expect(page.getByRole('alert')).toContainText('original result changed')
-  await expect(page.getByRole('button', { name: /Confirm, lock & export for Model 2/ })).toBeDisabled()
+  await expect(page.getByRole('button', { name: /Confirm & send to Model 2/ })).toBeDisabled()
   await page.getByRole('button', { name: 'Discard outdated edits' }).click()
-  await expect(page.getByRole('button', { name: /Confirm, lock & export for Model 2/ })).toBeEnabled()
+  await expect(page.getByRole('button', { name: /Confirm & send to Model 2/ })).toBeEnabled()
 })
