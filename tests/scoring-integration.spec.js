@@ -59,6 +59,47 @@ test('a rejected score write retains the draft and allows a successful retry', a
   expect(await page.evaluate(() => window.scoringBackend.rows.length)).toBe(1)
 })
 
+test('researchers see an expert submission as Expert without a type selector', async ({ page }) => {
+  await mockScoringBackend(page)
+  const scorer = await openScoring(page)
+  await scorer.getByLabel('Synthetic criterion', { exact: true }).fill('4')
+  await scorer.getByRole('button', { name: 'Submit scores', exact: true }).click()
+  await expect(scorer.getByText('Submitted', { exact: true })).toBeVisible()
+  const saved = await page.evaluate(() => window.scoringBackend.rows[0])
+  await page.addInitScript(row => { window.scoringBackend.rows.push(row) }, saved)
+  await page.goto('/tests/fixtures/shared-researcher.html')
+  const researcher = page.locator('#shared-researcher')
+  await researcher.getByRole('button', { name: 'Facilitator Assessment', exact: true }).click()
+  await researcher.getByRole('combobox', { name: 'Recording', exact: true }).selectOption('SYN-001')
+  await researcher.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(researcher.getByLabel('Type for synthetic-facilitator', { exact: true })).toHaveText('Expert')
+  await expect(researcher.getByRole('combobox', { name: 'Type for synthetic-facilitator' })).toHaveCount(0)
+  await researcher.getByLabel('Select synthetic-facilitator', { exact: true }).check()
+  await expect(researcher.getByRole('button', { name: 'Add to benchmark' })).toBeEnabled()
+  await expect(researcher.getByRole('button', { name: 'Evaluate selected' })).toBeDisabled()
+})
+
+test('assessment types stay tied to the submission and older estimates are identified', async ({ page }) => {
+  const rows = [
+    { id: 'old', facilitator_id: 'older-expert', assessment_type: 'expert', type_source: 'current_role' },
+    { id: 'new', facilitator_id: 'promoted-later', assessment_type: 'new', type_source: 'at_submission' },
+    { id: 'research', facilitator_id: 'researcher', assessment_type: 'researcher', type_source: 'at_submission' },
+    { id: 'unknown', facilitator_id: 'unknown-person' },
+  ].map(row => ({ ...row, recording_id: 'synthetic-recording', rubric_id: scoringRubric.id, scores: { C1: 4 }, created_at: '2026-01-01' }))
+  await mockScoringBackend(page, { rows })
+  await page.goto('/tests/fixtures/shared-researcher.html')
+  const researcher = page.locator('#shared-researcher')
+  await researcher.getByRole('button', { name: 'Facilitator Assessment', exact: true }).click()
+  await researcher.getByRole('combobox', { name: 'Recording', exact: true }).selectOption('SYN-001')
+  await researcher.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(researcher.getByLabel('Type for older-expert')).toHaveText('Expert (role at setup)')
+  await expect(researcher.getByLabel('Type for promoted-later')).toHaveText('New')
+  await expect(researcher.getByLabel('Type for researcher')).toHaveText('Researcher')
+  await expect(researcher.getByLabel('Type for unknown-person')).toHaveText('Role unavailable')
+  await expect(researcher.getByLabel('Select researcher')).toBeDisabled()
+  await expect(researcher.getByLabel('Select unknown-person')).toBeDisabled()
+})
+
 test('all scoring queries page past row caps and any failed page rejects the entire load', async ({ page }) => {
   const rubrics = Array.from({ length: 1002 }, (_, i) => ({ ...scoringRubric, id: `r-${String(i).padStart(4, '0')}` }))
   const rows = rubrics.map((r, i) => ({ id: `a-${String(i).padStart(4, '0')}`, recording_id: 'synthetic-recording', facilitator_id: 'synthetic-facilitator', rubric_id: r.id, scores: { C1: 4 }, created_at: '2026-01-01' }))
@@ -85,7 +126,7 @@ test('all scoring queries page past row caps and any failed page rejects the ent
 })
 
 test('select-all processes at most 200 assessments and leaves the rest for the next batch', async ({ page }) => {
-  const rows = Array.from({ length: 201 }, (_, i) => ({ id: `a-${String(i).padStart(3, '0')}`, recording_id: 'synthetic-recording', facilitator_id: `expert-${i}`, rubric_id: scoringRubric.id, scores: { C1: 4 }, created_at: '2026-01-01' }))
+  const rows = Array.from({ length: 201 }, (_, i) => ({ id: `a-${String(i).padStart(3, '0')}`, recording_id: 'synthetic-recording', facilitator_id: `expert-${i}`, rubric_id: scoringRubric.id, scores: { C1: 4 }, assessment_type: 'expert', type_source: 'at_submission', created_at: '2026-01-01' }))
   await mockScoringBackend(page, { rows })
   await page.goto('/tests/fixtures/shared-researcher.html')
   const workspace = page.locator('#shared-researcher')
@@ -93,10 +134,7 @@ test('select-all processes at most 200 assessments and leaves the rest for the n
   await workspace.getByRole('combobox', { name: 'Recording', exact: true }).selectOption('SYN-001')
   await workspace.getByRole('button', { name: 'Search', exact: true }).click()
   await expect(workspace.getByText('201 submitted assessments')).toBeVisible()
-  // Set the displayed type controls, firing the same change events as selecting Expert.
-  await workspace.locator('select[aria-label^="Type for "]').evaluateAll(selects => selects.forEach(select => {
-    select.value = 'expert'; select.dispatchEvent(new Event('change', { bubbles: true }))
-  }))
+  await expect(workspace.getByLabel('Type for expert-0', { exact: true })).toHaveText('Expert')
   await workspace.getByLabel('Select first 200 unused assessments', { exact: true }).check()
   await expect(workspace.getByText('200 selected', { exact: true })).toBeVisible()
   await expect(workspace.getByLabel('Select expert-200', { exact: true })).toBeDisabled()
@@ -110,14 +148,14 @@ test('select-all processes at most 200 assessments and leaves the rest for the n
 })
 
 test('saved benchmark action blocks duplicate retries until a failed refresh recovers', async ({ page }) => {
-  const rows = [{ id: 'expert-assessment', recording_id: 'synthetic-recording', facilitator_id: 'expert-1', rubric_id: scoringRubric.id, scores: { C1: 4 }, created_at: '2026-01-01' }]
+  const rows = [{ id: 'expert-assessment', recording_id: 'synthetic-recording', facilitator_id: 'expert-1', rubric_id: scoringRubric.id, scores: { C1: 4 }, assessment_type: 'expert', type_source: 'at_submission', created_at: '2026-01-01' }]
   await mockScoringBackend(page, { rows })
   await page.goto('/tests/fixtures/shared-researcher.html')
   const workspace = page.locator('#shared-researcher')
   await workspace.getByRole('button', { name: 'Facilitator Assessment', exact: true }).click()
   await workspace.getByRole('combobox', { name: 'Recording', exact: true }).selectOption('SYN-001')
   await workspace.getByRole('button', { name: 'Search', exact: true }).click()
-  await workspace.getByLabel('Type for expert-1', { exact: true }).selectOption('expert')
+  await expect(workspace.getByLabel('Type for expert-1', { exact: true })).toHaveText('Expert')
   await workspace.getByLabel('Select expert-1', { exact: true }).check()
   await page.evaluate(() => { window.scoringBackend.failAfterWrite = true })
   await workspace.getByRole('button', { name: 'Add to benchmark', exact: true }).click()

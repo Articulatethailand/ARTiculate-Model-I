@@ -23,7 +23,7 @@ async function connect() {
   return client
 }
 
-for (const filename of ['roles.sql', 'shared-save.sql']) {
+for (const filename of ['roles.sql', 'shared-save.sql', 'assessment-roles.sql']) {
   test(`database permissions: ${filename}`, options, async () => {
     const client = await connect()
     try { await client.query(await readFile(new URL(filename, import.meta.url), 'utf8')) }

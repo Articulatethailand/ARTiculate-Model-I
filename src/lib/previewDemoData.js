@@ -57,17 +57,20 @@ export function seedPreviewDemo(storage, recording, now = new Date().toISOString
   // Do not overwrite earlier scores or usage ledger entries, even on repeated loads.
   const suggestedTypes = {}
   for (const [facilitator_id, C1, C2] of DEMO_SCORES) {
+    const type = facilitator_id.startsWith('DEMO-E') ? 'expert' : 'new'
     let assessment = db.assessments.find(r => r.recording_id === recording.id && r.rubric_id === rubric.id && r.facilitator_id === facilitator_id)
     if (!assessment) {
       const scores = validateScores(rubric, { C1, C2 })
       const { total, max } = totalScore(rubric, scores)
       assessment = {
         id: crypto.randomUUID(), recording_id: recording.id, facilitator_id,
-        rubric_id: rubric.id, scores, total_score: total, max_score: max, created_at: now,
+        rubric_id: rubric.id, scores, total_score: total, max_score: max, assessment_type: type, type_source: 'synthetic_demo', created_at: now,
       }
       db.assessments.push(assessment)
     }
-    suggestedTypes[assessment.id] = facilitator_id.startsWith('DEMO-E') ? 'expert' : 'new'
+    // Older versions of this same synthetic fixture did not store the demo role.
+    if (!assessment.assessment_type) { assessment.assessment_type = type; assessment.type_source = 'synthetic_demo' }
+    suggestedTypes[assessment.id] = type
   }
 
   const noteKey = previewStorageKey(recording.id)

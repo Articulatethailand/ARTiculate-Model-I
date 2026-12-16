@@ -20,7 +20,7 @@ async function readRubric(file) {
   return { name: rows[0].name, version: rows[0].version, components: rows.map((r) => ({ id: r.id, label: r.label, max: r.max })) }
 }
 
-export default function RubricScoringPanel({ recordingId, facilitatorId, previewMode, onDirty }) {
+export default function RubricScoringPanel({ recordingId, facilitatorId, facilitatorRole, previewMode, onDirty }) {
   const [previewId, setPreviewId] = useState('')
   const [rubrics, setRubrics] = useState([])
   const [rubricId, setRubricId] = useState('')
@@ -60,7 +60,7 @@ export default function RubricScoringPanel({ recordingId, facilitatorId, preview
       // facilitator confirms that every signal could be assessed.
       const values = binary ? Object.fromEntries(rubric.components.map((c) => [c.id, scores[c.id] === 1 ? 1 : 0])) : scores
       const savedScores = validateScores(rubric, values)
-      const id = await submitScores(previewMode, recordingId, actor, rubric, savedScores)
+      const id = await submitScores(previewMode, recordingId, actor, rubric, savedScores, facilitatorRole)
       // Once the write succeeds, lock that exact snapshot even if later reads fail.
       setSubmitted((current) => [...current.filter((row) => row.rubric_id !== rubric.id), { id, rubric_id: rubric.id, scores: savedScores }])
       setScores({}); setAssessed(false); setMessage('Scores submitted')
