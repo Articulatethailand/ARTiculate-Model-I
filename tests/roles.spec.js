@@ -82,16 +82,54 @@ test('preview roles: a new facilitator only scores, an expert annotates and scor
   const tabs = page.getByRole('navigation', { name: 'Recording workspace' })
   await expect(tabs.getByRole('button')).toHaveText(['Annotation', 'Scoring'])
   await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible()
+  await expect(tabs.getByRole('button', { name: 'Scoring', exact: true })).toBeDisabled()
 
   await previewAs.selectOption('new_facilitator')
   await recording.selectOption('demo-recording-001')
   await expect(tabs.getByRole('button')).toHaveText(['Scoring'])
+  await expect(tabs.getByRole('button', { name: 'Scoring', exact: true })).toBeEnabled()
   await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Add note at current time/ })).toHaveCount(0)
 
   await previewAs.selectOption('admin')
   await expect(page.getByRole('heading', { name: 'People', level: 1 })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Researcher navigation' })).toBeHidden()
+})
+
+test('scoring unlocks only after annotation completion saves successfully and remains available on reopening', async ({ page }) => {
+  await blockExternalRequests(page)
+  await page.goto('/')
+  await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption('demo-recording-001')
+  const scoring = page.getByRole('button', { name: 'Scoring', exact: true })
+  await expect(scoring).toBeDisabled()
+  await expect(page.getByText('Complete and save your annotation session before opening Scoring.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Rubric scoring', exact: true })).toHaveCount(0)
+
+  await page.evaluate(() => {
+    window.originalSessionWrite = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith('articulate-preview-session-')) throw new Error('Synthetic completion save failure')
+      return window.originalSessionWrite.call(this, key, value)
+    }
+  })
+  await page.getByRole('button', { name: 'Complete session', exact: true }).click()
+  await expect(page.locator('.save-state')).toHaveText('Save failed')
+  await expect(scoring).toBeDisabled()
+  await expect(page.getByRole('region', { name: 'Rubric scoring', exact: true })).toHaveCount(0)
+
+  await page.evaluate(() => { Storage.prototype.setItem = window.originalSessionWrite })
+  await page.getByRole('button', { name: 'Save notes', exact: true }).click()
+  await expect(page.locator('.save-state')).toHaveText('Saved')
+  await expect(scoring).toBeEnabled()
+  await scoring.click()
+  await expect(page.getByRole('region', { name: 'Rubric scoring', exact: true })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Reload', exact: true }).click()
+  await expect(scoring).toBeEnabled()
+  await scoring.click()
+  await expect(page.getByRole('region', { name: 'Rubric scoring', exact: true })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption('demo-recording-002')
+  await expect(scoring).toBeDisabled()
 })
 
 test('sign-up sends the name and asks the person to confirm their email', async ({ page }) => {

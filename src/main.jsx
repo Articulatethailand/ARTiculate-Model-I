@@ -805,6 +805,7 @@ function AnnotationWorkspace({ canAnnotate = true, onScoreDirty, facilitatorId, 
   const tabs = canAnnotate ? [['annotation','Annotation'],['scoring','Scoring']] : [['scoring','Scoring']]
   const [workspaceTab,setWorkspaceTab] = useState(canAnnotate ? 'annotation' : 'scoring')
   const [scoringOpened,setScoringOpened] = useState(!canAnnotate)
+  const canScore = !canAnnotate || (session.status === 'completed' && saveState === 'saved' && !draft)
   const videoRef = useRef(null)
   const youtubePlayerRef = useRef(null)
   const composerRef = useRef(null)
@@ -858,7 +859,9 @@ function AnnotationWorkspace({ canAnnotate = true, onScoreDirty, facilitatorId, 
     if (videoRef.current) { videoRef.current.currentTime = seconds; videoRef.current.focus(); setCurrentTime(seconds) }
   }
 
-  return <><nav className="rw-tabs rw-workspace-tabs" aria-label="Recording workspace">{tabs.map(([id,label])=><button type="button" key={id} className={workspaceTab===id?'active':''} aria-pressed={workspaceTab===id} onClick={()=>{setWorkspaceTab(id);if(id==='scoring')setScoringOpened(true)}}>{label}</button>)}</nav><fieldset className="annotation-fields" disabled={saveState === 'saving'}><div className="ws-layout">
+  return <><nav className="rw-tabs rw-workspace-tabs" aria-label="Recording workspace">{tabs.map(([id,label])=><button type="button" key={id} className={workspaceTab===id?'active':''} aria-pressed={workspaceTab===id} disabled={id==='scoring'&&!canScore} onClick={()=>{if(id==='scoring'&&!canScore)return;setWorkspaceTab(id);if(id==='scoring')setScoringOpened(true)}}>{label}</button>)}</nav>
+  {canAnnotate&&!canScore&&<p className="rw-muted">Complete and save your annotation session before opening Scoring.</p>}
+  <fieldset className="annotation-fields" disabled={saveState === 'saving'}><div className="ws-layout">
     <VideoPanel session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={onRetryPlayback} handleVideoFile={handleVideoFile} videoRef={videoRef} youtubePlayerRef={youtubePlayerRef} youtubeVideoId={youtubeVideoId} currentTime={currentTime} duration={duration} onTimeUpdate={setCurrentTime} onDuration={setDuration} onPlaybackReady={playbackReady} onYouTubeReady={youtubePlaybackReady} onPlaybackUnavailable={() => setReadyVideoUrl(null)} previewMode={previewMode}>
       {workspaceTab==='annotation'&&<button className="button button-primary ws-capture" type="button" onClick={captureNote} disabled={!canCapture || Boolean(draft)}>Add note at current time</button>}
     </VideoPanel>

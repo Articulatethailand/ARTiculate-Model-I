@@ -14,6 +14,7 @@ export async function mockScoringBackend(page, { rows = [], rubrics = [scoringRu
       import { planUsage } from '/src/lib/rubricScoring.js';
       export const supabaseConfigured = false, supabaseUrl = '', supabaseAnonKey = '', VIDEO_BUCKET = 'synthetic';
       const recording = { id: 'synthetic-recording', recording_code: 'SYN-001', video_status: 'ready' };
+      const session = { id: 'synthetic-completed-session', recording_id: recording.id, facilitator_id: 'synthetic-facilitator', status: 'completed', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' };
       export const supabase = {
         from(table) {
           const db = window.scoringBackend, filters = [], orders = [];
@@ -31,7 +32,7 @@ export async function mockScoringBackend(page, { rows = [], rubrics = [scoringRu
               filtered.sort((a,b) => { for (const key of orders) { const n = String(a[key]).localeCompare(String(b[key])); if (n) return n } return 0 });
               return Promise.resolve({ data:filtered.slice(from, Math.min(to + 1, from + db.serverLimit)), error:null });
             },
-            maybeSingle() { return Promise.resolve({data:table === 'recordings' ? recording : null,error:null}) },
+            maybeSingle() { return Promise.resolve({data:table === 'recordings' ? recording : table === 'annotation_sessions' ? session : null,error:null}) },
             then(resolve) { return Promise.resolve({data:source(),error:null}).then(resolve) },
           };
           return query;
