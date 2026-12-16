@@ -54,6 +54,16 @@ Before running this branch against an approved shared workspace, the new migrati
 
 Local checks include mocked shared-save browser tests and a transaction/RLS SQL regression script at `tests/database/shared-save.sql`. Run the SQL script only against a disposable local PostgreSQL/Supabase database with the repository migrations already applied, using a database owner connection, for example `psql "$LOCAL_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/shared-save.sql`. It creates synthetic fixtures inside a transaction and rolls them back. These checks do not verify the live project's migration state, authentication or configuration.
 
+## Signal rubrics for Model 2
+
+Apply [`20261215120000_rubric_scoring_model2.sql`](supabase/migrations/20261215120000_rubric_scoring_model2.sql), [`20261216120000_publish_signal_rubric.sql`](supabase/migrations/20261216120000_publish_signal_rubric.sql), then [`20261216130000_clean_signal_rubric_names.sql`](supabase/migrations/20261216130000_clean_signal_rubric_names.sql) to the shared Supabase project through the established migration process. The publication functions restrict signal publishing to researchers and protect generated rubric versions. Confirming a selection saves an immutable rubric; the facilitator scoring screen retrieves it from Supabase. Preview mode stores it only in the current browser. If publication fails, the locked selection can be retried from Signal Discovery.
+
+New signal rubrics use names like `rubric_a1b2c3d4_2026-12-16` (or `rubric_sample_…` for synthetic runs). The short ID identifies the selection, and the date is the source run's UTC date. Existing rubrics keep their original names and assessments.
+
+Confirmed signal rubrics are shown by category. Each checked signal contributes one point to its category and the overall total; unchecked signals are recorded as zero when the facilitator confirms that every signal was assessed. Model 2 continues to compare the individual 0/1 signal scores, so existing assessments and benchmark calculations keep their meaning. Legacy numeric rubrics continue to use their original scoring inputs.
+
+The transaction/RLS checks in `tests/database/publish-signal-rubric.sql` are for a disposable local database with migrations applied. Run them with `psql "$LOCAL_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/publish-signal-rubric.sql`. The script rolls its synthetic changes back. It does not verify the live project's setup.
+
 ## Workflow
 
 Expert facilitators sign in, choose a Recording ID, and the associated private video loads automatically. They add timestamped observations and press **Save notes**. A session is unique per Recording ID and authenticated facilitator. Draft and Completed status are stored in the database. Preview mode still supports local video selection, but it is not shared.

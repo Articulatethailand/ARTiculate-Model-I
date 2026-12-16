@@ -28,6 +28,22 @@ test('acknowledged submission stays locked when subsequent reads fail, and reope
   await expect(workspace.getByText('Submitted', { exact: true })).toBeVisible()
 })
 
+test('a signal checklist remains submitted when the write succeeds but later reads fail', async ({ page }) => {
+  const rubric = { id: scoringRubric.id, name: 'rubric_abcdef12_2026-12-16', version: 'm1-test-0123456789abcdef01234567', components: [
+    { id: 'C1', label: 'Asks a question', category: 'Listening', max: 1 },
+    { id: 'C2', label: 'Summarises the answer', category: 'Listening', max: 1 },
+  ] }
+  await mockScoringBackend(page, { rubrics: [rubric] })
+  const workspace = await openScoring(page)
+  await workspace.getByRole('checkbox', { name: 'Observed: Asks a question' }).check()
+  await workspace.getByRole('checkbox', { name: /I assessed every signal/ }).check()
+  await page.evaluate(() => { window.scoringBackend.failAfterWrite = true })
+  await workspace.getByRole('button', { name: 'Submit checklist', exact: true }).click()
+  await expect(workspace.getByText('Submitted', { exact: true })).toBeVisible()
+  await expect(workspace.getByRole('checkbox', { name: 'Observed: Asks a question' })).toBeDisabled()
+  expect(await page.evaluate(() => window.scoringBackend.writes[0].params.p_scores)).toEqual({ C1: 1, C2: 0 })
+})
+
 test('a rejected score write retains the draft and allows a successful retry', async ({ page }) => {
   await mockScoringBackend(page)
   const workspace = await openScoring(page)
@@ -74,7 +90,7 @@ test('select-all processes at most 200 assessments and leaves the rest for the n
   await page.goto('/tests/fixtures/shared-researcher.html')
   const workspace = page.locator('#shared-researcher')
   await workspace.getByRole('button', { name: 'Facilitator Assessment', exact: true }).click()
-  await workspace.getByRole('textbox', { name: 'Video ID', exact: true }).fill('SYN-001')
+  await workspace.getByRole('combobox', { name: 'Recording', exact: true }).selectOption('SYN-001')
   await workspace.getByRole('button', { name: 'Search', exact: true }).click()
   await expect(workspace.getByText('201 submitted assessments')).toBeVisible()
   // Set the displayed type controls, firing the same change events as selecting Expert.
@@ -99,7 +115,7 @@ test('saved benchmark action blocks duplicate retries until a failed refresh rec
   await page.goto('/tests/fixtures/shared-researcher.html')
   const workspace = page.locator('#shared-researcher')
   await workspace.getByRole('button', { name: 'Facilitator Assessment', exact: true }).click()
-  await workspace.getByRole('textbox', { name: 'Video ID', exact: true }).fill('SYN-001')
+  await workspace.getByRole('combobox', { name: 'Recording', exact: true }).selectOption('SYN-001')
   await workspace.getByRole('button', { name: 'Search', exact: true }).click()
   await workspace.getByLabel('Type for expert-1', { exact: true }).selectOption('expert')
   await workspace.getByLabel('Select expert-1', { exact: true }).check()

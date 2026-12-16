@@ -8,7 +8,7 @@ test('local demo traverses annotation, scoring, benchmark and evaluation without
   await page.getByRole('button', { name: 'Facilitator Assessment', exact: true }).click()
   await page.getByRole('button', { name: 'Load demo data', exact: true }).click()
   await expect(page.getByText('7 submitted assessments')).toBeVisible()
-  await expect(page.getByRole('combobox', { name: 'Video ID', exact: true })).toHaveValue('TA-DEMO-001')
+  await expect(page.getByRole('combobox', { name: 'Recording', exact: true })).toHaveValue('TA-DEMO-001')
 
   await page.getByRole('button', { name: 'Expert', exact: true }).click()
   await page.getByLabel('Select all unused assessments').check()

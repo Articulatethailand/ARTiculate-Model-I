@@ -7,7 +7,9 @@ export function normalizeRubric(input) {
   const components = input.components.map(c => {
     const id = String(c.id ?? '').trim(), label = String(c.label ?? '').trim(), max = Number(c.max)
     if (!id || id.length > 100 || !label || label.length > 500 || !Number.isInteger(max) || max < 1 || max > 1000) throw new Error('Each component needs an ID, label and positive integer maximum')
-    return { id, label, max }
+    const category = c.category == null ? '' : String(c.category).trim()
+    if (category.length > 200) throw new Error('Component categories must be 200 characters or fewer')
+    return { id, label, max, ...(category ? { category } : {}) }
   })
   if (new Set(components.map(c => c.id)).size !== components.length) throw new Error('Component IDs must be unique')
   return {name, version, components}

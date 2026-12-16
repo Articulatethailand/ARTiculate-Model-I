@@ -2,6 +2,7 @@ import { supabase } from './supabaseClient.js'
 import { MODEL2_BATCH_LIMIT,normalizeRubric,validateScores,totalScore,planUsage } from './rubricScoring.js'
 import { PREVIEW_SCORING_KEY as key } from './previewDemoData.js'
 import { fetchAllRows } from './fetchAllRows.js'
+import { legacySignalNameForGenerated } from './signalRubric.js'
 function read(){return JSON.parse(localStorage.getItem(key)||'{"rubrics":[],"assessments":[],"usage":[]}')}
 function write(v){localStorage.setItem(key,JSON.stringify(v))}
 function unwrap({data,error}){if(error)throw new Error(error.message);return data}
@@ -12,6 +13,18 @@ export async function importRubric(preview,input){
   const db=read(), existing=db.rubrics.find(r=>r.name===rubric.name&&r.version===rubric.version)
   if(existing){if(JSON.stringify(existing.components)!==JSON.stringify(rubric.components))throw new Error('This rubric version already exists with different components');return existing.id}
   const id=crypto.randomUUID();db.rubrics.push({...rubric,id});write(db);return id
+}
+// Shared signal rubrics use a researcher-only RPC; preview stays in local storage.
+export async function publishSignalRubric(preview,input,{client=supabase}={}){
+  const rubric=normalizeRubric(input)
+  if(preview){
+    const legacyName=legacySignalNameForGenerated(rubric)
+    const legacy=legacyName&&read().rubrics.find(r=>r.name===legacyName&&r.version===rubric.version)
+    if(legacy){if(JSON.stringify(normalizeRubric(legacy).components)!==JSON.stringify(rubric.components))throw new Error('This rubric version already exists with different components');return legacy.id}
+    return importRubric(true,rubric)
+  }
+  if(!client)throw new Error('Supabase is not configured. The selection is saved locally; retry after signing in.')
+  return unwrap(await client.rpc('publish_signal_rubric',{p_rubric:rubric}))
 }
 export async function getOwnScores(preview,recordingId,facilitatorId){
   if(preview)return read().assessments.filter(r=>r.recording_id===recordingId&&r.facilitator_id===facilitatorId)
