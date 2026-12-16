@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8"><title>Synthetic shared researcher fixture</title></head>
+  <body>
+    <div id="root" hidden></div>
+    <div id="shared-researcher"></div>
+    <script type="module">
+      import React from 'react'
+      import { createRoot } from 'react-dom/client'
+      import { AppShell } from '/src/main.jsx'
+      createRoot(document.getElementById('shared-researcher')).render(
+        React.createElement(AppShell, {
+          user: { id: 'synthetic-researcher', email: 'researcher@example.test' },
+          profile: { role: 'researcher', display_name: 'Synthetic researcher' },
+          previewMode: false,
+          onSignOut() {},
+        }),
+      )
+    </script>
+  </body>
+</html>

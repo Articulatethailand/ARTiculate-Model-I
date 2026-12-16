@@ -161,8 +161,10 @@ test('locking in one tab disables selection changes in another tab', async ({ co
   for (const tab of [page, other]) {
     await tab.goto('/tests/fixtures/researcher.html')
     await tab.getByRole('button', { name: 'Signal Discovery' }).click()
+    await expect(tab.getByRole('button', { name: /Confirm, lock & export for Model 2 \(44\)/ })).toBeEnabled()
   }
   await page.locator('input[aria-label^="Send to Model 2:"]').first().uncheck()
+  await expect(page.getByRole('button', { name: /Confirm, lock & export for Model 2 \(43\)/ })).toBeEnabled()
   await expect(other.getByRole('button', { name: /Confirm, lock & export for Model 2 \(43\)/ })).toBeEnabled()
   const pending = page.waitForEvent('download')
   await page.getByRole('button', { name: /Confirm, lock & export for Model 2 \(43\)/ }).click()
@@ -175,4 +177,24 @@ test('locking in one tab disables selection changes in another tab', async ({ co
   await expect(page.getByRole('button', { name: 'Clear all' })).toBeEnabled()
   await expect(page.locator('input[aria-label^="Send to Model 2:"]').first()).toBeEnabled()
   await expect(page.getByRole('button', { name: /Confirm, lock & export for Model 2 \(43\)/ })).toBeEnabled()
+})
+
+test('a selection changed before the storage listener attaches is reconciled on opening', async ({ page }) => {
+  const example = JSON.parse(await readFile('model1/sample-data/signal_discovery_example.json', 'utf8'))
+  await page.addInitScript(id => {
+    const add = window.addEventListener.bind(window)
+    let changed = false
+    window.addEventListener = (type, ...args) => {
+      if (type === 'storage' && !changed) {
+        changed = true
+        localStorage.setItem('signal-discovery-example-preferences-v1', JSON.stringify({ excluded_signal_ids: [id] }))
+      }
+      return add(type, ...args)
+    }
+  }, example.output.categories[0].signals[0].signal_id)
+  await page.route('**/api/signal-discovery/**', route => route.fulfill({ status: 503, json: { error: 'Unavailable' } }))
+  await page.goto('/tests/fixtures/researcher.html')
+  await page.getByRole('button', { name: 'Signal Discovery' }).click()
+  await expect(page.getByRole('button', { name: /Confirm, lock & export for Model 2 \(43\)/ })).toBeEnabled()
+  await expect(page.locator('input[aria-label^="Send to Model 2:"]').first()).not.toBeChecked()
 })

@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx'
 import {getRubrics,importRubric,getOwnScores,submitScores} from '../lib/scoringStore.js'
 import './rubricWorkflow.css'
 import {EXAMPLE_RUBRIC as template} from '../lib/previewDemoData.js'
+import {validateScores} from '../lib/rubricScoring.js'
 function downloadTemplate(){const url=URL.createObjectURL(new Blob([JSON.stringify(template,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='rubric_example.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 async function readRubric(file){
   if(file.name.toLowerCase().endsWith('.json'))return JSON.parse(await file.text())
@@ -18,7 +19,17 @@ export default function RubricScoringPanel({recordingId,facilitatorId,previewMod
   useEffect(()=>{onDirty(dirty);return ()=>onDirty(false)},[dirty,onDirty])
   useEffect(()=>{let current=true;setLoading(true);setError('');setScores({});setSubmitted([]);Promise.all([getRubrics(previewMode),actor?getOwnScores(previewMode,recordingId,actor):Promise.resolve([])]).then(([r,s])=>{if(current){setRubrics(r);setSubmitted(s);setLoading(false)}}).catch(e=>{if(current){setError(e.message);setLoading(false)}});return()=>{current=false}},[actor,recordingId,previewMode])
   async function upload(file){if(!file)return;setBusy(true);setError('');setMessage('');try{const id=await importRubric(previewMode,await readRubric(file));setRubrics(await getRubrics(previewMode));setRubricId(id);setScores({})}catch(e){setError(e.message)}finally{setBusy(false)}}
-  async function submit(){setBusy(true);setError('');setMessage('');try{await submitScores(previewMode,recordingId,actor,rubric,scores);setSubmitted(await getOwnScores(previewMode,recordingId,actor));setScores({});setMessage('Scores submitted')}catch(e){setError(e.message)}finally{setBusy(false)}}
+  async function submit(){
+    setBusy(true);setError('');setMessage('')
+    try{
+      const savedScores=validateScores(rubric,scores)
+      const id=await submitScores(previewMode,recordingId,actor,rubric,savedScores)
+      // The write is acknowledged and submissions are immutable. Show that
+      // exact snapshot immediately; a later read must not turn success into retry.
+      setSubmitted(current=>[...current.filter(r=>r.rubric_id!==rubric.id),{id,rubric_id:rubric.id,scores:savedScores}])
+      setScores({});setMessage('Scores submitted')
+    }catch(e){setError(e.message)}finally{setBusy(false)}
+  }
   const values=saved?saved.scores:scores, max=rubric?.components.reduce((n,c)=>n+c.max,0)||0, total=rubric?.components.reduce((n,c)=>n+Number(values[c.id]||0),0)||0
   const complete=rubric?.components.every(c=>values[c.id]!==''&&values[c.id]!=null&&Number.isInteger(Number(values[c.id]))&&Number(values[c.id])>=0&&Number(values[c.id])<=c.max)
   const canChange=()=>!dirty||window.confirm('Discard unsubmitted rubric scores?')

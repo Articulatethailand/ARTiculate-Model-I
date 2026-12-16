@@ -95,6 +95,10 @@ Build the frontend with `npm run build` and deploy the generated `dist/` directo
 
 The React production build and the unauthenticated/local-preview interface can be verified without external credentials. Supabase authentication, RLS permissions, shared saves, private signed playback, researcher uploads, conflict detection and researcher exports require a configured Supabase project, provisioned users, recordings and assignments; those cannot be claimed as tested until those credentials and records are supplied. The current local preview verifies the UI and note workflow but has no shared video storage.
 
-## Model 2 local synthetic pilot (V9)
+## Model 2 scoring and integration checks
 
-See [MODEL_2_V9.md](MODEL_2_V9.md) for the combined local workflow. The existing annotation application remains unchanged for ordinary builds.
+The current recording workspace includes Annotation and Scoring tabs. See [MODEL_2_V17.md](MODEL_2_V17.md) for the scoring schema and [MODEL_2_V19.md](MODEL_2_V19.md) for the synthetic demo. Shared scoring requires the existing `supabase/migrations/20261215120000_rubric_scoring_model2.sql` migration; local preview uses browser storage. The older Python research prototype is documented in [MODEL_2_V9.md](MODEL_2_V9.md).
+
+An acknowledged score submission locks immediately using the saved score snapshot. A failed write keeps the draft available for retry. If a benchmark or evaluation saves but its list refresh fails, the page confirms the save and requires **Refresh assessments** before another action. Scoring reads all result pages, and benchmark/evaluation actions accept at most 200 assessments at a time in both preview and shared mode. Larger selections can be processed in successive batches. These reliability fixes require no additional database migration.
+
+`tests/scoring-integration.spec.js` covers successful and failed submissions, reopening scores, paginated reads with a lower API row cap, failed pages, 200-record batches and refresh recovery using a mocked backend. `tests/previewDemoData.spec.js` covers the browser-only demo. These tests do not verify live authentication or database RLS. On staging, use separate facilitator and researcher accounts to verify own-score visibility, researcher access, duplicate rejection and persistence across browsers after applying the scoring migration through the team's existing process.
