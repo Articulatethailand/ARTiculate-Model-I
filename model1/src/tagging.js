@@ -1,5 +1,6 @@
 import { chatJson } from './structured.js'
 import { taggingSchema, taggingSystemPrompt, taggingUserPrompt } from './prompts.js'
+import { normaliseOccurrence, normaliseView } from './observations.js'
 
 function normalise(text) {
   return String(text || '')
@@ -39,6 +40,10 @@ export function checkTagReply(reply, featureIds) {
     if (!featureIds.has(tag.feature_id)) problems.push(`features[${i}].feature_id "${tag.feature_id}" is not in the catalogue`)
     if (!String(tag.evidence || '').trim()) problems.push(`features[${i}].evidence is empty, copy the words from the note`)
   })
+  if (String(reply.new_behaviour || '').trim()) {
+    if (reply.new_behaviour_occurrence === 'not_applicable') problems.push('new_behaviour_occurrence must describe the new behaviour')
+    if (reply.new_behaviour_view === 'not_applicable') problems.push('new_behaviour_view must describe the new behaviour')
+  }
   return problems
 }
 
@@ -49,12 +54,13 @@ export function cleanTagReply(reply, note) {
   for (const tag of reply.features) {
     if (seen.has(tag.feature_id)) continue
     seen.add(tag.feature_id)
-    features.push({ ...tag, evidence: String(tag.evidence).trim(), evidence_verified: evidenceInNote(tag.evidence, note.text) })
+    features.push({ ...tag, evidence: String(tag.evidence).trim(), doubt: String(tag.doubt || '').trim(), evidence_verified: evidenceInNote(tag.evidence, note.text) })
   }
   const newBehaviour = String(reply.new_behaviour || '').trim()
   return {
     features,
     new_behaviour: newBehaviour,
+    ...(newBehaviour ? { new_behaviour_occurrence: normaliseOccurrence(reply.new_behaviour_occurrence), new_behaviour_view: normaliseView(reply.new_behaviour_view) } : {}),
     // a note with tags or a new behaviour is relevant, whatever the model said
     relevant: Boolean(reply.relevant) || features.length > 0 || newBehaviour !== '',
   }
@@ -95,7 +101,7 @@ export async function tagNotes(client, { model, catalogue, notes, options, think
       })
       result = { ...base, ...cleanTagReply(value, note), attempts }
     } catch (error) {
-      if (error.name === 'AbortError') throw error
+      if (error.name === 'AbortError' || error.name === 'ProviderError') throw error
       result = { ...base, features: [], new_behaviour: '', relevant: null, error: error.message, attempts }
     }
     results.push(result)

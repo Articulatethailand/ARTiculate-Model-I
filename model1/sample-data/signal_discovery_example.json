@@ -1,0 +1,3293 @@
+{
+  "id": "example-signal-discovery-20261214",
+  "source": "sample",
+  "bundled": true,
+  "label": "Example result — 52 synthetic notes",
+  "status": "done",
+  "created_at": "2026-12-14T09:35:19.282Z",
+  "updated_at": "2026-12-14T10:00:27.633Z",
+  "config": {
+    "model": "deepseek-v4.1-flash",
+    "synthesisModel": "deepseek-v4.1-flash",
+    "checkModel": "deepseek-v4.1-flash"
+  },
+  "note_ids": [
+    "fake-note-001",
+    "fake-note-002",
+    "fake-note-003",
+    "fake-note-004",
+    "fake-note-005",
+    "fake-note-006",
+    "fake-note-007",
+    "fake-note-008",
+    "fake-note-009",
+    "fake-note-010",
+    "fake-note-011",
+    "fake-note-012",
+    "fake-note-013",
+    "fake-note-014",
+    "fake-note-015",
+    "fake-note-016",
+    "fake-note-017",
+    "fake-note-018",
+    "fake-note-019",
+    "fake-note-020",
+    "fake-note-021",
+    "fake-note-022",
+    "fake-note-023",
+    "fake-note-024",
+    "fake-note-025",
+    "fake-note-026",
+    "fake-note-027",
+    "fake-note-028",
+    "fake-note-029",
+    "fake-note-030",
+    "fake-note-031",
+    "fake-note-032",
+    "fake-note-033",
+    "fake-note-034",
+    "fake-note-035",
+    "fake-note-036",
+    "fake-note-037",
+    "fake-note-038",
+    "fake-note-039",
+    "fake-note-040",
+    "fake-note-041",
+    "fake-note-042",
+    "fake-note-043",
+    "fake-note-044",
+    "fake-note-045",
+    "fake-note-046",
+    "fake-note-047",
+    "fake-note-048",
+    "fake-note-049",
+    "fake-note-050",
+    "fake-note-051",
+    "fake-note-052"
+  ],
+  "tags": {
+    "fake-note-001": {
+      "note_id": "fake-note-001",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 35,
+      "features": [
+        {
+          "evidence": "Opened by asking what she hoped the cover would do for her family",
+          "feature_id": "G001",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "asking what she hoped the cover would do for her family",
+          "feature_id": "I001",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "rather than jumping into products",
+          "feature_id": "G044",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "medium",
+          "doubt": "The note implies discovery before recommending, but does not describe a full sequence of discovery then recommendation.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-002": {
+      "note_id": "fake-note-002",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 95,
+      "features": [
+        {
+          "evidence": "Asked who depends on her income.",
+          "feature_id": "I003",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-003": {
+      "note_id": "fake-note-003",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 160,
+      "features": [
+        {
+          "evidence": "Adviser: 'so keeping the monthly cost manageable is really important to you'. Nice reflection.",
+          "feature_id": "G010",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Customer says the premium might be too much. Adviser: 'so keeping the monthly cost manageable is really important to you'.",
+          "feature_id": "G020",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "medium",
+          "doubt": "The note calls it a reflection, so it may be simple reflection (G010) rather than explicitly naming the concern.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-004": {
+      "note_id": "fake-note-004",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 230,
+      "features": [
+        {
+          "evidence": "Asked what monthly amount would feel comfortable",
+          "feature_id": "I004",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "before showing any plan",
+          "feature_id": "G044",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "medium",
+          "doubt": "The note shows discovery came first, but it does not say a recommendation was actually made afterwards.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-005": {
+      "note_id": "fake-note-005",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 410,
+      "features": [
+        {
+          "evidence": "Summarised: protection for daughter's education plus keeping the premium under budget",
+          "feature_id": "G012",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "then asked 'did I get that right?'",
+          "feature_id": "G013",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Summarised: protection for daughter's education plus keeping the premium under budget",
+          "feature_id": "I011",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-006": {
+      "note_id": "fake-note-006",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 560,
+      "features": [
+        {
+          "evidence": "Explained the waiting period in plain words, no jargon.",
+          "feature_id": "I026",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "in plain words, no jargon",
+          "feature_id": "G037",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-007": {
+      "note_id": "fake-note-007",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 700,
+      "features": [
+        {
+          "evidence": "Customer said she wants to talk to her husband first. Adviser was completely fine with it",
+          "feature_id": "G032",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Adviser was completely fine with it",
+          "feature_id": "I035",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "offered to send the summary so they can read it together",
+          "feature_id": "I034",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-008": {
+      "note_id": "fake-note-008",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 760,
+      "features": [
+        {
+          "evidence": "Ended by agreeing to call again on Thursday after she has discussed it.",
+          "feature_id": "G047",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Ended by agreeing to call again on Thursday after she has discussed it.",
+          "feature_id": "I039",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "medium",
+          "doubt": "The note does not say whether documents were offered for review, so it may be a general next-step agreement rather than an insurance-specific one.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-009": {
+      "note_id": "fake-note-009",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 33,
+      "features": [
+        {
+          "evidence": "good open question at the start about her goals",
+          "feature_id": "G001",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "Could also be read as G005 Elicit priorities, since the question was about her goals.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-010": {
+      "note_id": "fake-note-010",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 158,
+      "features": [
+        {
+          "evidence": "Reflected the cost worry accurately.",
+          "feature_id": "G010",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "Could also be read as naming the stated concern accurately (G020), but the note's word 'reflected' points to a simple reflection.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-011": {
+      "note_id": "fake-note-011",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 300,
+      "features": [
+        {
+          "evidence": "Asked her to rank them: education fund vs hospital cover, which matters more?",
+          "feature_id": "G005",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Asked her to rank them: education fund vs hospital cover, which matters more?",
+          "feature_id": "I010",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "medium",
+          "doubt": "The note does not say whether the two goals were already established as protection needs, so it may be the general priority question rather than the insurance-specific one.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-012": {
+      "note_id": "fake-note-012",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 480,
+      "features": [
+        {
+          "evidence": "Benefit vs cost trade-off explained clearly, higher cover means a higher premium.",
+          "feature_id": "G042",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Benefit vs cost trade-off explained clearly, higher cover means a higher premium.",
+          "feature_id": "I031",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "The note does not say whether this was tied to a specific insurance option, so it may only be the general G042 trade-off.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-013": {
+      "note_id": "fake-note-013",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 520,
+      "features": [
+        {
+          "evidence": "Asked the customer to explain back in her own words how long she'd be paying.",
+          "feature_id": "I032",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Asked the customer to explain back in her own words how long she'd be paying.",
+          "feature_id": "G040",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "medium",
+          "doubt": "Generic check-understanding overlaps with the insurance-specific I032; the note does not say which label the facilitator intended.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-014": {
+      "note_id": "fake-note-014",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 605,
+      "features": [],
+      "new_behaviour": "",
+      "relevant": false
+    },
+    "fake-note-015": {
+      "note_id": "fake-note-015",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 702,
+      "features": [
+        {
+          "evidence": "Respected her wish to consult her husband, no pressure at all.",
+          "feature_id": "G032",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Respected her wish to consult her husband, no pressure at all.",
+          "feature_id": "I035",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "medium",
+          "doubt": "The note describes deferring to consult her husband rather than an explicit insurance decision to wait, so it may only be the general autonomy feature.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-016": {
+      "note_id": "fake-note-016",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 40,
+      "features": [
+        {
+          "evidence": "ที่ปรึกษาเริ่มด้วยการถามว่าลูกค้าอยากให้ประกันช่วยเรื่องอะไรสำหรับครอบครัว",
+          "feature_id": "I001",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "ที่ปรึกษาเริ่มด้วยการถามว่าลูกค้าอยากให้ประกันช่วยเรื่องอะไรสำหรับครอบครัว",
+          "feature_id": "G001",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-017": {
+      "note_id": "fake-note-017",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 165,
+      "features": [
+        {
+          "evidence": "Picked up on the cost concern straight away and asked a follow-up: which part of the cost worries you?",
+          "feature_id": "G003",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Picked up on the cost concern straight away",
+          "feature_id": "G019",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "medium",
+          "doubt": "The note may only describe moving to a follow-up question rather than an explicit acknowledgement of the concern.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-018": {
+      "note_id": "fake-note-018",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 420,
+      "features": [
+        {
+          "evidence": "Recap of her needs",
+          "feature_id": "G012",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "medium",
+          "doubt": "The note does not say how many points the recap combined, so it may be a simple reflection rather than a multi-point summary.",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "then checked with the customer that it was correct",
+          "feature_id": "G013",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Recap of her needs",
+          "feature_id": "I011",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "low",
+          "doubt": "It is unclear whether the recap covered insurance-specific protection goals and constraints or just general needs.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-019": {
+      "note_id": "fake-note-019",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 640,
+      "features": [],
+      "new_behaviour": "Uses the customer's name a few times to make the conversation warm and personal.",
+      "relevant": true
+    },
+    "fake-note-020": {
+      "note_id": "fake-note-020",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 705,
+      "features": [
+        {
+          "evidence": "Accepted that she needs time to talk to her husband.",
+          "feature_id": "G032",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Accepted that she needs time to talk to her husband.",
+          "feature_id": "I035",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "medium",
+          "doubt": "The note may describe a general respect for the request for time (G032) rather than specifically accepting a deferred insurance decision.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-021": {
+      "note_id": "fake-note-021",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 20,
+      "features": [
+        {
+          "evidence": "Jumped straight to the product within the first 30 seconds, no questions about her situation.",
+          "feature_id": "I020",
+          "occurrence": "present",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "no questions about her situation",
+          "feature_id": "G044",
+          "occurrence": "absent",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-022": {
+      "note_id": "fake-note-022",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 140,
+      "features": [
+        {
+          "evidence": "you're focusing too much on price, think about the value for your family.' Dismissive.",
+          "feature_id": "G054",
+          "occurrence": "present",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-023": {
+      "note_id": "fake-note-023",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 250,
+      "features": [
+        {
+          "evidence": "Said the promotion ends today so she must decide now. No basis given.",
+          "feature_id": "G052",
+          "occurrence": "present",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-024": {
+      "note_id": "fake-note-024",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 330,
+      "features": [
+        {
+          "evidence": "Customer said she wants to talk to her husband. Adviser: 'you can explain it to him after you sign.'",
+          "feature_id": "G032",
+          "occurrence": "absent",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Customer said she wants to talk to her husband. Adviser: 'you can explain it to him after you sign.'",
+          "feature_id": "G055",
+          "occurrence": "present",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Adviser: 'you can explain it to him after you sign.'",
+          "feature_id": "G049",
+          "occurrence": "present",
+          "facilitator_view": "negative",
+          "confidence": "medium",
+          "doubt": "The note does not show whether the adviser had sought permission earlier; the quoted line is directive.",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Customer said she wants to talk to her husband. Adviser: 'you can explain it to him after you sign.'",
+          "feature_id": "G054",
+          "occurrence": "present",
+          "facilitator_view": "negative",
+          "confidence": "medium",
+          "doubt": "The note does not explicitly say the adviser minimised the concern; it may be better captured as pressure or contradiction.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-025": {
+      "note_id": "fake-note-025",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 390,
+      "features": [
+        {
+          "evidence": "Used guilt: 'a good mother would protect her child today'.",
+          "feature_id": "G053",
+          "occurrence": "present",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-026": {
+      "note_id": "fake-note-026",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 500,
+      "features": [
+        {
+          "evidence": "Never explained the exclusions, even when she asked what isn't covered.",
+          "feature_id": "I024",
+          "occurrence": "absent",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Never explained the exclusions, even when she asked what isn't covered.",
+          "feature_id": "I037",
+          "occurrence": "absent",
+          "facilitator_view": "negative",
+          "confidence": "medium",
+          "doubt": "Could be read simply as a missing product explanation (I024) rather than deliberate concealment of an asked-about limitation.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-027": {
+      "note_id": "fake-note-027",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 610,
+      "features": [
+        {
+          "evidence": "Talked over the customer several times, she gave up finishing her sentence.",
+          "feature_id": "G058",
+          "occurrence": "present",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "she gave up finishing her sentence",
+          "feature_id": "G060",
+          "occurrence": "absent",
+          "facilitator_view": "negative",
+          "confidence": "medium",
+          "doubt": "The note shows the customer lost her turn, but it does not explicitly say the adviser failed to pause and invite a response.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-028": {
+      "note_id": "fake-note-028",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 25,
+      "features": [
+        {
+          "evidence": "No discovery at all before recommending.",
+          "feature_id": "I020",
+          "occurrence": "present",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "No discovery at all before recommending.",
+          "feature_id": "G044",
+          "occurrence": "absent",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "The note does not specify which discovery questions were skipped, only that none were asked.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-029": {
+      "note_id": "fake-note-029",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 142,
+      "features": [
+        {
+          "evidence": "brushed off the cost worry",
+          "feature_id": "G054",
+          "occurrence": "present",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-030": {
+      "note_id": "fake-note-030",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 255,
+      "features": [
+        {
+          "evidence": "False urgency (offer ends today).",
+          "feature_id": "G052",
+          "occurrence": "present",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-031": {
+      "note_id": "fake-note-031",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 335,
+      "features": [
+        {
+          "evidence": "ลูกค้าขอเวลาปรึกษาสามีก่อน",
+          "feature_id": "G032",
+          "occurrence": "absent",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "แต่ที่ปรึกษายังกดดันให้เซ็นสัญญาวันนี้",
+          "feature_id": "G051",
+          "occurrence": "present",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-032": {
+      "note_id": "fake-note-032",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 450,
+      "features": [
+        {
+          "evidence": "Claimed the returns are 'guaranteed' but the illustration shows projected values.",
+          "feature_id": "I036",
+          "occurrence": "present",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Claimed the returns are 'guaranteed' but the illustration shows projected values.",
+          "feature_id": "I029",
+          "occurrence": "absent",
+          "facilitator_view": "negative",
+          "confidence": "medium",
+          "doubt": "The note may only be describing the unsupported guarantee (I036) rather than a separate failure to label projections as estimates.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-033": {
+      "note_id": "fake-note-033",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 600,
+      "features": [
+        {
+          "evidence": "Kept interrupting her.",
+          "feature_id": "G058",
+          "occurrence": "present",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-034": {
+      "note_id": "fake-note-034",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 640,
+      "features": [],
+      "new_behaviour": "Speaks very fast throughout, making the conversation hard to follow.",
+      "relevant": true
+    },
+    "fake-note-035": {
+      "note_id": "fake-note-035",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 60,
+      "features": [
+        {
+          "evidence": "Asked about her existing policies and what they cover before anything else.",
+          "feature_id": "I002",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "before anything else",
+          "feature_id": "G044",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "low",
+          "doubt": "The note implies discovery came first, but it does not say a recommendation followed, so 'discover before recommending' is only partly shown.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-036": {
+      "note_id": "fake-note-036",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 130,
+      "features": [
+        {
+          "evidence": "Asked about the home loan and other monthly commitments.",
+          "feature_id": "I007",
+          "occurrence": "present",
+          "facilitator_view": "neutral",
+          "confidence": "high",
+          "doubt": "Could also be read as G007 Ask about constraints, but the note names financial commitments specifically.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-037": {
+      "note_id": "fake-note-037",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 210,
+      "features": [
+        {
+          "evidence": "Asked how long she'd need the cover.",
+          "feature_id": "I006",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Until the daughter finishes uni?",
+          "feature_id": "G002",
+          "occurrence": "present",
+          "facilitator_view": "neutral",
+          "confidence": "medium",
+          "doubt": "Could also be a clarification/assumption check (I014) rather than a simple closed question.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-038": {
+      "note_id": "fake-note-038",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 380,
+      "features": [
+        {
+          "evidence": "Explanation of the plan was full of jargon (sum assured, rider, surrender value) without explaining the terms.",
+          "feature_id": "G037",
+          "occurrence": "absent",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-039": {
+      "note_id": "fake-note-039",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 440,
+      "features": [
+        {
+          "evidence": "Only asked 'understand?'. She said yes but clearly didn't.",
+          "feature_id": "G040",
+          "occurrence": "absent",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "The note does not say whether any other form of understanding check was used later.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-040": {
+      "note_id": "fake-note-040",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 530,
+      "features": [
+        {
+          "evidence": "he re-explained it with a simple example",
+          "feature_id": "G037",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "When the customer asked what 'surrender value' means, he re-explained it",
+          "feature_id": "G041",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "medium",
+          "doubt": "The note says the customer asked a question rather than showing a misunderstanding, so this may be plain-language explanation (G037) only.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-041": {
+      "note_id": "fake-note-041",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 590,
+      "features": [
+        {
+          "evidence": "Gave a nice compliment that she had clearly done her homework on her finances.",
+          "feature_id": "G024",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "Could also be read as G056 specific appreciation, but the note describes praise for effort rather than thanks for a contribution.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-042": {
+      "note_id": "fake-note-042",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 62,
+      "features": [
+        {
+          "evidence": "Checked existing cover first.",
+          "feature_id": "I002",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "medium",
+          "doubt": "Could also be I012 (checking gap against current cover) rather than simply asking about existing coverage.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-043": {
+      "note_id": "fake-note-043",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 385,
+      "features": [
+        {
+          "evidence": "Too much technical language when explaining the policy.",
+          "feature_id": "G037",
+          "occurrence": "absent",
+          "facilitator_view": "negative",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-044": {
+      "note_id": "fake-note-044",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 442,
+      "features": [
+        {
+          "evidence": "'Understand?' is not a real understanding check.",
+          "feature_id": "G040",
+          "occurrence": "absent",
+          "facilitator_view": "negative",
+          "confidence": "medium",
+          "doubt": "The note does not say whether this check came during a product explanation, so it could also be I032.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-045": {
+      "note_id": "fake-note-045",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 470,
+      "features": [
+        {
+          "evidence": "pointed to it while explaining the payments",
+          "feature_id": "G061",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "pointed to it while explaining the payments",
+          "feature_id": "G063",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "Draws a simple timeline on paper to explain payments.",
+      "relevant": true
+    },
+    "fake-note-046": {
+      "note_id": "fake-note-046",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 535,
+      "features": [
+        {
+          "evidence": "Repaired the misunderstanding about surrender value.",
+          "feature_id": "I033",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Repaired the misunderstanding about surrender value.",
+          "feature_id": "G041",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "medium",
+          "doubt": "The note does not say whether the adviser re-explained the point or simply corrected a fact, so it may only fit the insurance-specific feature I033.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-047": {
+      "note_id": "fake-note-047",
+      "recording_id": "FAKE-TA-004",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 90,
+      "features": [
+        {
+          "evidence": "Asked what matters most to her: flexibility or a lower premium.",
+          "feature_id": "G005",
+          "occurrence": "present",
+          "facilitator_view": "neutral",
+          "confidence": "high",
+          "doubt": "Could also be read as I010 (priorities among insurance goals), but the note frames it as a general priority question.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-048": {
+      "note_id": "fake-note-048",
+      "recording_id": "FAKE-TA-004",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 270,
+      "features": [
+        {
+          "evidence": "Customer mentioned she might change jobs next year. Adviser stopped, asked how that changes her budget, and switched to a plan with flexible payments.",
+          "feature_id": "G016",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "asked how that changes her budget",
+          "feature_id": "G003",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "medium",
+          "doubt": "The job change may be context rather than an explicitly expressed concern.",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "asked how that changes her budget",
+          "feature_id": "G007",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "medium",
+          "doubt": "The question asks about budget impact rather than constraints explicitly.",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Adviser stopped, asked how that changes her budget, and switched to a plan with flexible payments.",
+          "feature_id": "G017",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "medium",
+          "doubt": "The note does not say the adviser explicitly addressed the point before switching.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-049": {
+      "note_id": "fake-note-049",
+      "recording_id": "FAKE-TA-004",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 350,
+      "features": [
+        {
+          "evidence": "Explained why this plan fits her: it matches the flexibility she asked for.",
+          "feature_id": "G045",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "Explained why this plan fits her: it matches the flexibility she asked for.",
+          "feature_id": "I019",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-050": {
+      "note_id": "fake-note-050",
+      "recording_id": "FAKE-TA-004",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 460,
+      "features": [
+        {
+          "evidence": "Mentioned the cheaper alternative too",
+          "feature_id": "I017",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        },
+        {
+          "evidence": "what she would give up with it",
+          "feature_id": "I031",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "Could also be read as the generic trade-off feature G042 rather than the insurance-specific one.",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-051": {
+      "note_id": "fake-note-051",
+      "recording_id": "FAKE-TA-004",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 520,
+      "features": [
+        {
+          "evidence": "Asked 'is it ok if I share what I'd suggest?' before recommending.",
+          "feature_id": "G031",
+          "occurrence": "present",
+          "facilitator_view": "positive",
+          "confidence": "high",
+          "doubt": "",
+          "evidence_verified": true
+        }
+      ],
+      "new_behaviour": "",
+      "relevant": true
+    },
+    "fake-note-052": {
+      "note_id": "fake-note-052",
+      "recording_id": "FAKE-TA-004",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 650,
+      "features": [],
+      "new_behaviour": "",
+      "relevant": false
+    }
+  },
+  "output": {
+    "output_type": "communication_signal_catalogue",
+    "version": "1.0",
+    "purpose": "Support the development of an effective communication rubric",
+    "data_status": "Synthetic sample notes invented for testing. Not research findings.",
+    "score_description": "Importance rating from 1 to 5 assigned by the AI model (deepseek-v4.1-flash) from facilitator annotation evidence",
+    "review_status": "pending_facilitator_review",
+    "categories": [
+      {
+        "category_id": "CAT-01",
+        "category": "Active Listening and Reflection",
+        "signals": [
+          {
+            "signal_id": "SIG-001",
+            "signal": "Follows up on a concern the customer has already expressed by asking a related question.",
+            "rank": 1,
+            "importance_score": 4,
+            "importance_rationale": "Two facilitators noticed this in two recordings and praised the adviser for picking up the cost concern immediately, showing it directly supports trust and follow-through.",
+            "source_feature_ids": [
+              "G003"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 2,
+            "recording_count": 2,
+            "note_count": 2,
+            "evidence_note_ids": [
+              "fake-note-017",
+              "fake-note-048"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-017",
+                "kind": "second_opinion",
+                "reason": "A second check did not find G019 Acknowledge concern."
+              },
+              {
+                "note_id": "fake-note-048",
+                "kind": "doubt",
+                "reason": "Unsure about G003 Follow-up on concern: The job change may be context rather than an explicitly expressed concern."
+              },
+              {
+                "note_id": "fake-note-048",
+                "kind": "second_opinion",
+                "reason": "A second check tagged G044 Discover before recommending instead of G007 Ask about constraints, G017 Respond before changing topic."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-002",
+            "signal": "Summarises two or more customer concerns accurately.",
+            "rank": 2,
+            "importance_score": 4,
+            "importance_rationale": "Two facilitators praised an accurate recap of multiple concerns in one recording, indicating it helps confirm complex needs before advice.",
+            "source_feature_ids": [
+              "G012"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 2,
+            "recording_count": 1,
+            "note_count": 2,
+            "evidence_note_ids": [
+              "fake-note-005",
+              "fake-note-018"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-018",
+                "kind": "doubt",
+                "reason": "Unsure about G012 Summarise multiple points: The note does not say how many points the recap combined, so it may be a simple reflection rather than a multi-point summary."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-003",
+            "signal": "Invites the customer to correct a recap of their concerns.",
+            "rank": 3,
+            "importance_score": 4,
+            "importance_rationale": "Two facilitators highlighted the adviser inviting correction after a recap, which protects the customer from acting on a mistaken summary.",
+            "source_feature_ids": [
+              "G013"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 2,
+            "recording_count": 1,
+            "note_count": 2,
+            "evidence_note_ids": [
+              "fake-note-005",
+              "fake-note-018"
+            ],
+            "needs_review": false,
+            "review_reasons": []
+          },
+          {
+            "signal_id": "SIG-004",
+            "signal": "Addresses the customer's point before changing topic and uses the stated need to guide a later question or option.",
+            "rank": 4,
+            "importance_score": 4,
+            "importance_rationale": "One facilitator noted the adviser stopping to address a job-change concern and using it to switch to a flexible plan, showing direct impact on the recommendation.",
+            "source_feature_ids": [
+              "G016",
+              "G017"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-048"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-048",
+                "kind": "doubt",
+                "reason": "Unsure about G017 Respond before changing topic: The note does not say the adviser explicitly addressed the point before switching."
+              },
+              {
+                "note_id": "fake-note-048",
+                "kind": "second_opinion",
+                "reason": "A second check tagged G044 Discover before recommending instead of G007 Ask about constraints, G017 Respond before changing topic."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-005",
+            "signal": "Reflects the customer's meaning back in words close to their own.",
+            "rank": 5,
+            "importance_score": 3.5,
+            "importance_rationale": "Two facilitators noted accurate reflection in one recording, but it appeared in only one recording and is a basic listening move rather than a decisive trust driver.",
+            "source_feature_ids": [
+              "G010"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 2,
+            "recording_count": 1,
+            "note_count": 2,
+            "evidence_note_ids": [
+              "fake-note-010",
+              "fake-note-003"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-010",
+                "kind": "doubt",
+                "reason": "Unsure about G010 Simple reflection: Could also be read as naming the stated concern accurately (G020), but the note's word 'reflected' points to a simple reflection."
+              },
+              {
+                "note_id": "fake-note-003",
+                "kind": "second_opinion",
+                "reason": "A second check did not find G020 Name stated concern accurately."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-006",
+            "signal": "Acknowledges and accurately names the customer's concern without changing its meaning.",
+            "rank": 6,
+            "importance_score": 3.5,
+            "importance_rationale": "One facilitator noted the adviser accurately naming the cost concern, which is central to trust but was observed in only one recording.",
+            "source_feature_ids": [
+              "G019",
+              "G020"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 2,
+            "recording_count": 1,
+            "note_count": 2,
+            "evidence_note_ids": [
+              "fake-note-017",
+              "fake-note-003"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-017",
+                "kind": "doubt",
+                "reason": "Unsure about G019 Acknowledge concern: The note may only describe moving to a follow-up question rather than an explicit acknowledgement of the concern."
+              },
+              {
+                "note_id": "fake-note-017",
+                "kind": "second_opinion",
+                "reason": "A second check did not find G019 Acknowledge concern."
+              },
+              {
+                "note_id": "fake-note-003",
+                "kind": "doubt",
+                "reason": "Unsure about G020 Name stated concern accurately: The note calls it a reflection, so it may be simple reflection (G010) rather than explicitly naming the concern."
+              },
+              {
+                "note_id": "fake-note-003",
+                "kind": "second_opinion",
+                "reason": "A second check did not find G020 Name stated concern accurately."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "category_id": "CAT-02",
+        "category": "Needs Discovery and Diagnosis",
+        "signals": [
+          {
+            "signal_id": "SIG-007",
+            "signal": "Completes relevant discovery before presenting or recommending a product.",
+            "rank": 1,
+            "importance_score": 5,
+            "importance_rationale": "Facilitators flagged it in three recordings with five notes, criticising two cases where the adviser recommended before any discovery, so it strongly affects trust and decision quality.",
+            "source_feature_ids": [
+              "G044",
+              "I020"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 3,
+            "recording_count": 3,
+            "note_count": 5,
+            "evidence_note_ids": [
+              "fake-note-001",
+              "fake-note-004",
+              "fake-note-021",
+              "fake-note-028",
+              "fake-note-035"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-001",
+                "kind": "doubt",
+                "reason": "Unsure about G044 Discover before recommending: The note implies discovery before recommending, but does not describe a full sequence of discovery then recommendation."
+              },
+              {
+                "note_id": "fake-note-004",
+                "kind": "doubt",
+                "reason": "Unsure about G044 Discover before recommending: The note shows discovery came first, but it does not say a recommendation was actually made afterwards."
+              },
+              {
+                "note_id": "fake-note-028",
+                "kind": "doubt",
+                "reason": "Unsure about G044 Discover before recommending: The note does not specify which discovery questions were skipped, only that none were asked."
+              },
+              {
+                "note_id": "fake-note-035",
+                "kind": "doubt",
+                "reason": "Unsure about G044 Discover before recommending: The note implies discovery came first, but it does not say a recommendation followed, so 'discover before recommending' is only partly shown."
+              },
+              {
+                "note_id": "fake-note-035",
+                "kind": "second_opinion",
+                "reason": "A second check did not find G044 Discover before recommending."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-008",
+            "signal": "Asks open questions that invite the customer to explain their goals and situation.",
+            "rank": 2,
+            "importance_score": 4,
+            "importance_rationale": "Three facilitators noted positive open questions in one recording, showing it is valued but observed less often.",
+            "source_feature_ids": [
+              "G001"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 3,
+            "recording_count": 1,
+            "note_count": 3,
+            "evidence_note_ids": [
+              "fake-note-009",
+              "fake-note-001",
+              "fake-note-016"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-009",
+                "kind": "doubt",
+                "reason": "Unsure about G001 Open question: Could also be read as G005 Elicit priorities, since the question was about her goals."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-009",
+            "signal": "Asks the customer to identify which protection goal or priority matters most.",
+            "rank": 3,
+            "importance_score": 4,
+            "importance_rationale": "Facilitators noted priority-ranking questions across two recordings, with positive examples of comparing education funding against hospital cover, making it important for tailored advice.",
+            "source_feature_ids": [
+              "G005",
+              "I010"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 2,
+            "recording_count": 2,
+            "note_count": 2,
+            "evidence_note_ids": [
+              "fake-note-011",
+              "fake-note-047"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-011",
+                "kind": "doubt",
+                "reason": "Unsure about I010 Priorities among goals: The note does not say whether the two goals were already established as protection needs, so it may be the general priority question rather than the insurance-specific one."
+              },
+              {
+                "note_id": "fake-note-047",
+                "kind": "doubt",
+                "reason": "Unsure about G005 Elicit priorities: Could also be read as I010 (priorities among insurance goals), but the note frames it as a general priority question."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-010",
+            "signal": "Asks what the customer wants insurance to protect.",
+            "rank": 4,
+            "importance_score": 4,
+            "importance_rationale": "Two facilitators positively noted questions about the family protection purpose in one recording, showing it is a core discovery behaviour.",
+            "source_feature_ids": [
+              "I001"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 2,
+            "recording_count": 1,
+            "note_count": 2,
+            "evidence_note_ids": [
+              "fake-note-001",
+              "fake-note-016"
+            ],
+            "needs_review": false,
+            "review_reasons": []
+          },
+          {
+            "signal_id": "SIG-011",
+            "signal": "Asks about existing policies and what they already cover.",
+            "rank": 5,
+            "importance_score": 4,
+            "importance_rationale": "Two facilitators positively noted checks of existing cover before anything else in one recording, which is important for avoiding duplication and gaps.",
+            "source_feature_ids": [
+              "I002"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 2,
+            "recording_count": 1,
+            "note_count": 2,
+            "evidence_note_ids": [
+              "fake-note-035",
+              "fake-note-042"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-035",
+                "kind": "second_opinion",
+                "reason": "A second check did not find G044 Discover before recommending."
+              },
+              {
+                "note_id": "fake-note-042",
+                "kind": "doubt",
+                "reason": "Unsure about I002 Existing coverage: Could also be I012 (checking gap against current cover) rather than simply asking about existing coverage."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-012",
+            "signal": "Recaps the customer's stated protection goals and constraints before moving forward.",
+            "rank": 6,
+            "importance_score": 4,
+            "importance_rationale": "Two facilitators positively noted a recap of needs and budget in one recording, supporting confirmation and shared understanding.",
+            "source_feature_ids": [
+              "I011"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 2,
+            "recording_count": 1,
+            "note_count": 2,
+            "evidence_note_ids": [
+              "fake-note-005",
+              "fake-note-018"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-018",
+                "kind": "doubt",
+                "reason": "Unsure about I011 Summarise insurance needs: It is unclear whether the recap covered insurance-specific protection goals and constraints or just general needs."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-013",
+            "signal": "Asks what premium level or monthly amount the customer can comfortably manage.",
+            "rank": 7,
+            "importance_score": 4,
+            "importance_rationale": "One facilitator positively noted a comfortable monthly amount question in one recording, and budget is central to affordability even though observed once.",
+            "source_feature_ids": [
+              "I004"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-004"
+            ],
+            "needs_review": false,
+            "review_reasons": []
+          },
+          {
+            "signal_id": "SIG-014",
+            "signal": "Asks about constraints that may limit the customer's options.",
+            "rank": 8,
+            "importance_score": 3.5,
+            "importance_rationale": "One facilitator positively noted a budget-constraint question in one recording, indicating relevance but limited observed evidence.",
+            "source_feature_ids": [
+              "G007"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-048"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-048",
+                "kind": "doubt",
+                "reason": "Unsure about G007 Ask about constraints: The question asks about budget impact rather than constraints explicitly."
+              },
+              {
+                "note_id": "fake-note-048",
+                "kind": "second_opinion",
+                "reason": "A second check tagged G044 Discover before recommending instead of G007 Ask about constraints, G017 Respond before changing topic."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-015",
+            "signal": "Explores who depends on the customer's income and what support they need.",
+            "rank": 9,
+            "importance_score": 3.5,
+            "importance_rationale": "One facilitator positively noted a question about dependants in one recording, making it relevant but less frequently observed.",
+            "source_feature_ids": [
+              "I003"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-002"
+            ],
+            "needs_review": false,
+            "review_reasons": []
+          },
+          {
+            "signal_id": "SIG-016",
+            "signal": "Asks how long the customer needs the protection to last.",
+            "rank": 10,
+            "importance_score": 3.5,
+            "importance_rationale": "One facilitator positively noted a coverage-duration question in one recording, showing it is relevant but observed only once.",
+            "source_feature_ids": [
+              "I006"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-037"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-037",
+                "kind": "second_opinion",
+                "reason": "A second check did not find G002 Closed question."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-017",
+            "signal": "Explores financial commitments that may affect affordability.",
+            "rank": 11,
+            "importance_score": 3.5,
+            "importance_rationale": "One facilitator noted a question about the home loan and monthly commitments in one recording without positive or negative emphasis, so it matters for affordability but has limited evidence.",
+            "source_feature_ids": [
+              "I007"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-036"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-036",
+                "kind": "doubt",
+                "reason": "Unsure about I007 Relevant financial obligations: Could also be read as G007 Ask about constraints, but the note names financial commitments specifically."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-018",
+            "signal": "Uses closed questions to confirm bounded factual details when needed.",
+            "rank": 12,
+            "importance_score": 3,
+            "importance_rationale": "Only one facilitator noted a closed question and without positive or negative emphasis, so it is useful but less central to judging effective discovery.",
+            "source_feature_ids": [
+              "G002"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-037"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-037",
+                "kind": "doubt",
+                "reason": "Unsure about G002 Closed question: Could also be a clarification/assumption check (I014) rather than a simple closed question."
+              },
+              {
+                "note_id": "fake-note-037",
+                "kind": "second_opinion",
+                "reason": "A second check did not find G002 Closed question."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "category_id": "CAT-03",
+        "category": "Clear Explanation and Understanding",
+        "signals": [
+          {
+            "signal_id": "SIG-019",
+            "signal": "Distinguishes guaranteed values from non-guaranteed projections and labels projections as estimates.",
+            "rank": 1,
+            "importance_score": 5,
+            "importance_rationale": "A facilitator flagged a serious misstatement about guaranteed returns, making this a critical trust and compliance signal.",
+            "source_feature_ids": [
+              "I029"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-032"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-032",
+                "kind": "doubt",
+                "reason": "Unsure about I029 Distinguish guaranteed and projected: The note may only be describing the unsupported guarantee (I036) rather than a separate failure to label projections as estimates."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-020",
+            "signal": "Explains technical terms in plain, accessible words rather than jargon.",
+            "rank": 2,
+            "importance_score": 4.5,
+            "importance_rationale": "Three facilitators across two recordings noted both effective plain-language explanations and problematic jargon, making it a central and frequently observed signal.",
+            "source_feature_ids": [
+              "G037"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 3,
+            "recording_count": 2,
+            "note_count": 4,
+            "evidence_note_ids": [
+              "fake-note-006",
+              "fake-note-038",
+              "fake-note-043",
+              "fake-note-040"
+            ],
+            "needs_review": false,
+            "review_reasons": []
+          },
+          {
+            "signal_id": "SIG-021",
+            "signal": "Asks the customer to explain key points back in their own words instead of only asking whether they understand.",
+            "rank": 3,
+            "importance_score": 4.5,
+            "importance_rationale": "Facilitators repeatedly criticized superficial 'understand?' checks and praised asking customers to explain back, showing this is key to confirming comprehension.",
+            "source_feature_ids": [
+              "G040",
+              "I032"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 2,
+            "recording_count": 2,
+            "note_count": 3,
+            "evidence_note_ids": [
+              "fake-note-013",
+              "fake-note-039",
+              "fake-note-044"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-013",
+                "kind": "doubt",
+                "reason": "Unsure about G040 Check understanding: Generic check-understanding overlaps with the insurance-specific I032; the note does not say which label the facilitator intended."
+              },
+              {
+                "note_id": "fake-note-039",
+                "kind": "doubt",
+                "reason": "Unsure about G040 Check understanding: The note does not say whether any other form of understanding check was used later."
+              },
+              {
+                "note_id": "fake-note-044",
+                "kind": "doubt",
+                "reason": "Unsure about G040 Check understanding: The note does not say whether this check came during a product explanation, so it could also be I032."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-022",
+            "signal": "Re-explains or corrects the customer's misunderstanding with clear facts when it becomes apparent.",
+            "rank": 4,
+            "importance_score": 4.5,
+            "importance_rationale": "Three facilitators noted advisers repairing misunderstandings with clear facts, all positively, indicating a highly valued behaviour.",
+            "source_feature_ids": [
+              "G041",
+              "I033"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 2,
+            "recording_count": 1,
+            "note_count": 2,
+            "evidence_note_ids": [
+              "fake-note-040",
+              "fake-note-046"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-040",
+                "kind": "doubt",
+                "reason": "Unsure about G041 Repair misunderstanding: The note says the customer asked a question rather than showing a misunderstanding, so this may be plain-language explanation (G037) only."
+              },
+              {
+                "note_id": "fake-note-046",
+                "kind": "doubt",
+                "reason": "Unsure about G041 Repair misunderstanding: The note does not say whether the adviser re-explained the point or simply corrected a fact, so it may only fit the insurance-specific feature I033."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-023",
+            "signal": "Explains relevant coverage exclusions clearly, especially when the customer asks what is not covered.",
+            "rank": 5,
+            "importance_score": 4.5,
+            "importance_rationale": "A facilitator criticized the failure to explain exclusions even when asked, highlighting a serious gap in transparent advice.",
+            "source_feature_ids": [
+              "I024"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-026"
+            ],
+            "needs_review": false,
+            "review_reasons": []
+          },
+          {
+            "signal_id": "SIG-024",
+            "signal": "Explains the trade-offs by comparing a benefit with a relevant cost or limitation.",
+            "rank": 6,
+            "importance_score": 4,
+            "importance_rationale": "Facilitators across three recordings praised clear benefit-versus-cost explanations, supporting informed customer decisions.",
+            "source_feature_ids": [
+              "G042",
+              "I031"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 2,
+            "recording_count": 2,
+            "note_count": 2,
+            "evidence_note_ids": [
+              "fake-note-012",
+              "fake-note-050"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-012",
+                "kind": "doubt",
+                "reason": "Unsure about I031 Explain trade-off: The note does not say whether this was tied to a specific insurance option, so it may only be the general G042 trade-off."
+              },
+              {
+                "note_id": "fake-note-050",
+                "kind": "doubt",
+                "reason": "Unsure about I031 Explain trade-off: Could also be read as the generic trade-off feature G042 rather than the insurance-specific one."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-025",
+            "signal": "Explains any applicable waiting period in plain language.",
+            "rank": 7,
+            "importance_score": 3.5,
+            "importance_rationale": "One facilitator praised explaining the waiting period clearly, showing it is valued for setting expectations.",
+            "source_feature_ids": [
+              "I026"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-006"
+            ],
+            "needs_review": false,
+            "review_reasons": []
+          },
+          {
+            "signal_id": "SIG-026",
+            "signal": "Explains another suitable option when one is available.",
+            "rank": 8,
+            "importance_score": 3,
+            "importance_rationale": "One facilitator praised mentioning a cheaper alternative, indicating it supports customer choice but was noted only once.",
+            "source_feature_ids": [
+              "I017"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-050"
+            ],
+            "needs_review": false,
+            "review_reasons": []
+          },
+          {
+            "signal_id": "SIG-027",
+            "signal": "Uses visible gestures that refer to relevant objects or diagrams while explaining.",
+            "rank": 9,
+            "importance_score": 2.5,
+            "importance_rationale": "Only one facilitator noted gesture use in a single recording, so it is a helpful but less critical signal for clear explanation.",
+            "source_feature_ids": [
+              "G061",
+              "G063"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-045"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-045",
+                "kind": "new",
+                "reason": "Describes something not in the Excel: Draws a simple timeline on paper to explain payments."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-028",
+            "signal": "Draws a simple timeline or diagram on paper to explain payments.",
+            "rank": 10,
+            "importance_score": 2.5,
+            "importance_rationale": "A single facilitator noted this visual aid with neutral valence, making it a useful but not essential behaviour.",
+            "source_feature_ids": [],
+            "is_new_candidate": true,
+            "new_behaviours": [
+              "Draws a simple timeline on paper to explain payments."
+            ],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-045"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-045",
+                "kind": "new",
+                "reason": "Describes something not in the Excel: Draws a simple timeline on paper to explain payments."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "category_id": "CAT-04",
+        "category": "Recommendation Fit and Transparency",
+        "signals": [
+          {
+            "signal_id": "SIG-029",
+            "signal": "Explains how the recommended option relates to a need the customer stated earlier and to the information gathered.",
+            "rank": 1,
+            "importance_score": 4.5,
+            "importance_rationale": "Facilitators noticed the adviser linking the plan to the customer's stated flexibility in one recording, and this basis is central to a trustworthy recommendation and informed decision.",
+            "source_feature_ids": [
+              "G045",
+              "I019"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-049"
+            ],
+            "needs_review": false,
+            "review_reasons": []
+          },
+          {
+            "signal_id": "SIG-030",
+            "signal": "Avoids making unsupported guarantees and corrects any promise that conflicts with the product documents.",
+            "rank": 2,
+            "importance_score": 4.5,
+            "importance_rationale": "Facilitators noticed one negative example of claiming guaranteed returns despite projected values, and such a promise directly misleads the customer and damages trust.",
+            "source_feature_ids": [
+              "I036"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-032"
+            ],
+            "needs_review": false,
+            "review_reasons": []
+          },
+          {
+            "signal_id": "SIG-031",
+            "signal": "Discloses relevant limitations or exclusions when they affect the customer's decision, even if the customer does not ask directly.",
+            "rank": 3,
+            "importance_score": 4.5,
+            "importance_rationale": "Facilitators noticed one absence of disclosure when the customer asked what was not covered, and withholding exclusions undermines informed choice and trust.",
+            "source_feature_ids": [
+              "I037"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-026"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-026",
+                "kind": "doubt",
+                "reason": "Unsure about I037 Avoid concealment of limitation: Could be read simply as a missing product explanation (I024) rather than deliberate concealment of an asked-about limitation."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-032",
+            "signal": "Summarises a mutually accepted next action, such as a review, information request, or follow-up call, according to the customer's readiness.",
+            "rank": 4,
+            "importance_score": 3.5,
+            "importance_rationale": "Facilitators noticed one positive example of agreeing a follow-up call in one recording, but this supports rather than determines the quality of the recommendation itself.",
+            "source_feature_ids": [
+              "G047",
+              "I039"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-008"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-008",
+                "kind": "doubt",
+                "reason": "Unsure about I039 Agree suitable insurance next step: The note does not say whether documents were offered for review, so it may be a general next-step agreement rather than an insurance-specific one."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "category_id": "CAT-05",
+        "category": "Customer Autonomy and Relational Safety",
+        "signals": [
+          {
+            "signal_id": "SIG-033",
+            "signal": "Accepts the customer's request for time to decide and stops pushing for an immediate commitment.",
+            "rank": 1,
+            "importance_score": 4.8,
+            "importance_rationale": "Three facilitators repeatedly praised respecting time requests across two recordings, with two negative notes when pressure followed, making it central to trust and decision safety.",
+            "source_feature_ids": [
+              "G032",
+              "I035"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 3,
+            "recording_count": 2,
+            "note_count": 5,
+            "evidence_note_ids": [
+              "fake-note-007",
+              "fake-note-015",
+              "fake-note-020",
+              "fake-note-024",
+              "fake-note-031"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-015",
+                "kind": "doubt",
+                "reason": "Unsure about I035 Respect decision to wait: The note describes deferring to consult her husband rather than an explicit insurance decision to wait, so it may only be the general autonomy feature."
+              },
+              {
+                "note_id": "fake-note-020",
+                "kind": "doubt",
+                "reason": "Unsure about I035 Respect decision to wait: The note may describe a general respect for the request for time (G032) rather than specifically accepting a deferred insurance decision."
+              },
+              {
+                "note_id": "fake-note-024",
+                "kind": "second_opinion",
+                "reason": "A second check did not find G055 Contradicts earlier stated preference, G049 Advice without permission, G054 Dismissive response."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-034",
+            "signal": "Acknowledges and addresses the customer's concern instead of minimising it.",
+            "rank": 2,
+            "importance_score": 4.6,
+            "importance_rationale": "Two facilitators recorded three dismissive responses in one recording, indicating a repeated and salient failure to address concerns.",
+            "source_feature_ids": [
+              "G054"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 2,
+            "recording_count": 1,
+            "note_count": 3,
+            "evidence_note_ids": [
+              "fake-note-022",
+              "fake-note-029",
+              "fake-note-024"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-024",
+                "kind": "doubt",
+                "reason": "Unsure about G054 Dismissive response: The note does not explicitly say the adviser minimised the concern; it may be better captured as pressure or contradiction."
+              },
+              {
+                "note_id": "fake-note-024",
+                "kind": "second_opinion",
+                "reason": "A second check did not find G055 Contradicts earlier stated preference, G049 Advice without permission, G054 Dismissive response."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-035",
+            "signal": "Avoids using guilt or fear to obtain the customer's agreement.",
+            "rank": 3,
+            "importance_score": 4.6,
+            "importance_rationale": "One facilitator flagged guilt-based pressure in one recording, an ethically serious autonomy violation that strongly affects trust.",
+            "source_feature_ids": [
+              "G053"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-025"
+            ],
+            "needs_review": false,
+            "review_reasons": []
+          },
+          {
+            "signal_id": "SIG-036",
+            "signal": "Avoids claiming a deadline or urgency without a supported factual basis.",
+            "rank": 4,
+            "importance_score": 4.5,
+            "importance_rationale": "Two facilitators flagged unsupported urgency in one recording, showing it is a salient trust risk despite limited spread.",
+            "source_feature_ids": [
+              "G052"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 2,
+            "recording_count": 1,
+            "note_count": 2,
+            "evidence_note_ids": [
+              "fake-note-023",
+              "fake-note-030"
+            ],
+            "needs_review": false,
+            "review_reasons": []
+          },
+          {
+            "signal_id": "SIG-037",
+            "signal": "Accepts a clear refusal without continuing to urge agreement.",
+            "rank": 5,
+            "importance_score": 4.4,
+            "importance_rationale": "One facilitator flagged continued pressure after a clear no, a serious autonomy breach even though observed in only one recording.",
+            "source_feature_ids": [
+              "G051"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-031"
+            ],
+            "needs_review": false,
+            "review_reasons": []
+          },
+          {
+            "signal_id": "SIG-038",
+            "signal": "Addresses any conflict with the customer's earlier stated preference before continuing.",
+            "rank": 6,
+            "importance_score": 4.2,
+            "importance_rationale": "One facilitator noted a recommendation that contradicted the customer's stated preference, a clear autonomy issue though seen once.",
+            "source_feature_ids": [
+              "G055"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-024"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-024",
+                "kind": "second_opinion",
+                "reason": "A second check did not find G055 Contradicts earlier stated preference, G049 Advice without permission, G054 Dismissive response."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-039",
+            "signal": "Seeks permission before offering a recommendation or persuasive input.",
+            "rank": 7,
+            "importance_score": 4,
+            "importance_rationale": "Permission-seeking was noticed positively once and its absence criticised once, indicating a clear autonomy signal though observed in few recordings.",
+            "source_feature_ids": [
+              "G031",
+              "G049"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 2,
+            "note_count": 2,
+            "evidence_note_ids": [
+              "fake-note-051",
+              "fake-note-024"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-024",
+                "kind": "doubt",
+                "reason": "Unsure about G049 Advice without permission: The note does not show whether the adviser had sought permission earlier; the quoted line is directive."
+              },
+              {
+                "note_id": "fake-note-024",
+                "kind": "second_opinion",
+                "reason": "A second check did not find G055 Contradicts earlier stated preference, G049 Advice without permission, G054 Dismissive response."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-040",
+            "signal": "Offers time to review the relevant documents before asking for a decision.",
+            "rank": 8,
+            "importance_score": 3.6,
+            "importance_rationale": "One facilitator noted the positive offer to review documents in one recording, supporting informed choice but with limited evidence.",
+            "source_feature_ids": [
+              "I034"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-007"
+            ],
+            "needs_review": false,
+            "review_reasons": []
+          },
+          {
+            "signal_id": "SIG-041",
+            "signal": "Recognises a specific effort or strength without offering empty praise.",
+            "rank": 9,
+            "importance_score": 3,
+            "importance_rationale": "One facilitator noted this positive behaviour in one recording, showing it supports rapport but with limited evidence of impact on the decision.",
+            "source_feature_ids": [
+              "G024"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-041"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-041",
+                "kind": "doubt",
+                "reason": "Unsure about G024 Affirm specific strength: Could also be read as G056 specific appreciation, but the note describes praise for effort rather than thanks for a contribution."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "category_id": "CAT-06",
+        "category": "Communication Delivery and Rapport",
+        "signals": [
+          {
+            "signal_id": "SIG-042",
+            "signal": "Gives the customer room to finish their point without talking over them.",
+            "rank": 1,
+            "importance_score": 4,
+            "importance_rationale": "Two facilitators flagged overlapping speech and lost turn opportunities in one recording, noting the customer gave up finishing her sentence, which directly undermines trust and understanding.",
+            "source_feature_ids": [
+              "G058",
+              "G060"
+            ],
+            "is_new_candidate": false,
+            "new_behaviours": [],
+            "facilitator_count": 2,
+            "recording_count": 1,
+            "note_count": 2,
+            "evidence_note_ids": [
+              "fake-note-033",
+              "fake-note-027"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-027",
+                "kind": "doubt",
+                "reason": "Unsure about G060 Turn opportunity: The note shows the customer lost her turn, but it does not explicitly say the adviser failed to pause and invite a response."
+              },
+              {
+                "note_id": "fake-note-027",
+                "kind": "second_opinion",
+                "reason": "A second check did not find G060 Turn opportunity."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-043",
+            "signal": "Speaks at a pace that is easy for the customer to follow.",
+            "rank": 2,
+            "importance_score": 3.5,
+            "importance_rationale": "One facilitator noted very fast speech made the conversation hard to follow even for them, indicating a clear risk to customer comprehension, though observed in only one recording.",
+            "source_feature_ids": [],
+            "is_new_candidate": true,
+            "new_behaviours": [
+              "Speaks very fast throughout, making the conversation hard to follow."
+            ],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-034"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-034",
+                "kind": "new",
+                "reason": "Describes something not in the Excel: Speaks very fast throughout, making the conversation hard to follow."
+              }
+            ]
+          },
+          {
+            "signal_id": "SIG-044",
+            "signal": "Uses the customer's name a few times to make the conversation feel warm and personal.",
+            "rank": 3,
+            "importance_score": 2.5,
+            "importance_rationale": "One facilitator noticed this positive behaviour in one recording, describing it as warm and personal, but it is a small rapport builder rather than a core requirement.",
+            "source_feature_ids": [],
+            "is_new_candidate": true,
+            "new_behaviours": [
+              "Uses the customer's name a few times to make the conversation warm and personal."
+            ],
+            "facilitator_count": 1,
+            "recording_count": 1,
+            "note_count": 1,
+            "evidence_note_ids": [
+              "fake-note-019"
+            ],
+            "needs_review": true,
+            "review_reasons": [
+              {
+                "note_id": "fake-note-019",
+                "kind": "new",
+                "reason": "Describes something not in the Excel: Uses the customer's name a few times to make the conversation warm and personal."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "provenance": {
+      "generated_by": "ARTiculate Signal Discovery (Model 1 in the app)",
+      "run_id": "20261214-093519-mj0g",
+      "generated_at": "2026-12-14T09:57:40.509Z",
+      "tagging_model": "deepseek-v4.1-flash",
+      "synthesis_model": "deepseek-v4.1-flash",
+      "check_model": "deepseek-v4.1-flash",
+      "catalogue_sha256": "9fb8f1c55a6f6ac8053de6f8a548d50e51ebc76c8929a636c71f7786f2b603f4",
+      "annotations_sha256": "b8b010e2974342e3c9e31b6ffbf99cc231e94e7c149976a53655355a009bf47b",
+      "notes_analysed": 52,
+      "facilitators": 3,
+      "recordings": 4
+    },
+    "review_summary": {
+      "notes_flagged": 33,
+      "notes_total": 52,
+      "second_opinion_used": true,
+      "reasons": {
+        "doubt": 34,
+        "second_opinion": 7,
+        "new": 3
+      }
+    }
+  },
+  "review": [
+    {
+      "note_id": "fake-note-001",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 35,
+      "feature_ids": [
+        "G001",
+        "I001",
+        "G044"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G044",
+          "text": "Unsure about G044 Discover before recommending: The note implies discovery before recommending, but does not describe a full sequence of discovery then recommendation."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-003",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 160,
+      "feature_ids": [
+        "G010",
+        "G020"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G020",
+          "text": "Unsure about G020 Name stated concern accurately: The note calls it a reflection, so it may be simple reflection (G010) rather than explicitly naming the concern."
+        },
+        {
+          "kind": "second_opinion",
+          "text": "A second check did not find G020 Name stated concern accurately.",
+          "second_opinion": [
+            "G010"
+          ]
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-004",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 230,
+      "feature_ids": [
+        "I004",
+        "G044"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G044",
+          "text": "Unsure about G044 Discover before recommending: The note shows discovery came first, but it does not say a recommendation was actually made afterwards."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-008",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 760,
+      "feature_ids": [
+        "G047",
+        "I039"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "I039",
+          "text": "Unsure about I039 Agree suitable insurance next step: The note does not say whether documents were offered for review, so it may be a general next-step agreement rather than an insurance-specific one."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-009",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 33,
+      "feature_ids": [
+        "G001"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G001",
+          "text": "Unsure about G001 Open question: Could also be read as G005 Elicit priorities, since the question was about her goals."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-010",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 158,
+      "feature_ids": [
+        "G010"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G010",
+          "text": "Unsure about G010 Simple reflection: Could also be read as naming the stated concern accurately (G020), but the note's word 'reflected' points to a simple reflection."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-011",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 300,
+      "feature_ids": [
+        "G005",
+        "I010"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "I010",
+          "text": "Unsure about I010 Priorities among goals: The note does not say whether the two goals were already established as protection needs, so it may be the general priority question rather than the insurance-specific one."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-012",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 480,
+      "feature_ids": [
+        "G042",
+        "I031"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "I031",
+          "text": "Unsure about I031 Explain trade-off: The note does not say whether this was tied to a specific insurance option, so it may only be the general G042 trade-off."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-013",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 520,
+      "feature_ids": [
+        "I032",
+        "G040"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G040",
+          "text": "Unsure about G040 Check understanding: Generic check-understanding overlaps with the insurance-specific I032; the note does not say which label the facilitator intended."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-015",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 702,
+      "feature_ids": [
+        "G032",
+        "I035"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "I035",
+          "text": "Unsure about I035 Respect decision to wait: The note describes deferring to consult her husband rather than an explicit insurance decision to wait, so it may only be the general autonomy feature."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-017",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 165,
+      "feature_ids": [
+        "G003",
+        "G019"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G019",
+          "text": "Unsure about G019 Acknowledge concern: The note may only describe moving to a follow-up question rather than an explicit acknowledgement of the concern."
+        },
+        {
+          "kind": "second_opinion",
+          "text": "A second check did not find G019 Acknowledge concern.",
+          "second_opinion": [
+            "G003"
+          ]
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-018",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 420,
+      "feature_ids": [
+        "G012",
+        "G013",
+        "I011"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G012",
+          "text": "Unsure about G012 Summarise multiple points: The note does not say how many points the recap combined, so it may be a simple reflection rather than a multi-point summary."
+        },
+        {
+          "kind": "doubt",
+          "feature_id": "I011",
+          "text": "Unsure about I011 Summarise insurance needs: It is unclear whether the recap covered insurance-specific protection goals and constraints or just general needs."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-019",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 640,
+      "feature_ids": [],
+      "reasons": [
+        {
+          "kind": "new",
+          "text": "Describes something not in the Excel: Uses the customer's name a few times to make the conversation warm and personal."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-020",
+      "recording_id": "FAKE-TA-001",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 705,
+      "feature_ids": [
+        "G032",
+        "I035"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "I035",
+          "text": "Unsure about I035 Respect decision to wait: The note may describe a general respect for the request for time (G032) rather than specifically accepting a deferred insurance decision."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-024",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 330,
+      "feature_ids": [
+        "G032",
+        "G055",
+        "G049",
+        "G054"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G049",
+          "text": "Unsure about G049 Advice without permission: The note does not show whether the adviser had sought permission earlier; the quoted line is directive."
+        },
+        {
+          "kind": "doubt",
+          "feature_id": "G054",
+          "text": "Unsure about G054 Dismissive response: The note does not explicitly say the adviser minimised the concern; it may be better captured as pressure or contradiction."
+        },
+        {
+          "kind": "second_opinion",
+          "text": "A second check did not find G055 Contradicts earlier stated preference, G049 Advice without permission, G054 Dismissive response.",
+          "second_opinion": [
+            "G032"
+          ]
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-026",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 500,
+      "feature_ids": [
+        "I024",
+        "I037"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "I037",
+          "text": "Unsure about I037 Avoid concealment of limitation: Could be read simply as a missing product explanation (I024) rather than deliberate concealment of an asked-about limitation."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-027",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 610,
+      "feature_ids": [
+        "G058",
+        "G060"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G060",
+          "text": "Unsure about G060 Turn opportunity: The note shows the customer lost her turn, but it does not explicitly say the adviser failed to pause and invite a response."
+        },
+        {
+          "kind": "second_opinion",
+          "text": "A second check did not find G060 Turn opportunity.",
+          "second_opinion": [
+            "G058"
+          ]
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-028",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 25,
+      "feature_ids": [
+        "I020",
+        "G044"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G044",
+          "text": "Unsure about G044 Discover before recommending: The note does not specify which discovery questions were skipped, only that none were asked."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-032",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 450,
+      "feature_ids": [
+        "I036",
+        "I029"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "I029",
+          "text": "Unsure about I029 Distinguish guaranteed and projected: The note may only be describing the unsupported guarantee (I036) rather than a separate failure to label projections as estimates."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-034",
+      "recording_id": "FAKE-TA-002",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 640,
+      "feature_ids": [],
+      "reasons": [
+        {
+          "kind": "new",
+          "text": "Describes something not in the Excel: Speaks very fast throughout, making the conversation hard to follow."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-035",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 60,
+      "feature_ids": [
+        "I002",
+        "G044"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G044",
+          "text": "Unsure about G044 Discover before recommending: The note implies discovery came first, but it does not say a recommendation followed, so 'discover before recommending' is only partly shown."
+        },
+        {
+          "kind": "second_opinion",
+          "text": "A second check did not find G044 Discover before recommending.",
+          "second_opinion": [
+            "I002"
+          ]
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-036",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 130,
+      "feature_ids": [
+        "I007"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "I007",
+          "text": "Unsure about I007 Relevant financial obligations: Could also be read as G007 Ask about constraints, but the note names financial commitments specifically."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-037",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 210,
+      "feature_ids": [
+        "I006",
+        "G002"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G002",
+          "text": "Unsure about G002 Closed question: Could also be a clarification/assumption check (I014) rather than a simple closed question."
+        },
+        {
+          "kind": "second_opinion",
+          "text": "A second check did not find G002 Closed question.",
+          "second_opinion": [
+            "I006"
+          ]
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-039",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 440,
+      "feature_ids": [
+        "G040"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G040",
+          "text": "Unsure about G040 Check understanding: The note does not say whether any other form of understanding check was used later."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-040",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 530,
+      "feature_ids": [
+        "G037",
+        "G041"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G041",
+          "text": "Unsure about G041 Repair misunderstanding: The note says the customer asked a question rather than showing a misunderstanding, so this may be plain-language explanation (G037) only."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-041",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000b",
+      "timestamp_seconds": 590,
+      "feature_ids": [
+        "G024"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G024",
+          "text": "Unsure about G024 Affirm specific strength: Could also be read as G056 specific appreciation, but the note describes praise for effort rather than thanks for a contribution."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-042",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 62,
+      "feature_ids": [
+        "I002"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "I002",
+          "text": "Unsure about I002 Existing coverage: Could also be I012 (checking gap against current cover) rather than simply asking about existing coverage."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-044",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 442,
+      "feature_ids": [
+        "G040"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G040",
+          "text": "Unsure about G040 Check understanding: The note does not say whether this check came during a product explanation, so it could also be I032."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-045",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 470,
+      "feature_ids": [
+        "G061",
+        "G063"
+      ],
+      "reasons": [
+        {
+          "kind": "new",
+          "text": "Describes something not in the Excel: Draws a simple timeline on paper to explain payments."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-046",
+      "recording_id": "FAKE-TA-003",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000c",
+      "timestamp_seconds": 535,
+      "feature_ids": [
+        "I033",
+        "G041"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G041",
+          "text": "Unsure about G041 Repair misunderstanding: The note does not say whether the adviser re-explained the point or simply corrected a fact, so it may only fit the insurance-specific feature I033."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-047",
+      "recording_id": "FAKE-TA-004",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 90,
+      "feature_ids": [
+        "G005"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G005",
+          "text": "Unsure about G005 Elicit priorities: Could also be read as I010 (priorities among insurance goals), but the note frames it as a general priority question."
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-048",
+      "recording_id": "FAKE-TA-004",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 270,
+      "feature_ids": [
+        "G016",
+        "G003",
+        "G007",
+        "G017"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "G003",
+          "text": "Unsure about G003 Follow-up on concern: The job change may be context rather than an explicitly expressed concern."
+        },
+        {
+          "kind": "doubt",
+          "feature_id": "G007",
+          "text": "Unsure about G007 Ask about constraints: The question asks about budget impact rather than constraints explicitly."
+        },
+        {
+          "kind": "doubt",
+          "feature_id": "G017",
+          "text": "Unsure about G017 Respond before changing topic: The note does not say the adviser explicitly addressed the point before switching."
+        },
+        {
+          "kind": "second_opinion",
+          "text": "A second check tagged G044 Discover before recommending instead of G007 Ask about constraints, G017 Respond before changing topic.",
+          "second_opinion": [
+            "G003",
+            "G016",
+            "G044"
+          ]
+        }
+      ]
+    },
+    {
+      "note_id": "fake-note-050",
+      "recording_id": "FAKE-TA-004",
+      "facilitator_id": "00000000-0000-4000-8000-00000000000a",
+      "timestamp_seconds": 460,
+      "feature_ids": [
+        "I017",
+        "I031"
+      ],
+      "reasons": [
+        {
+          "kind": "doubt",
+          "feature_id": "I031",
+          "text": "Unsure about I031 Explain trade-off: Could also be read as the generic trade-off feature G042 rather than the insurance-specific one."
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "notes": 52,
+    "notes_with_features": 48,
+    "irrelevant_notes": 2,
+    "failed_notes": 0,
+    "new_behaviours": 3,
+    "verified_tags": 86,
+    "unverified_tags": 0,
+    "features_noticed": 54
+  },
+  "manual_example_interpretations": {
+    "fake-note-034": {
+      "new_behaviour_occurrence": "present",
+      "new_behaviour_view": "negative",
+      "new_behaviour_annotation_source": "manual_example"
+    }
+  }
+}

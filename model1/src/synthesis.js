@@ -1,4 +1,5 @@
 import { chatJson } from './structured.js'
+import { observationSummary } from './observations.js'
 import {
   groupingSchema, groupingSystemPrompt, groupingUserPrompt,
   signalSchema, signalSystemPrompt, signalUserPrompt,
@@ -133,6 +134,7 @@ export function assembleSignalCatalogue({ categories, items, meta }) {
         const facilitators = union(used.map((item) => item.facilitator_ids))
         const recordings = union(used.map((item) => item.recording_ids))
         const notes = union(used.map((item) => item.note_ids))
+        const observations = used.flatMap((item) => item.observations || [])
         return {
           signal: signal.signal.trim(),
           importance_score: Math.round(Math.min(5, Math.max(1, Number(signal.importance_score))) * 10) / 10,
@@ -144,6 +146,8 @@ export function assembleSignalCatalogue({ categories, items, meta }) {
           recording_count: recordings.length,
           note_count: notes.length,
           evidence_note_ids: notes,
+          evidence_observations: observations,
+          observation_summary: observationSummary(observations),
         }
       })
 
@@ -168,7 +172,7 @@ export function assembleSignalCatalogue({ categories, items, meta }) {
     version: '1.0',
     purpose: 'Support the development of an effective communication rubric',
     data_status: meta.dataStatus,
-    score_description: `Importance rating from 1 to 5 assigned by the local LLM (${meta.synthesisModel}) from facilitator annotation evidence`,
+    score_description: `Importance rating from 1 to 5 assigned by the AI model (${meta.synthesisModel}) from facilitator annotation evidence`,
     review_status: 'pending_facilitator_review',
     categories: output,
     provenance: meta.provenance,

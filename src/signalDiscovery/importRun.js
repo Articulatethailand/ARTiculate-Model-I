@@ -1,5 +1,6 @@
 // opens the files from a command line run folder (model1/output/<run>/) so the results
-// can be looked at in the app: signal_catalogue.json is needed, the others add detail
+// can be looked at in the app: signal_catalogue.json is needed, the others add detail.
+// second_opinion.jsonl holds the double-check, which the app uses to flag notes for review
 import { newRunId } from './runStore.js'
 
 async function readText(file) {
@@ -15,7 +16,8 @@ export async function importRunFiles(files) {
   for (const file of files) {
     const text = await readText(file)
     try {
-      if (file.name.endsWith('.jsonl')) parsed.tags = parseJsonLines(text)
+      if (file.name.endsWith('.jsonl') && file.name.includes('second_opinion')) parsed.checks = parseJsonLines(text)
+      else if (file.name.endsWith('.jsonl')) parsed.tags = parseJsonLines(text)
       else {
         const data = JSON.parse(text)
         if (data.output_type === 'communication_signal_catalogue') parsed.output = data
@@ -33,6 +35,8 @@ export async function importRunFiles(files) {
   // a resumed run can repeat a note in tags.jsonl, keep the latest line for each note
   const tags = {}
   for (const tag of parsed.tags || []) tags[tag.note_id] = tag
+  const checks = {}
+  for (const check of parsed.checks || []) checks[check.note_id] = check
   return {
     id: newRunId(),
     source: 'imported',
@@ -40,9 +44,10 @@ export async function importRunFiles(files) {
     status: 'done',
     created_at: provenance.generated_at || new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    config: { model: provenance.tagging_model, synthesisModel: provenance.synthesis_model },
+    config: { model: provenance.tagging_model, synthesisModel: provenance.synthesis_model, checkModel: provenance.check_model || undefined },
     note_ids: Object.keys(tags),
     tags,
+    checks,
     output: parsed.output,
     totals: parsed.runLog?.totals || parsed.counts?.totals || null,
     runLog: parsed.runLog || null,

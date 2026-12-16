@@ -8,7 +8,7 @@ The frontend includes Supabase integration, but shared saving is inactive until 
 
 ## Run locally (preview only)
 
-Use Node.js 20 or newer. In Terminal, enter the repository directory and install the locked dependencies:
+Use Node.js 22 or newer. In Terminal, enter the repository directory and install the locked dependencies:
 
 ```bash
 cd /path/to/ARTiculate-Model-I
@@ -38,11 +38,11 @@ VITE_SUPABASE_ANON_KEY=your-publishable-anon-key
 Only the public Supabase URL and publishable/anon key belong in frontend environment variables. Never put a service-role key in `.env.local`, source code, or a deployed frontend.
 
 1. Create a Supabase project.
-2. In the Supabase SQL editor, run [`supabase/migrations/20261211000000_trusted_advisor_annotations.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261211000000_trusted_advisor_annotations.sql>), [`supabase/migrations/20261212000000_private_recording_videos.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261212000000_private_recording_videos.sql>) and [`supabase/migrations/20261214000000_external_video_links.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261214000000_external_video_links.sql>). The final migration adds the external playback-link field so video binaries do not need to use Supabase Storage.
+2. In the Supabase SQL editor, run [`supabase/migrations/20261211000000_trusted_advisor_annotations.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261211000000_trusted_advisor_annotations.sql>), [`supabase/migrations/20261212000000_private_recording_videos.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261212000000_private_recording_videos.sql>), [`supabase/migrations/20261214000000_external_video_links.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261214000000_external_video_links.sql>) and [`supabase/migrations/20261214100000_assign_recordings_to_facilitators.sql`](</Users/glorylion/Web Development/ARTiculate/supabase/migrations/20261214100000_assign_recordings_to_facilitators.sql>). The external-link migration keeps video binaries outside Supabase Storage; the final migration makes ready recordings visible to all approved facilitators and backfills recordings already added.
 3. Enable Email/Password in Authentication > Sign In / Providers. Disable public sign-up if the research team will provision accounts manually.
 4. Create approved users in Authentication > Users. The migration creates a facilitator profile automatically for a new Auth user.
 5. Promote a coordinator by setting their profile role to `researcher`.
-6. Add rows to `recordings` and `recording_assignments` for each facilitator. Facilitators only see ready recordings assigned to their authenticated user ID. Researchers can register a Recording ID, display name and private external video link from the Researcher dashboard. The video remains in the external storage platform; Supabase stores the link and annotation data.
+6. Researchers can register a Recording ID, display name and private external video link from the Researcher dashboard. Ready recordings are automatically assigned to all facilitator profiles, so each facilitator sees the recording after signing in. The video remains in the external storage platform; Supabase stores the link and annotation data.
 
 Example provisioning statements are included at the bottom of the migration. Run them from the Supabase SQL editor with real UUIDs.
 
@@ -58,7 +58,7 @@ The existing export sheets, column names and column order are preserved. **Facil
 
 ## Local frontend checks
 
-Use Node.js 20 or newer. After `npm ci`, run:
+Use Node.js 22 or newer. After `npm ci`, run:
 
 ```bash
 npm test
@@ -73,9 +73,15 @@ If Google Chrome is already installed, `PLAYWRIGHT_CHANNEL=chrome npm run test:u
 
 Row Level Security policies are included in the migrations. Facilitators can read and write only their own sessions and notes for assigned recordings. Researchers can read the combined data and manage recording metadata. The facilitator identity comes from Supabase Auth and cannot be changed by editing an Assessor ID field because the workflow does not expose one. External video links must be restricted by the chosen storage platform; the app does not make a private link public or use a service-role key.
 
+## Signal Discovery API
+
+Signal Discovery uses the SOCLAAS API through a local server bridge. It reads the API configuration from `~/Documents/ChatGPT/articulate/communication_signal_research/.env` by default, or from `SOCLAAS_ENV_FILE` or server environment variables. Notes and the feature catalogue are sent to SOCLAAS; the API key stays on the server. Runs continue if the browser is closed while the local server and computer stay on. Checkpoints and original notes are stored locally in the git-ignored `model1/output/signal-discovery-jobs/` folder until deleted. See [Model 1 setup](model1/README.md) for details.
+
+Signal Discovery includes a completed synthetic example result that collaborators can view and download without an API key. Running a new analysis still requires the local SOCLAAS configuration.
+
 ## Deployment
 
-Build the frontend with `npm run build` and deploy the generated `dist/` directory to a static host. Add the same `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` values to the host’s build environment, and add the deployed URL to Supabase Authentication > URL Configuration if email links are enabled.
+Build the frontend with `npm run build` and deploy the generated `dist/` directory to a static host. Signal Discovery requires a separately secured server integration in a shared deployment; the local-only bridge is available through `npm run dev` or `npm run preview`. Add the same `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` values to the host’s build environment, and add the deployed URL to Supabase Authentication > URL Configuration if email links are enabled.
 
 ## Tested versus requiring external setup
 

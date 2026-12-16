@@ -5,8 +5,9 @@ import { buildWorkbook, formatTime, sortNotes, SESSION_STATUS_LABELS } from './l
 import { supabase, supabaseAnonKey, supabaseConfigured, supabaseUrl, VIDEO_BUCKET } from './lib/supabaseClient'
 import { previewStorageKey, readPreviewSession } from './lib/previewSession'
 import './styles.css'
+import RubricScoringPanel from './facilitatorAssessment/RubricScoringPanel.jsx'
 
-// researcher only, loaded on demand so facilitators never download it
+// researcher only, loaded when a researcher opens it
 const SignalDiscoveryPage = React.lazy(() => import('./signalDiscovery/SignalDiscoveryPage'))
 const FacilitatorAssessmentPage = React.lazy(() => import('./facilitatorAssessment/FacilitatorAssessmentPage'))
 
@@ -64,6 +65,45 @@ function csvEscape(value) {
 
 function storageSafeName(value) {
   return String(value || 'video').trim().replace(/[^a-z0-9._-]+/gi, '_').replace(/^_+|_+$/g, '') || 'video'
+}
+
+let youtubeApiPromise
+
+function getYouTubeVideoId(value) {
+  if (!value) return ''
+  try {
+    const url = new URL(value)
+    const hostname = url.hostname.toLowerCase().replace(/^www\./, '')
+    if (hostname === 'youtu.be') return url.pathname.slice(1).split('/')[0] || ''
+    if (hostname !== 'youtube.com' && hostname !== 'm.youtube.com') return ''
+    if (url.pathname === '/watch') return url.searchParams.get('v') || ''
+    const match = url.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/)
+    return match?.[1] || ''
+  } catch {
+    return ''
+  }
+}
+
+function loadYouTubeIframeApi() {
+  if (typeof window === 'undefined') return Promise.reject(new Error('YouTube playback is only available in a browser.'))
+  if (window.YT?.Player) return Promise.resolve(window.YT)
+  if (youtubeApiPromise) return youtubeApiPromise
+  youtubeApiPromise = new Promise((resolve, reject) => {
+    const previousReadyHandler = window.onYouTubeIframeAPIReady
+    window.onYouTubeIframeAPIReady = () => {
+      previousReadyHandler?.()
+      if (window.YT?.Player) resolve(window.YT)
+      else reject(new Error('The YouTube player could not be initialized.'))
+    }
+    const script = document.querySelector('script[src="https://www.youtube.com/iframe_api"]') || document.createElement('script')
+    if (!script.src) {
+      script.src = 'https://www.youtube.com/iframe_api'
+      script.async = true
+      document.head.appendChild(script)
+    }
+    script.onerror = () => reject(new Error('The YouTube player could not be loaded.'))
+  })
+  return youtubeApiPromise
 }
 
 function getVideoDuration(file) {
@@ -228,13 +268,13 @@ function BrandLockup({ auth = false }) {
 }
 
 function SetupScreen({ onPreview }) {
-  return <div className="auth-shell"><div className="auth-card setup-card"><BrandLockup auth /><div className="section-kicker">LOCAL PREVIEW</div><h1>Try the workspace.</h1><p className="auth-copy">Watch a recording and add notes as you go.</p><div className="setup-status"><span className="status-dot" /> Notes stay in this browser</div><button className="button button-primary auth-submit" type="button" onClick={onPreview}>Open preview <span>↗</span></button><p className="auth-footnote">Shared saving is available when the workspace is connected.</p></div></div>
+  return <div className="auth-shell"><div className="auth-card setup-card"><BrandLockup auth /><h1>Try the workspace.</h1><p className="auth-copy">Watch a recording and add notes as you go.</p><div className="setup-status"><span className="status-dot" /> Notes stay in this browser</div><button className="button button-primary auth-submit" type="button" onClick={onPreview}>Open preview</button><p className="auth-footnote">Shared saving is available when the workspace is connected.</p></div></div>
 }
 
 function AuthScreen({ onSignIn, error, loading }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  return <div className="auth-shell"><form className="auth-card" onSubmit={(event) => { event.preventDefault(); onSignIn(email, password) }}><BrandLockup auth /><div className="section-kicker">SECURE SIGN IN</div><h1>Welcome back</h1><p className="auth-copy">Sign in with your approved facilitator or researcher account to access the shared workspace.</p>{error && <div className="auth-error" role="alert">{error}</div>}<label className="auth-field">Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" required /></label><label className="auth-field">Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required /></label><button className="button button-primary auth-submit" type="submit" disabled={loading}>{loading ? 'Signing in…' : 'Sign in'} <span>↗</span></button><p className="auth-footnote">Accounts are provisioned by the research team. There is no public sign-up from this interface.</p></form></div>
+  return <div className="auth-shell"><form className="auth-card" onSubmit={(event) => { event.preventDefault(); onSignIn(email, password) }}><BrandLockup auth /><h1>Welcome back</h1><p className="auth-copy">Sign in with your approved facilitator or researcher account to access the shared workspace.</p>{error && <div className="auth-error" role="alert">{error}</div>}<label className="auth-field">Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" required /></label><label className="auth-field">Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required /></label><button className="button button-primary auth-submit" type="submit" disabled={loading}>{loading ? 'Signing in…' : 'Sign in'}</button><p className="auth-footnote">Accounts are provisioned by the research team. There is no public sign-up from this interface.</p></form></div>
 }
 
 function App() {
@@ -277,7 +317,7 @@ function App() {
   if (!supabaseConfigured && !previewMode) return <SetupScreen onPreview={() => setPreviewMode(true)} />
   if (auth.loading && !previewMode) return <div className="auth-shell"><div className="auth-card auth-loading">Checking access…</div></div>
   if (!previewMode && !auth.user) return <AuthScreen onSignIn={signIn} error={auth.error} loading={auth.loading} />
-  if (!previewMode && !auth.profile) return <div className="auth-shell"><div className="auth-card"><div className="section-kicker">ACCESS REVIEW</div><h1>Account not approved.</h1><p className="auth-copy">{auth.error || 'Ask the research team to provision a profile before using this workspace.'}</p><button className="button button-secondary" type="button" onClick={signOut}>Sign out</button></div></div>
+  if (!previewMode && !auth.profile) return <div className="auth-shell"><div className="auth-card"><h1>Account not approved.</h1><p className="auth-copy">{auth.error || 'Ask the research team to provision a profile before using this workspace.'}</p><button className="button button-secondary" type="button" onClick={signOut}>Sign out</button></div></div>
 
   const user = previewMode ? { id: 'preview-facilitator', email: 'preview.facilitator@example.test' } : auth.user
   const profile = previewMode ? { display_name: 'Preview', role: previewRole, email: user.email } : auth.profile
@@ -287,15 +327,12 @@ function App() {
 function AppShell({ user, profile, previewMode, onSignOut, onPreviewRoleChange }) {
   const [page, setPage] = useState(profile.role === 'researcher' ? 'research' : 'annotate')
   const isResearcher = profile.role === 'researcher'
-  const model2Local = previewMode && import.meta.env.DEV && import.meta.env.VITE_MODEL2_LOCAL === '1'
-  const [model2Handoff, setModel2Handoff] = useState(null)
-  const [assessmentOpened, setAssessmentOpened] = useState(false)
+  const model2Local = isResearcher
   const leaveGuardRef = useRef(() => true)
   const registerLeaveGuard = useCallback((guard) => { leaveGuardRef.current = guard }, [])
 
   function navigate(nextPage) {
     if (nextPage !== page && leaveGuardRef.current()) {
-      if (nextPage === 'assessment') setAssessmentOpened(true)
       setPage(nextPage)
     }
   }
@@ -306,11 +343,9 @@ function AppShell({ user, profile, previewMode, onSignOut, onPreviewRoleChange }
   function changePreviewRole(role) {
     if (role === profile.role || !leaveGuardRef.current()) return
     onPreviewRoleChange(role)
-    setAssessmentOpened(false)
-    setModel2Handoff(null)
     setPage(role === 'researcher' ? 'research' : 'annotate')
   }
-  return <div className="app-shell"><header className="topbar"><BrandLockup />{isResearcher && <nav className="topnav" aria-label="Researcher navigation"><button className={page === 'research' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('research')}>Review</button><button className={page === 'discovery' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('discovery')}>Signal Discovery</button>{model2Local && <button className={page === 'assessment' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('assessment')}>Facilitator Assessment</button>}</nav>}<div className="topbar-account">{previewMode ? <label className="preview-role-switch"><span>Preview as</span><select value={profile.role} onChange={(event) => changePreviewRole(event.target.value)} aria-label="Preview as"><option value="facilitator">Facilitator</option><option value="researcher">Researcher</option></select></label> : <><span className="account-name">{profile.display_name || profile.email || user.email}</span><span className="role-pill">{profile.role}</span><button className="logout-button" type="button" onClick={requestSignOut}>Sign out</button></>}</div></header><main className="page-shell">{isResearcher && model2Local && assessmentOpened && <div hidden={page !== 'assessment'}><React.Suspense fallback={<div className="queue-empty">Loading assessments…</div>}><FacilitatorAssessmentPage handoff={model2Handoff} /></React.Suspense></div>}{page === 'assessment' && isResearcher && model2Local ? null : page === 'discovery' && isResearcher ? <React.Suspense fallback={<div className="queue-empty"><h3>Loading Signal Discovery…</h3></div>}><SignalDiscoveryPage previewMode={previewMode} onModel2={model2Local ? (handoff) => { if (leaveGuardRef.current()) { setModel2Handoff(handoff); setAssessmentOpened(true); setPage('assessment') } } : undefined} /></React.Suspense> : page === 'research' && isResearcher ? <ResearcherDashboard previewMode={previewMode} /> : <FacilitatorPage user={user} profile={profile} previewMode={previewMode} registerLeaveGuard={registerLeaveGuard} />}</main></div>
+  return <div className="app-shell"><header className="topbar"><BrandLockup />{isResearcher && <nav className="topnav" aria-label="Researcher navigation"><button className={page === 'research' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('research')}>Review</button><button className={page === 'annotate' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('annotate')}>Recordings</button><button className={page === 'discovery' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('discovery')}>Signal Discovery</button>{model2Local && <button className={page === 'assessment' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('assessment')}>Facilitator Assessment</button>}</nav>}<div className="topbar-account">{previewMode ? <label className="preview-role-switch"><span>Preview as</span><select value={profile.role} onChange={(event) => changePreviewRole(event.target.value)} aria-label="Preview as"><option value="facilitator">Facilitator</option><option value="researcher">Researcher</option></select></label> : <><span className="account-name">{profile.display_name || profile.email || user.email}</span><span className="role-pill">{profile.role}</span><button className="logout-button" type="button" onClick={requestSignOut}>Sign out</button></>}</div></header><main className="page-shell">{isResearcher && model2Local && page === 'assessment' && <div><React.Suspense fallback={<div className="queue-empty">Loading assessments…</div>}><FacilitatorAssessmentPage previewMode={previewMode} previewRecordings={previewMode ? readPreviewRecordings() : []} /></React.Suspense></div>}{page === 'assessment' && isResearcher && model2Local ? null : page === 'discovery' && isResearcher ? <React.Suspense fallback={<div className="queue-empty"><h3>Loading Signal Discovery…</h3></div>}><SignalDiscoveryPage previewMode={previewMode} /></React.Suspense> : page === 'research' && isResearcher ? <ResearcherDashboard previewMode={previewMode} /> : <FacilitatorPage user={user} profile={profile} previewMode={previewMode} registerLeaveGuard={registerLeaveGuard} />}</main></div>
 }
 
 function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
@@ -318,6 +353,7 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
   const [selectedRecordingId, setSelectedRecordingId] = useState('')
   const [session, setSession] = useState(null)
   const [draft, setDraft] = useState(null)
+  const [scoreDirty, setScoreDirty] = useState(false)
   const [videoUrl, setVideoUrl] = useState(null)
   const [videoFileName, setVideoFileName] = useState('')
   const [videoIsRemote, setVideoIsRemote] = useState(false)
@@ -362,7 +398,7 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
   }, [previewMode])
 
   const selectedRecording = recordings.find((recording) => recording.id === selectedRecordingId)
-  const hasUnsavedChanges = Boolean(draft) || ['unsaved', 'error', 'conflict'].includes(saveState)
+  const hasUnsavedChanges = scoreDirty || Boolean(draft) || ['unsaved', 'error', 'conflict'].includes(saveState)
   const saving = saveState === 'saving'
 
   useEffect(() => {
@@ -497,7 +533,8 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
 
   function requestRecordingChange(nextId, reload = false) {
     if (saving || loadingSession || !nextId || (!reload && nextId === selectedRecordingId)) return
-    if (session && hasUnsavedChanges) {
+    if (scoreDirty && !window.confirm('Discard unsubmitted rubric scores?')) return
+    if (session && (Boolean(draft) || ['unsaved', 'error', 'conflict'].includes(saveState))) {
       setPendingRecordingId(nextId)
       setSwitchDialogOpen(true)
       return
@@ -527,11 +564,10 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
   function addNote(note) { updateSession((current) => ({ ...current, notes: [...current.notes, note] })) }
   function updateNote(noteId, text) { updateSession((current) => ({ ...current, notes: current.notes.map((note) => note.id === noteId ? { ...note, text } : note) })) }
   function deleteNote(noteId) { updateSession((current) => ({ ...current, notes: current.notes.filter((note) => note.id !== noteId) })); notify('Observation deleted.') }
-  function updateStatus(status) { updateSession((current) => ({ ...current, status })) }
   function cancelDraft() { setDraft(null); setSaveError('') }
 
-  async function saveSession() {
-    if (!session || saveState === 'saving') return false
+  async function saveSession(sessionToSave = session) {
+    if (!sessionToSave || saveState === 'saving') return false
     if (draft) {
       const message = 'Add or cancel the unfinished observation before saving the session.'
       setSaveError(message)
@@ -542,8 +578,8 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
     setSaveError('')
     if (previewMode) {
       try {
-        const savedSession = normalisePreviewSessionDates(session, true)
-        window.localStorage.setItem(previewStorageKey(session.recordingId), JSON.stringify(savedSession))
+        const savedSession = normalisePreviewSessionDates(sessionToSave, true)
+        window.localStorage.setItem(previewStorageKey(sessionToSave.recordingId), JSON.stringify(savedSession))
         setSession(savedSession)
         setSaveState('saved')
         notify('Saved in local preview mode. This is not shared.')
@@ -556,27 +592,27 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
       }
     }
     try {
-      if (session.serverUpdatedAt) {
-        const { data: latest, error: latestError } = await supabase.from('annotation_sessions').select('updated_at').eq('id', session.id).maybeSingle()
+      if (sessionToSave.serverUpdatedAt) {
+        const { data: latest, error: latestError } = await supabase.from('annotation_sessions').select('updated_at').eq('id', sessionToSave.id).maybeSingle()
         if (latestError) throw latestError
-        if (latest?.updated_at && latest.updated_at !== session.serverUpdatedAt) {
+        if (latest?.updated_at && latest.updated_at !== sessionToSave.serverUpdatedAt) {
           setSaveState('conflict')
           setSaveError('This session changed in another browser. Reload it before saving so no notes are silently overwritten.')
           return false
         }
       }
-      const { data: saved, error: sessionError } = await supabase.from('annotation_sessions').upsert({ id: session.id, recording_id: session.recordingId, facilitator_id: user.id, status: session.status, video_filename: session.videoFilename || null }, { onConflict: 'id' }).select('id,created_at,updated_at').single()
+      const { data: saved, error: sessionError } = await supabase.from('annotation_sessions').upsert({ id: sessionToSave.id, recording_id: sessionToSave.recordingId, facilitator_id: user.id, status: sessionToSave.status, video_filename: sessionToSave.videoFilename || null }, { onConflict: 'id' }).select('id,created_at,updated_at').single()
       if (sessionError) throw sessionError
-      const { data: existingNotes, error: existingError } = await supabase.from('notes').select('id').eq('session_id', session.id)
+      const { data: existingNotes, error: existingError } = await supabase.from('notes').select('id').eq('session_id', sessionToSave.id)
       if (existingError) throw existingError
-      const currentIds = new Set(session.notes.map((note) => note.id))
+      const currentIds = new Set(sessionToSave.notes.map((note) => note.id))
       const removedIds = (existingNotes || []).map((note) => note.id).filter((id) => !currentIds.has(id))
       if (removedIds.length) {
         const { error } = await supabase.from('notes').delete().in('id', removedIds)
         if (error) throw error
       }
-      if (session.notes.length) {
-        const { error } = await supabase.from('notes').upsert(session.notes.map((note) => ({ id: note.id, session_id: saved.id, timestamp_seconds: Number(note.timestampSeconds), note_text: note.text || '' })), { onConflict: 'id' })
+      if (sessionToSave.notes.length) {
+        const { error } = await supabase.from('notes').upsert(sessionToSave.notes.map((note) => ({ id: note.id, session_id: saved.id, timestamp_seconds: Number(note.timestampSeconds), note_text: note.text || '' })), { onConflict: 'id' })
         if (error) throw error
       }
       setSession((current) => ({ ...current, id: saved.id, createdAt: saved.created_at, serverUpdatedAt: saved.updated_at }))
@@ -589,6 +625,18 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
       notify(`Save failed: ${notifyError(error)}`, 'error')
       return false
     }
+  }
+
+  async function completeSession() {
+    if (!session || draft) {
+      const message = 'Add or cancel the unfinished observation before completing the session.'
+      setSaveError(message)
+      notify(message, 'error')
+      return false
+    }
+    const completedSession = { ...session, status: 'completed' }
+    setSession(completedSession)
+    return saveSession(completedSession)
   }
 
   async function confirmSwitch(saveFirst) {
@@ -615,24 +663,40 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
     return loadSignedVideo(selectedRecording)
   }
 
+  const pickerLabel = loadingRecordings ? 'Loading recordings…' : recordings.length ? 'Select recording' : 'No recordings assigned'
   return <>
-    <section className="page-intro compact-page-intro"><div><div className="eyebrow">ANNOTATE</div><h1>Choose a recording</h1></div></section>
-    <section className="session-card recording-picker-card"><div className="session-card-top"><div><h2>Recording</h2></div>{!previewMode && <div className="signed-in-meta"><span>Signed in as</span><strong>{profile.display_name || profile.email || user.email}</strong></div>}</div><div className="recording-picker-row"><label className="field-label"><span className="visually-hidden">Recording</span><select aria-label="Recording" value={selectedRecordingId} onChange={(event) => requestRecordingChange(event.target.value)} disabled={loadingRecordings || loadingSession || saving}><option value="" disabled>{loadingRecordings ? 'Loading recordings…' : recordings.length ? 'Choose a recording' : 'No recordings assigned'}</option>{recordings.map((recording) => <option key={recording.id} value={recording.id}>{recording.recording_code}{recording.display_name ? ` — ${recording.display_name}` : ''}</option>)}</select></label><button className="button button-primary session-submit" type="button" onClick={() => requestRecordingChange(selectedRecordingId, true)} disabled={!selectedRecording || loadingSession || saving}>{loadingSession ? 'Opening…' : session ? 'Reload' : 'Open'} <span>↗</span></button></div>{!previewMode && !loadingRecordings && !recordings.length && <p className="setup-inline-note">No recordings are assigned to this account yet.</p>}</section>
-    {previewLoadFailure && <section className="preview-recovery" aria-label="Local preview recovery"><div role="alert"><h2>Could not open saved local preview</h2><p>{previewLoadFailure.message}</p></div><p>Your saved data has not been changed. You can retry, choose another recording, or explicitly reset only this recording’s saved local preview.</p><div className="confirm-actions"><button className="button button-secondary" type="button" onClick={() => openSession(previewLoadFailure.recordingId)} disabled={loadingSession}>Retry opening preview</button><button className="button button-secondary" type="button" onClick={() => { setResetPreviewError(''); setResetDialogOpen(true) }}>Reset saved local preview…</button></div></section>}
-    {!session && !previewLoadFailure ? <section className="empty-workspace"><p>Select a recording above to begin.</p></section> : session ? <AnnotationWorkspace onCancelDraft={cancelDraft} draft={draft} setDraft={setDraft} session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={retryPlayback} handleVideoFile={previewMode ? handleVideoFile : null} addNote={addNote} updateNote={updateNote} deleteNote={deleteNote} updateStatus={updateStatus} onSave={saveSession} saveState={draft && ['idle', 'saved'].includes(saveState) ? 'unsaved' : saveState} saveError={saveError} previewMode={previewMode} notify={notify} /> : null}
+    <header className="page-head">
+      <h1>{session ? 'Recording workspace' : 'Choose a recording'}</h1>
+      <div className="ws-picker">
+        <select className="ws-select" aria-label="Recording" value={selectedRecordingId} onChange={(event) => requestRecordingChange(event.target.value)} disabled={loadingRecordings || loadingSession || saving}><option value="" disabled>{pickerLabel}</option>{recordings.map((recording) => <option key={recording.id} value={recording.id}>{recording.recording_code}{recording.display_name && recording.display_name !== recording.recording_code ? ` — ${recording.display_name}` : ''}</option>)}</select>
+        {selectedRecording && <button className="button button-secondary" type="button" onClick={() => requestRecordingChange(selectedRecordingId, true)} disabled={loadingSession || saving}>{loadingSession ? 'Opening…' : session ? 'Reload' : 'Open'}</button>}
+      </div>
+    </header>
+    {!session && !previewLoadFailure && saveError && <div className="save-error" role="alert">{saveError}</div>}
+    {previewLoadFailure && <section className="panel ws-recovery" aria-label="Local preview recovery"><div role="alert"><h2>Could not open saved local preview</h2><p>{previewLoadFailure.message}</p></div><p>Your saved data has not been changed. You can retry, choose another recording, or explicitly reset only this recording’s saved local preview.</p><div className="confirm-actions"><button className="button button-secondary" type="button" onClick={() => openSession(previewLoadFailure.recordingId)} disabled={loadingSession}>Retry opening preview</button><button className="button button-secondary" type="button" onClick={() => { setResetPreviewError(''); setResetDialogOpen(true) }}>Reset saved local preview…</button></div></section>}
+    {!session && !previewLoadFailure ? (loadingSession || (!loadingRecordings && !recordings.length)) && <section className="panel ws-empty">{loadingSession ? <p>Opening recording…</p> : !loadingRecordings && !recordings.length ? <><h2>No recordings yet</h2><p>{previewMode ? 'A researcher adds recordings on the Review page.' : 'No recordings are assigned to this account yet. Ask the research team to add one.'}</p></> : null}</section> : session ? <AnnotationWorkspace key={session.recordingId} onScoreDirty={setScoreDirty} facilitatorId={user.id} onCancelDraft={cancelDraft} draft={draft} setDraft={setDraft} session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={retryPlayback} handleVideoFile={previewMode ? handleVideoFile : null} addNote={addNote} updateNote={updateNote} deleteNote={deleteNote} onComplete={completeSession} onSave={saveSession} saveState={draft && ['idle', 'saved'].includes(saveState) ? 'unsaved' : saveState} saveError={saveError} previewMode={previewMode} notify={notify} /> : null}
     {resetDialogOpen && <PreviewResetDialog busy={resettingPreview} error={resetPreviewError} onCancel={() => setResetDialogOpen(false)} onReset={resetSavedPreview} />}{switchDialogOpen && <SwitchDialog saving={saving} onSave={() => confirmSwitch(true)} onDiscard={() => confirmSwitch(false)} onCancel={() => { setSwitchDialogOpen(false); setPendingRecordingId('') }} />}{toast && <div className={`toast toast-${toast.tone}`} role="status" aria-live="polite">{toast.message}</div>}
   </>
 }
 
-function AnnotationWorkspace({ onCancelDraft, draft, setDraft, session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, addNote, updateNote, deleteNote, updateStatus, onSave, saveState, saveError, previewMode, notify }) {
+function AnnotationWorkspace({ onScoreDirty, facilitatorId, onCancelDraft, draft, setDraft, session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, addNote, updateNote, deleteNote, onComplete, onSave, saveState, saveError, previewMode, notify }) {
+  const [workspaceTab,setWorkspaceTab] = useState('annotation')
+  const [scoringOpened,setScoringOpened] = useState(false)
   const videoRef = useRef(null)
+  const youtubePlayerRef = useRef(null)
   const composerRef = useRef(null)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [readyVideoUrl, setReadyVideoUrl] = useState(null)
+  const youtubeVideoId = getYouTubeVideoId(videoUrl)
   const notes = sortNotes(session.notes)
 
-  useEffect(() => { setCurrentTime(0); setDuration(0); setReadyVideoUrl(null) }, [videoUrl])
+  useEffect(() => {
+    youtubePlayerRef.current = null
+    setCurrentTime(0)
+    setDuration(0)
+    setReadyVideoUrl(null)
+  }, [videoUrl])
   useEffect(() => { if (draft) window.requestAnimationFrame(() => composerRef.current?.focus()) }, [draft?.id])
 
   const canCapture = Boolean(videoUrl && readyVideoUrl === videoUrl && !loadingVideo && !playbackError)
@@ -642,10 +706,18 @@ function AnnotationWorkspace({ onCancelDraft, draft, setDraft, session, videoUrl
     if (video && video.readyState >= 2 && !video.error && !video.seeking) setReadyVideoUrl(videoUrl)
   }
 
+  function youtubePlaybackReady(player) {
+    youtubePlayerRef.current = player
+    setDuration(Number(player.getDuration()) || 0)
+    setReadyVideoUrl(videoUrl)
+  }
+
   function captureNote() {
     if (draft) { composerRef.current?.focus(); return }
-    const seconds = videoRef.current?.currentTime
-    if (!canCapture || !videoRef.current || videoRef.current.readyState < 2 || videoRef.current.error || videoRef.current.seeking || !Number.isFinite(seconds)) { notify('Open a playable video before capturing a timestamp.', 'error'); return }
+    const seconds = youtubeVideoId ? youtubePlayerRef.current?.getCurrentTime() : videoRef.current?.currentTime
+    const nativeVideoReady = videoRef.current && videoRef.current.readyState >= 2 && !videoRef.current.error && !videoRef.current.seeking
+    const youtubeReady = youtubeVideoId && youtubePlayerRef.current
+    if (!canCapture || (!nativeVideoReady && !youtubeReady) || !Number.isFinite(seconds)) { notify('Open a playable video before capturing a timestamp.', 'error'); return }
     setDraft({ id: makeUuid(), timestampSeconds: Math.round(seconds * 100) / 100, text: '' })
   }
   function saveDraft() {
@@ -654,9 +726,29 @@ function AnnotationWorkspace({ onCancelDraft, draft, setDraft, session, videoUrl
     setDraft(null)
     notify(`Observation added at ${formatTime(draft.timestampSeconds)}. Save the session when ready.`)
   }
-  function seekTo(seconds) { if (videoRef.current) { videoRef.current.currentTime = seconds; videoRef.current.focus(); setCurrentTime(seconds) } }
+  function seekTo(seconds) {
+    if (youtubeVideoId && youtubePlayerRef.current) {
+      youtubePlayerRef.current.seekTo(seconds, true)
+      setCurrentTime(seconds)
+      return
+    }
+    if (videoRef.current) { videoRef.current.currentTime = seconds; videoRef.current.focus(); setCurrentTime(seconds) }
+  }
 
-  return <fieldset className="annotation-fields" disabled={saveState === 'saving'}><div className="annotation-layout"><VideoPanel session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={onRetryPlayback} handleVideoFile={handleVideoFile} videoRef={videoRef} currentTime={currentTime} duration={duration} onTimeUpdate={setCurrentTime} onDuration={setDuration} onPlaybackReady={playbackReady} onPlaybackUnavailable={() => setReadyVideoUrl(null)} previewMode={previewMode} /><section className="annotation-column notes-column" aria-label="Facilitator free-text observations"><div className="annotation-toolbar notes-toolbar"><div><div className="section-kicker">FREE-TEXT NOTES</div><h2>Facilitator observations</h2><p className="toolbar-copy">Describe what you notice without selecting a predefined label.</p></div><div className="toolbar-actions"><label className="session-status-control">Session status<select value={session.status} onChange={(event) => updateStatus(event.target.value)} aria-label="Session status"><option value="draft">Draft</option><option value="completed">Completed</option></select></label><SaveStateBadge state={saveState} /></div></div><div className="guidance-strip"><span className="guidance-icon">i</span><span>Record any observations you consider relevant to the interaction. Notes are preserved as written for later analysis.</span></div><div className="note-action-row"><div><strong>{notes.length} observation{notes.length === 1 ? '' : 's'}</strong><span>Sorted by timestamp · multiple notes may share a timestamp</span></div><button className="button button-primary" type="button" onClick={captureNote} disabled={!canCapture || Boolean(draft)}>Add note at current time <span>◷</span></button></div>{draft && <NoteComposer draft={draft} setDraft={setDraft} composerRef={composerRef} onCancel={onCancelDraft} onSave={saveDraft} />}{notes.length ? <div className="notes-list">{notes.map((note) => <NoteCard key={note.id} note={note} updateNote={updateNote} deleteNote={deleteNote} seekTo={seekTo} />)}</div> : <div className="no-results notes-empty"><div className="empty-number">∴</div><h3>No observations yet</h3><p>Start the video, pause when something stands out, then capture the current time and write what you noticed.</p></div>}<SavePanel onSave={onSave} saveState={saveState} saveError={saveError} previewMode={previewMode} noteCount={notes.length} /></section></div></fieldset>
+  return <><nav className="rw-tabs rw-workspace-tabs" aria-label="Recording workspace">{[['annotation','Annotation'],['scoring','Scoring']].map(([id,label])=><button type="button" key={id} className={workspaceTab===id?'active':''} aria-pressed={workspaceTab===id} onClick={()=>{setWorkspaceTab(id);if(id==='scoring')setScoringOpened(true)}}>{label}</button>)}</nav><fieldset className="annotation-fields" disabled={saveState === 'saving'}><div className="ws-layout">
+    <VideoPanel session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={onRetryPlayback} handleVideoFile={handleVideoFile} videoRef={videoRef} youtubePlayerRef={youtubePlayerRef} youtubeVideoId={youtubeVideoId} currentTime={currentTime} duration={duration} onTimeUpdate={setCurrentTime} onDuration={setDuration} onPlaybackReady={playbackReady} onYouTubeReady={youtubePlaybackReady} onPlaybackUnavailable={() => setReadyVideoUrl(null)} previewMode={previewMode}>
+      {workspaceTab==='annotation'&&<button className="button button-primary ws-capture" type="button" onClick={captureNote} disabled={!canCapture || Boolean(draft)}>Add note at current time</button>}
+    </VideoPanel>
+    <section hidden={workspaceTab!=='annotation'} className="panel ws-notes" aria-label="Facilitator free-text observations">
+      <header className="ws-notes-head"><div className="ws-title"><h2>Notes</h2><span className="ws-count" aria-label={`${notes.length} notes`}>{notes.length}</span></div><div className="ws-badges">{session.status === 'completed' && <span className="session-status-badge status-completed">Completed</span>}<SaveStateBadge state={saveState} /></div></header>
+      <div className="ws-notes-body">
+        {draft && <NoteComposer draft={draft} setDraft={setDraft} composerRef={composerRef} onCancel={onCancelDraft} onSave={saveDraft} />}
+        {notes.length ? <ol className="ws-log">{notes.map((note) => <NoteCard key={note.id} note={note} updateNote={updateNote} deleteNote={deleteNote} seekTo={seekTo} />)}</ol> : !draft && <div className="ws-notes-empty notes-empty"><p><strong>No notes yet.</strong></p><p>Play the video and press <em>Add note at current time</em> whenever something stands out. Write it in your own words.</p></div>}
+      </div>
+      <SavePanel onSave={onSave} onComplete={onComplete} sessionStatus={session.status} saveState={saveState} saveError={saveError} previewMode={previewMode} noteCount={notes.length} />
+    </section>
+    {scoringOpened&&<div hidden={workspaceTab!=='scoring'}><RubricScoringPanel recordingId={session.recordingId} facilitatorId={facilitatorId} previewMode={previewMode} onDirty={onScoreDirty}/></div>}
+  </div></fieldset></>
 }
 
 function ConfirmationDialog({ labelId, descriptionId, busy, onCancel, children }) {
@@ -695,11 +787,11 @@ function ConfirmationDialog({ labelId, descriptionId, busy, onCancel, children }
 }
 
 function SwitchDialog({ saving, onSave, onDiscard, onCancel }) {
-  return <ConfirmationDialog labelId="switch-dialog-title" descriptionId="switch-dialog-description" busy={saving} onCancel={onCancel}><div className="section-kicker">UNSAVED CHANGES</div><h2 id="switch-dialog-title">Save before continuing?</h2><p id="switch-dialog-description">Your current observations or session changes have not been saved. Save them or discard them before continuing. Add or cancel any unfinished observation first.</p><div className="confirm-actions"><button className="button button-secondary" type="button" autoFocus onClick={onCancel} disabled={saving}>Cancel</button><button className="button button-secondary" type="button" onClick={onDiscard} disabled={saving}>Discard changes</button><button className="button button-primary" type="button" onClick={onSave} disabled={saving}>{saving ? 'Saving…' : 'Save and continue'}</button></div></ConfirmationDialog>
+  return <ConfirmationDialog labelId="switch-dialog-title" descriptionId="switch-dialog-description" busy={saving} onCancel={onCancel}><h2 id="switch-dialog-title">Save before continuing?</h2><p id="switch-dialog-description">Your current observations or session changes have not been saved. Save them or discard them before continuing. Add or cancel any unfinished observation first.</p><div className="confirm-actions"><button className="button button-secondary" type="button" autoFocus onClick={onCancel} disabled={saving}>Cancel</button><button className="button button-secondary" type="button" onClick={onDiscard} disabled={saving}>Discard changes</button><button className="button button-primary" type="button" onClick={onSave} disabled={saving}>{saving ? 'Saving…' : 'Save and continue'}</button></div></ConfirmationDialog>
 }
 
 function PreviewResetDialog({ busy, error, onCancel, onReset }) {
-  return <ConfirmationDialog labelId="preview-reset-title" descriptionId="preview-reset-description" busy={busy} onCancel={onCancel}><div className="section-kicker">LOCAL PREVIEW ONLY</div><h2 id="preview-reset-title">Reset this recording’s saved preview?</h2><p id="preview-reset-description">This removes only the selected recording’s saved local session and observations from this browser. It cannot be undone. Other recordings and video files are unaffected. Cancel keeps the saved data.</p>{error && <p className="save-error" role="alert">{error}</p>}<div className="confirm-actions"><button className="button button-secondary" type="button" autoFocus onClick={onCancel} disabled={busy}>Cancel</button><button className="button button-primary" type="button" onClick={onReset} disabled={busy}>{busy ? 'Resetting…' : 'Reset local preview'}</button></div></ConfirmationDialog>
+  return <ConfirmationDialog labelId="preview-reset-title" descriptionId="preview-reset-description" busy={busy} onCancel={onCancel}><h2 id="preview-reset-title">Reset this recording’s saved preview?</h2><p id="preview-reset-description">This removes only the selected recording’s saved local session and observations from this browser. It cannot be undone. Other recordings and video files are unaffected. Cancel keeps the saved data.</p>{error && <p className="save-error" role="alert">{error}</p>}<div className="confirm-actions"><button className="button button-secondary" type="button" autoFocus onClick={onCancel} disabled={busy}>Cancel</button><button className="button button-primary" type="button" onClick={onReset} disabled={busy}>{busy ? 'Resetting…' : 'Reset local preview'}</button></div></ConfirmationDialog>
 }
 
 function SaveStateBadge({ state }) {
@@ -707,22 +799,76 @@ function SaveStateBadge({ state }) {
   return <span className={`save-state save-state-${state}`}><span className="save-state-dot" />{labels[state] || labels.idle}</span>
 }
 
-function VideoPanel({ session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, videoRef, currentTime, duration, onTimeUpdate, onDuration, onPlaybackReady, onPlaybackUnavailable, previewMode }) {
+function YouTubePlayer({ videoId, playerRef, onReady, onTimeUpdate, onDuration, onError }) {
+  const containerRef = useRef(null)
+  const callbacksRef = useRef({ onReady, onTimeUpdate, onDuration, onError })
+  callbacksRef.current = { onReady, onTimeUpdate, onDuration, onError }
+
+  useEffect(() => {
+    let active = true
+    let player = null
+    let intervalId = null
+    loadYouTubeIframeApi().then((YT) => {
+      if (!active || !containerRef.current) return
+      const target = document.createElement('div')
+      containerRef.current.replaceChildren(target)
+      player = new YT.Player(target, {
+        videoId,
+        playerVars: { enablejsapi: 1, origin: window.location.origin, playsinline: 1, rel: 0 },
+        events: {
+          onReady: (event) => {
+            if (!active) return
+            playerRef.current = event.target
+            callbacksRef.current.onReady(event.target)
+            callbacksRef.current.onDuration(Number(event.target.getDuration()) || 0)
+            intervalId = window.setInterval(() => {
+              if (!active || !playerRef.current) return
+              callbacksRef.current.onTimeUpdate(Number(playerRef.current.getCurrentTime()) || 0)
+              callbacksRef.current.onDuration(Number(playerRef.current.getDuration()) || 0)
+            }, 250)
+          },
+          onError: () => { if (active) callbacksRef.current.onError() },
+        },
+      })
+    }).catch(() => { if (active) callbacksRef.current.onError() })
+
+    return () => {
+      active = false
+      if (intervalId) window.clearInterval(intervalId)
+      if (playerRef.current === player) playerRef.current = null
+      player?.destroy()
+    }
+  }, [videoId, playerRef])
+
+  return <div ref={containerRef} className="youtube-player" aria-label={`YouTube video ${videoId}`} />
+}
+
+function VideoPanel({ session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, videoRef, youtubePlayerRef, youtubeVideoId, currentTime, duration, onTimeUpdate, onDuration, onPlaybackReady, onYouTubeReady, onPlaybackUnavailable, previewMode, children }) {
   const fileInputRef = useRef(null)
-  return <aside className="video-panel"><div className="video-panel-heading"><div><div className="section-kicker">RECORDING</div><h2>{session.recordingCode}</h2></div><span className="local-pill">{videoIsRemote ? 'Private playback' : 'Local preview'}</span></div><div className="video-frame">{videoUrl ? <video key={videoUrl} ref={videoRef} src={videoUrl} controls onError={() => { onPlaybackUnavailable(); if (!playbackError) onRetryPlayback(true) }} onEmptied={onPlaybackUnavailable} onSeeking={onPlaybackUnavailable} onSeeked={onPlaybackReady} onLoadedData={onPlaybackReady} onCanPlay={onPlaybackReady} onTimeUpdate={(event) => onTimeUpdate(event.currentTarget.currentTime)} onLoadedMetadata={(event) => onDuration(event.currentTarget.duration)} aria-label={`Video for ${session.recordingCode}`} /> : <div className="video-placeholder"><div className="play-glyph">{loadingVideo ? '…' : '▶'}</div><strong>{loadingVideo ? 'Opening private video…' : 'Video unavailable'}</strong><span>{loadingVideo ? 'Refreshing secure playback access.' : 'The researcher may need to finish the upload or restore access.'}</span></div>}</div><div className="video-time-row"><span className="time-current">{formatTime(currentTime)}</span><span className="time-divider">/</span><span>{formatTime(duration)}</span><span className="time-help">Use the native player controls to play, pause and seek</span></div>{playbackError && <div className="playback-error" role="alert"><strong>Playback unavailable.</strong><span>{playbackError}</span><button className="text-button" type="button" onClick={() => { onRetryPlayback(); videoRef.current?.load() }}>Retry playback</button></div>}{handleVideoFile && <><input ref={fileInputRef} className="visually-hidden" type="file" accept="video/*" onChange={handleVideoFile} /><button className="button button-secondary select-video-button" type="button" onClick={() => fileInputRef.current?.click()}><span className="button-icon">＋</span>{videoUrl ? 'Replace local video' : 'Select local video'}</button></>}<div className="filename-block"><span className="file-icon">▧</span><div><span className="file-label">Original filename</span><strong>{videoFileName || session.videoFilename || 'Not available'}</strong></div></div>{!videoIsRemote && !videoUrl && session.videoFilename && <div className="video-reselect-note"><strong>Select this file again after refresh.</strong><span>A matching filename does not prove it is the correct recording.</span></div>}<div className="video-evidence-note"><span className="evidence-dot" />{previewMode ? 'This preview keeps video local.' : 'Private video playback uses a short-lived signed URL. The file is not stored in the browser.'}</div><div className="video-session-meta"><span>Recording</span><strong>{session.recordingCode}</strong><span>Facilitator</span><strong>{session.facilitatorId}</strong><span>Status</span><strong>{SESSION_STATUS_LABELS[session.status]}</strong></div></aside>
+  const source = youtubeVideoId ? 'YouTube' : videoIsRemote ? 'Private video' : videoUrl ? 'Local file' : ''
+  const fileName = videoFileName || session.videoFilename
+  const placeholder = loadingVideo ? 'Opening video…' : handleVideoFile ? 'Select a video file to start' : 'Video unavailable'
+  return <section className="ws-player" aria-label={`Recording ${session.recordingCode}`}>
+    <div className="video-frame">{videoUrl ? youtubeVideoId ? <YouTubePlayer videoId={youtubeVideoId} playerRef={youtubePlayerRef} onReady={onYouTubeReady} onTimeUpdate={onTimeUpdate} onDuration={onDuration} onError={() => { onPlaybackUnavailable(); if (!playbackError) onRetryPlayback(true) }} /> : <video key={videoUrl} ref={videoRef} crossOrigin={videoIsRemote ? 'anonymous' : undefined} src={videoUrl} controls onError={() => { onPlaybackUnavailable(); if (!playbackError) onRetryPlayback(true) }} onEmptied={onPlaybackUnavailable} onSeeking={onPlaybackUnavailable} onSeeked={onPlaybackReady} onLoadedData={onPlaybackReady} onCanPlay={onPlaybackReady} onTimeUpdate={(event) => onTimeUpdate(event.currentTarget.currentTime)} onLoadedMetadata={(event) => onDuration(event.currentTarget.duration)} aria-label={`Video for ${session.recordingCode}`} /> : <div className="video-placeholder"><strong>{placeholder}</strong>{!loadingVideo && !handleVideoFile && <span>The researcher may need to finish the upload or restore access.</span>}</div>}</div>
+    <div className="ws-player-bar"><span className="ws-clock" aria-label="Playback position"><strong>{formatTime(currentTime)}</strong> / {formatTime(duration)}</span>{children}</div>
+    {playbackError && <div className="playback-error" role="alert"><strong>Playback unavailable.</strong><span>{playbackError}</span><button className="text-button" type="button" onClick={() => { onRetryPlayback(); if (youtubeVideoId && youtubePlayerRef.current) youtubePlayerRef.current.loadVideoById(youtubeVideoId); else videoRef.current?.load() }}>Retry playback</button></div>}
+    <div className="ws-player-meta"><div><strong>{session.recordingCode}</strong>{(source || fileName) && <span>{[source, fileName].filter(Boolean).join(' · ')}</span>}</div>{handleVideoFile && <><input ref={fileInputRef} className="visually-hidden" type="file" accept="video/*" onChange={handleVideoFile} /><button className="button button-secondary" type="button" onClick={() => fileInputRef.current?.click()}>{videoUrl ? 'Replace local video' : 'Select local video'}</button></>}</div>
+    {!videoIsRemote && !videoUrl && session.videoFilename && <p className="ws-note-line">After a refresh, select <strong>{session.videoFilename}</strong> again. A matching name doesn’t guarantee it’s the same recording.</p>}
+  </section>
 }
 
 function NoteComposer({ draft, setDraft, composerRef, onCancel, onSave }) {
-  return <section className="note-composer" aria-label="New observation"><div className="composer-heading"><div><div className="section-kicker">NEW OBSERVATION</div><h3>What did you notice?</h3></div><span className="captured-time">{formatTime(draft.timestampSeconds)}</span></div><textarea ref={composerRef} value={draft.text} onChange={(event) => setDraft((current) => ({ ...current, text: event.target.value }))} placeholder="Write the observation in your own words…" rows="4" /><div className="composer-footer"><span>Captured at {formatTime(draft.timestampSeconds)} · add this note before saving the session</span><div><button className="button button-secondary" type="button" onClick={onCancel}>Cancel</button><button className="button button-primary" type="button" onClick={onSave}>Add note <span>↗</span></button></div></div></section>
+  return <section className="ws-entry ws-composer" aria-label="New observation"><span className="ws-time-chip captured-time">{formatTime(draft.timestampSeconds)}</span><div className="ws-entry-main"><textarea ref={composerRef} value={draft.text} onChange={(event) => setDraft((current) => ({ ...current, text: event.target.value }))} onKeyDown={(event) => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); onSave() } }} placeholder="What did you notice at this moment?" rows="3" /><div className="ws-composer-actions"><span>Ctrl/⌘ + Enter to add</span><div><button className="button button-secondary" type="button" onClick={onCancel}>Cancel</button><button className="button button-primary" type="button" onClick={onSave}>Add note</button></div></div></div></section>
 }
 
 function NoteCard({ note, updateNote, deleteNote, seekTo }) {
-  return <article className="note-card"><div className="note-card-top"><button className="timestamp-link" type="button" onClick={() => seekTo(Number(note.timestampSeconds))} title={`Seek to ${formatTime(Number(note.timestampSeconds))}`}><span>◷</span>{formatTime(Number(note.timestampSeconds))}</button><span className="note-id">{note.id}</span><button className="delete-note" type="button" onClick={() => deleteNote(note.id)}>Delete</button></div><label className="note-edit-label"><span className="visually-hidden">Observation at {formatTime(Number(note.timestampSeconds))}</span><textarea value={note.text} onChange={(event) => updateNote(note.id, event.target.value)} rows="3" /></label></article>
+  const time = formatTime(Number(note.timestampSeconds))
+  return <li className="ws-entry"><button className="ws-time-chip" type="button" onClick={() => seekTo(Number(note.timestampSeconds))} title={`Jump to ${time}`}>{time}</button><label className="ws-entry-main"><span className="visually-hidden">Observation at {time}</span><textarea value={note.text} onChange={(event) => updateNote(note.id, event.target.value)} rows="2" /></label><button className="ws-delete" type="button" onClick={() => deleteNote(note.id)} aria-label={`Delete note at ${time}`}>Delete</button></li>
 }
 
-function SavePanel({ onSave, saveState, saveError, previewMode, noteCount }) {
+function SavePanel({ onSave, onComplete, sessionStatus, saveState, saveError, previewMode, noteCount }) {
   const disabled = saveState === 'saving'
-  return <section className="save-panel compact-save-panel"><div><strong>{noteCount} note{noteCount === 1 ? '' : 's'}</strong>{saveError && <div className="save-error" role="alert">{saveError}</div>}</div><button className="button button-primary" type="button" onClick={onSave} disabled={disabled}>{disabled ? 'Saving…' : 'Save notes'} <span>↗</span></button></section>
+  return <footer className="ws-notes-foot">{saveError && <div className="save-error" role="alert">{saveError}</div>}<div className="ws-foot-row"><span className="ws-foot-hint">{noteCount} note{noteCount === 1 ? '' : 's'} · {previewMode ? 'saved in this browser' : 'saved to the shared workspace'}</span><div className="ws-foot-actions">{sessionStatus !== 'completed' && <button className="button button-secondary" type="button" onClick={onComplete} disabled={disabled}>Complete session</button>}<button className="button button-primary" type="button" onClick={() => onSave()} disabled={disabled}>{disabled ? 'Saving…' : 'Save notes'}</button></div></div></footer>
 }
 
 function ResearcherDashboard({ previewMode = false }) {
@@ -792,7 +938,28 @@ function ResearcherDashboard({ previewMode = false }) {
   }
 
   const noteCount = filteredSessions.reduce((total, session) => total + session.notes.length, 0)
-  return <><section className="page-intro aggregate-intro"><div><div className="eyebrow">REVIEW</div><h1>Recordings and notes</h1><p className="intro-copy">Add recordings, then review what facilitators saved.</p></div></section><ResearcherRecordingManager previewMode={previewMode} recordings={recordings} onChanged={loadData} notify={notify} /><section className="dashboard-toolbar"><div><div className="section-kicker">SAVED SESSIONS</div><h2>{filteredSessions.length} session{filteredSessions.length === 1 ? '' : 's'} in view</h2></div><div className="dashboard-actions"><button className="button button-secondary" type="button" onClick={loadData}>Refresh</button><button className="button button-primary" type="button" onClick={exportFiltered}>Export Excel workbook <span>↓</span></button></div></section><section className="filter-row dashboard-filters"><label className="search-field"><span className="search-icon">⌕</span><input value={recordingFilter} onChange={(event) => setRecordingFilter(event.target.value)} placeholder="Filter recordings" aria-label="Filter recordings" /></label><label className="select-field"><span>Facilitator</span><select value={facilitatorFilter} onChange={(event) => setFacilitatorFilter(event.target.value)}><option value="">All facilitators</option>{facilitatorOptions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label><label className="select-field"><span>Status</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="draft">Draft</option><option value="completed">Completed</option></select></label></section>{error && <div className="alert alert-warning" role="alert"><span className="alert-icon">!</span>{error}</div>}{loading ? <div className="queue-empty"><h3>Loading sessions…</h3></div> : !filteredSessions.length ? <div className="queue-empty"><h3>No saved sessions yet</h3><p>Sessions will appear here after a facilitator saves notes.</p></div> : <section className="research-session-list">{filteredSessions.map((session) => <details className="research-session-card" key={session.id}><summary><div className="research-summary-main"><span className={`session-status-badge status-${session.status}`}>{SESSION_STATUS_LABELS[session.status]}</span><strong>{session.recordingCode}</strong><span>{session.facilitatorLabel}</span></div><div className="research-summary-meta"><span>{session.notes.length} note{session.notes.length === 1 ? '' : 's'}</span><span>Updated {new Date(session.serverUpdatedAt).toLocaleString()}</span></div></summary><div className="research-session-body"><div className="research-session-meta"><div><span>Facilitator</span><strong>{session.facilitatorLabel}</strong></div><div><span>Video filename</span><strong>{session.videoFilename || 'Not provided'}</strong></div><div><span>Created</span><strong>{new Date(session.createdAt).toLocaleString()}</strong></div></div>{session.notes.length ? <div className="research-notes">{sortNotes(session.notes).map((note) => <div className="research-note-row" key={note.id}><span className="research-timestamp">{formatTime(note.timestampSeconds)}</span><p>{note.text}</p><span className="research-note-id">{note.id}</span></div>)}</div> : <div className="empty-session-note"><strong>0 notes saved</strong><span>No notes have been added to this session.</span></div>}</div></details>)}</section>}{toast && <div className={`toast toast-${toast.tone}`} role="status" aria-live="polite">{toast.message}</div>}</>
+  const filtersActive = Boolean(recordingFilter.trim() || facilitatorFilter || statusFilter !== 'all')
+  const when = (value) => value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—'
+  return <>
+    <header className="page-head"><div><h1>Review</h1><p className="page-sub">Recordings, and the notes facilitators saved against them.</p></div><div className="page-head-actions"><button className="button button-secondary" type="button" onClick={loadData} disabled={loading}>Refresh</button><button className="button button-primary" type="button" onClick={exportFiltered} disabled={loading || !filteredSessions.length}>Export Excel workbook</button></div></header>
+    <div className="rv-layout">
+      <section className="panel rv-sessions" aria-label="Saved sessions">
+        <div className="rv-toolbar">
+          <label className="rv-search"><span className="visually-hidden">Filter recordings</span><input value={recordingFilter} onChange={(event) => setRecordingFilter(event.target.value)} placeholder="Search recording ID" aria-label="Filter recordings" /></label>
+          <label className="rv-filter"><span className="visually-hidden">Facilitator</span><select value={facilitatorFilter} onChange={(event) => setFacilitatorFilter(event.target.value)} aria-label="Facilitator"><option value="">All facilitators</option>{facilitatorOptions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+          <label className="rv-filter"><span className="visually-hidden">Status</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Status"><option value="all">Any status</option><option value="draft">Draft</option><option value="completed">Completed</option></select></label>
+          <span className="rv-total">{filteredSessions.length} session{filteredSessions.length === 1 ? '' : 's'} · {noteCount} note{noteCount === 1 ? '' : 's'}</span>
+        </div>
+        {error && <div className="save-error rv-error" role="alert">{error}</div>}
+        {loading ? <p className="rv-state">Loading sessions…</p> : !filteredSessions.length ? <div className="rv-state">{sessions.length && filtersActive ? <><strong>No sessions match these filters.</strong><button className="text-button" type="button" onClick={() => { setRecordingFilter(''); setFacilitatorFilter(''); setStatusFilter('all') }}>Clear filters</button></> : <><strong>No saved sessions yet.</strong><span>Sessions show up here once a facilitator saves notes.</span></>}</div> : <div className="rv-table">
+          <div className="rv-row rv-head" aria-hidden="true"><span>Recording</span><span>Facilitator</span><span>Notes</span><span>Status</span><span>Updated</span></div>
+          {filteredSessions.map((session) => <details className="rv-item" key={session.id}><summary className="rv-row"><strong>{session.recordingCode}</strong><span>{session.facilitatorLabel}</span><span className="rv-num">{session.notes.length}<span className="rv-mobile-label"> notes</span></span><span><span className={`session-status-badge status-${session.status}`}>{SESSION_STATUS_LABELS[session.status]}</span></span><span className="rv-date">{when(session.serverUpdatedAt)}</span></summary><div className="rv-detail"><p className="rv-detail-meta">Started {when(session.createdAt)}{session.videoFilename ? ` · ${session.videoFilename}` : ''}</p>{session.notes.length ? <ol className="rv-notes">{sortNotes(session.notes).map((note) => <li key={note.id}><span className="rv-time">{formatTime(note.timestampSeconds)}</span><p>{note.text}</p><span className="rv-note-id" title="Note ID">{note.id}</span></li>)}</ol> : <p className="rv-detail-empty">No notes in this session.</p>}</div></details>)}
+        </div>}
+      </section>
+      <ResearcherRecordingManager previewMode={previewMode} recordings={recordings} onChanged={loadData} notify={notify} />
+    </div>
+    {toast && <div className={`toast toast-${toast.tone}`} role="status" aria-live="polite">{toast.message}</div>}
+  </>
 }
 
 function ResearcherRecordingManager({ previewMode = false, recordings, onChanged, notify }) {
@@ -823,6 +990,7 @@ function ResearcherRecordingManager({ previewMode = false, recordings, onChanged
     const name = displayName.trim()
     const link = videoUrl.trim()
     if (!code || !name || !link) { setError('Enter a Recording ID, display name and video link.'); return }
+    if (!getYouTubeVideoId(link)) { setState('error'); setError('Paste a valid public or unlisted YouTube video link.'); return }
     setState('uploading')
     setError('')
     try {
@@ -847,7 +1015,7 @@ function ResearcherRecordingManager({ previewMode = false, recordings, onChanged
         throw insertError
       }
       setState('success')
-      notify(`${code} is ready for assigned facilitators.`)
+      notify(`${code} is ready for all facilitators.`)
       resetForm()
       setOpen(false)
       await onChanged()
@@ -859,7 +1027,7 @@ function ResearcherRecordingManager({ previewMode = false, recordings, onChanged
     }
   }
 
-  return <section className="recording-manager"><div className="recording-manager-heading"><div><div className="section-kicker">VIDEO LIBRARY</div><h2>Recordings</h2></div><button className="button button-primary" type="button" onClick={() => { setOpen((current) => !current); setError('') }}>{open ? 'Close' : 'Add recording'} <span>{open ? '×' : '＋'}</span></button></div>{open && <form className="recording-upload-form" onSubmit={submit}><div className="recording-upload-fields"><label className="field-label">Recording ID<input value={recordingCode} onChange={(event) => setRecordingCode(event.target.value)} placeholder="e.g. TA-2026-014" disabled={state === 'uploading'} /></label><label className="field-label">Display name<input value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="Short name for the team" disabled={state === 'uploading'} /></label><label className="field-label">Video link<input type="url" value={videoUrl} onChange={(event) => setVideoUrl(event.target.value)} placeholder="Paste the private video link" disabled={state === 'uploading'} /></label></div>{error && <div className="upload-error" role="alert">{error}</div>}<div className="recording-upload-actions"><span>{previewMode ? 'Preview only · the link is saved in this browser.' : 'The video stays in external storage; only its link is saved here.'}</span><button className="button button-primary" type="submit" disabled={state === 'uploading'}>{state === 'error' ? 'Try again' : 'Add recording'} <span>↗</span></button></div></form>}<div className="recording-catalog">{recordings.length ? recordings.map((recording) => <div className="catalog-row" key={recording.id}><div><strong>{recording.recording_code}</strong><span>{recording.display_name || 'No display name'}{recording.external_video_url ? ' · External video' : ''}</span></div><span className={`catalog-status catalog-${recording.video_status}`}>{recording.video_status === 'ready' ? 'Ready' : recording.video_status === 'failed' ? 'Link error' : 'Pending'}</span></div>) : <p className="catalog-empty">No recordings yet.</p>}</div></section>
+  return <aside className="panel rv-recordings" aria-label="Recordings"><header className="rv-rec-head"><div className="ws-title"><h2>Recordings</h2><span className="ws-count">{recordings.length}</span></div><button className={open ? 'button button-secondary' : 'button button-primary'} type="button" onClick={() => { setOpen((current) => !current); setError('') }}>{open ? 'Close' : 'Add recording'}</button></header>{open && <form className="rv-rec-form" onSubmit={submit}><label className="form-field">Recording ID<input value={recordingCode} onChange={(event) => setRecordingCode(event.target.value)} placeholder="TA-2026-014" disabled={state === 'uploading'} /></label><label className="form-field">Display name<input value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="Short name for the team" disabled={state === 'uploading'} /></label><label className="form-field">YouTube link<input type="url" value={videoUrl} onChange={(event) => setVideoUrl(event.target.value)} placeholder="https://youtu.be/…" disabled={state === 'uploading'} /></label>{error && <div className="save-error" role="alert">{error}</div>}<p className="rv-rec-hint">{previewMode ? 'Preview only: the link is saved in this browser.' : 'YouTube hosts the video; only the link is stored here.'}</p><button className="button button-primary" type="submit" disabled={state === 'uploading'}>{state === 'uploading' ? 'Adding…' : state === 'error' ? 'Try again' : 'Add recording'}</button></form>}{recordings.length ? <ul className="rv-rec-list">{recordings.map((recording) => <li className="catalog-row" key={recording.id}><div><strong>{recording.recording_code}</strong>{recording.display_name && recording.display_name !== recording.recording_code && <span>{recording.display_name}</span>}</div><span className={`catalog-status catalog-${recording.video_status}`}>{recording.video_status === 'ready' ? 'Ready' : recording.video_status === 'failed' ? 'Link error' : 'Pending'}</span></li>)}</ul> : <p className="rv-state">No recordings yet. Add one to make it available to facilitators.</p>}</aside>
 }
 
 export default App

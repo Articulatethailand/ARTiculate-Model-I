@@ -16,7 +16,25 @@ export async function openPreview(page, { expectSession = true } = {}) {
   await blockExternalRequests(page)
   await page.goto('/')
   await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption(firstRecording)
-  if (expectSession) await expect(page.getByRole('heading', { name: 'Facilitator observations' })).toBeVisible()
+  if (expectSession) await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible()
+}
+
+export const originalObservation = 'Original synthetic observation.'
+export const editedObservation = 'Edited synthetic observation.'
+
+export async function openEditedPreview(page) {
+  await page.addInitScript(({ key, recordingId, text }) => {
+    if (localStorage.getItem(key) !== null) return
+    localStorage.setItem(key, JSON.stringify({
+      id: 'synthetic-guard-session', recordingId, recordingCode: 'TA-DEMO-001',
+      facilitatorId: 'preview-facilitator', status: 'draft', videoFilename: '',
+      notes: [{ id: 'synthetic-guard-note', timestampSeconds: 12.5, text }],
+    }))
+  }, { key: storageKey, recordingId: firstRecording, text: originalObservation })
+  await openPreview(page)
+  const observation = page.getByRole('textbox', { name: 'Observation at 00:12', exact: true })
+  await observation.fill(editedObservation)
+  return observation
 }
 
 export async function savedSession(page) {

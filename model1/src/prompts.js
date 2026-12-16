@@ -22,7 +22,10 @@ Rules:
 - facilitator_view: how the facilitator judges it: "positive", "negative" or "neutral".
 - Features in the "Concerns" category are problem behaviours (for example G054 Dismissive response). If the note reports one, tag it as "present" with view "negative".
 - confidence: "high", "medium" or "low".
-- new_behaviour: if the note describes an adviser communication behaviour that no catalogue feature covers, write it as one short plain sentence that starts with a verb, for example "Uses the customer's name to make the conversation personal." Otherwise use an empty string.
+- doubt: if you are not fully sure a feature fits, say in one short sentence what you are unsure about, for example which other feature it could be or what the note leaves unclear. Use an empty string when you are sure.
+- new_behaviour: if the note describes an adviser communication behaviour that no catalogue feature covers, describe what actually happened, not the desired opposite, as one short plain sentence starting with a verb. Otherwise use an empty string.
+- new_behaviour_occurrence: for a new behaviour, use "present" if the note says that behaviour happened, "absent" if it says that behaviour was missing, or "unclear" if this cannot be determined. Use "not_applicable" when there is no new behaviour. This refers to the behaviour you described, even if it is undesirable.
+- new_behaviour_view: for a new behaviour, record the facilitator's judgment as "positive", "negative", "neutral", or "unclear". Use "not_applicable" when there is no new behaviour. For example, "Spoke too fast and was hard to follow" is present and negative. Do not guess a judgment that is not supported by the note.
 - relevant: false only when the note is not about the adviser's communication at all (for example video quality, sound problems, the role-player's acting).
 
 Catalogue (id [category] name: observable behaviour):
@@ -42,19 +45,23 @@ export function taggingSchema(featureIds) {
         items: {
           type: 'object',
           properties: {
-            evidence: { type: 'string' },
+            // length caps stop a model rambling until it runs out of room, which happened in testing
+            evidence: { type: 'string', maxLength: 300 },
             feature_id: { type: 'string', enum: featureIds },
             occurrence: { type: 'string', enum: ['present', 'absent'] },
             facilitator_view: { type: 'string', enum: ['positive', 'negative', 'neutral'] },
             confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+            doubt: { type: 'string', maxLength: 200 },
           },
-          required: ['evidence', 'feature_id', 'occurrence', 'facilitator_view', 'confidence'],
+          required: ['evidence', 'feature_id', 'occurrence', 'facilitator_view', 'confidence', 'doubt'],
         },
       },
-      new_behaviour: { type: 'string' },
+      new_behaviour: { type: 'string', maxLength: 200 },
+      new_behaviour_occurrence: { type: 'string', enum: ['present', 'absent', 'unclear', 'not_applicable'] },
+      new_behaviour_view: { type: 'string', enum: ['positive', 'negative', 'neutral', 'unclear', 'not_applicable'] },
       relevant: { type: 'boolean' },
     },
-    required: ['features', 'new_behaviour', 'relevant'],
+    required: ['features', 'new_behaviour', 'new_behaviour_occurrence', 'new_behaviour_view', 'relevant'],
   }
 }
 
@@ -62,7 +69,7 @@ export function taggingSchema(featureIds) {
 
 function itemEvidence(item) {
   const c = item.counts
-  return `noticed by ${c.facilitators} facilitator(s) in ${c.recordings} recording(s), ${c.notes} note(s); present ${c.present}, absent ${c.absent}; positive ${c.positive}, negative ${c.negative}`
+  return `noticed by ${c.facilitators} facilitator(s) in ${c.recordings} recording(s), ${c.notes} note(s); observed behaviour present ${c.present}, absent ${c.absent}, unclear ${c.occurrence_unclear ?? 0}, not recorded ${c.occurrence_not_recorded ?? 0}; facilitator view positive ${c.positive}, negative ${c.negative}, neutral ${c.neutral}, unclear ${c.view_unclear ?? 0}, not recorded ${c.view_not_recorded ?? 0}`
 }
 
 function itemLine(item) {

@@ -47,6 +47,15 @@ export async function runPipeline(client, {
 }) {
   const runPath = runDir || join(outDir, `${timestampId()}_${safeName(model)}`)
   mkdirSync(runPath, { recursive: true })
+  const identityPath = join(runPath, 'model_identity.json')
+  const identity = { provider: client.provider || 'Ollama', model, synthesisModel }
+  if (existsSync(identityPath)) {
+    const saved = JSON.parse(readFileSync(identityPath, 'utf8'))
+    if (saved.provider !== identity.provider || saved.model !== model || saved.synthesisModel !== synthesisModel) throw new Error('This run used a different provider or model. Start a new run instead of resuming it.')
+  } else {
+    if (existsSync(join(runPath, 'tags.jsonl')) || existsSync(join(runPath, 'second_opinion.jsonl'))) throw new Error('This older run cannot be resumed with a different provider. Start a new run.')
+    writeFileSync(identityPath, JSON.stringify(identity))
+  }
   const tagsPath = join(runPath, 'tags.jsonl')
   const notes = limit ? annotations.notes.slice(0, limit) : annotations.notes
   if (!notes.length) throw new Error('No annotations to analyse (draft sessions are skipped unless --include-drafts is set)')
@@ -83,6 +92,7 @@ export async function runPipeline(client, {
   const outputPath = join(runPath, 'signal_catalogue.json')
   writeFileSync(outputPath, `${JSON.stringify(result.catalogue, null, 2)}\n`)
   writeFileSync(join(runPath, 'run_log.json'), `${JSON.stringify(result.runLog, null, 2)}\n`)
+  writeFileSync(join(runPath, 'review.json'), `${JSON.stringify({ summary: result.catalogue.review_summary, notes: result.reviewItems }, null, 2)}\n`)
 
-  return { runPath, outputPath, catalogue: result.catalogue, counted: result.counted, warnings: result.warnings, timing: result.runLog.timing_seconds }
+  return { runPath, outputPath, catalogue: result.catalogue, review: result.reviewItems, counted: result.counted, warnings: result.warnings, timing: result.runLog.timing_seconds }
 }

@@ -1,11 +1,11 @@
-// runs model 1 from the browser against ollama on this computer.
-// it lives outside the react page so a run keeps going while the researcher moves between pages
-import { createOllamaClient } from '../../model1/src/ollama.js'
-import { runModel1 } from '../../model1/src/core.js'
-import { saveRun } from './runStore.js'
+// The local server owns the run. This module reconnects the browser to its progress.
+import { readRun, saveRun } from './runStore.js'
 
-let controller = null
+const BASE = '/api/signal-discovery/jobs'
 let state = { runId: null, stage: 'idle', message: '', done: 0, total: 0, lastTag: null }
+let activeId = null
+let timer = null
+let pending = false
 const listeners = new Set()
 
 function emit(patch) {
@@ -13,79 +13,75 @@ function emit(patch) {
   listeners.forEach((listener) => listener(state))
 }
 
+async function request(path = '', options = {}) {
+  const response = await fetch(`${BASE}${path}`, options)
+  let data
+  try { data = await response.json() } catch { throw new Error('The background run service is unavailable.') }
+  if (!response.ok) throw new Error(data.error || 'The background run service is unavailable.')
+  return data
+}
+
+function saveSnapshot(run) {
+  const local = readRun(run.id)
+  // Signal selections and review ticks are browser-owned and must survive polling.
+  saveRun({ ...run, ...(local?.excluded_signal_ids ? { excluded_signal_ids: local.excluded_signal_ids } : {}), ...(local?.reviewed_note_ids ? { reviewed_note_ids: local.reviewed_note_ids } : {}) })
+}
+
+export async function syncRuns() {
+  if (pending) return
+  pending = true
+  try {
+    const { jobs } = await request()
+    for (const { run } of [...jobs].reverse()) saveSnapshot(run)
+    const current = jobs.find(({ run }) => run.status === 'running')
+    const previous = activeId
+    activeId = current?.run.id || null
+    if (current) emit(current.progress)
+    else if (previous) {
+      const finished = jobs.find(({ run }) => run.id === previous)
+      emit(finished?.progress || { runId: null, stage: 'idle', message: '' })
+    } else emit({ runId: null, stage: 'idle', message: '' })
+  } finally { pending = false }
+}
+
+function poll() {
+  syncRuns().catch(() => {
+    // A disconnected browser must not stop the job; the next poll reconnects.
+    emit({ message: 'Reconnecting to the local server...' })
+  })
+}
+
 export function subscribe(listener) {
   listeners.add(listener)
   listener(state)
-  return () => listeners.delete(listener)
+  if (!timer) { poll(); timer = setInterval(poll, 2000) }
+  return () => { listeners.delete(listener); if (!listeners.size && timer) { clearInterval(timer); timer = null } }
 }
 
-export function activeRunId() {
-  return controller ? state.runId : null
+export function activeRunId() { return activeId }
+
+export async function stopRun() {
+  if (!activeId) return
+  try { await request(`/${encodeURIComponent(activeId)}/stop`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); poll() }
+  catch (error) { emit({ message: error.message }) }
 }
 
-export function stopRun() {
-  controller?.abort()
+export async function deleteServerRun(id) {
+  await request(`/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' } })
 }
 
-// note text is not stored with the tags because the app already holds it
-function withoutText(tag) {
-  const { text, ...rest } = tag
-  return rest
-}
-
-// client can be passed in by tests, normally it talks to ollama at ollamaHost
-export async function startRun({ run, notes, catalogue, ollamaHost, storage = window.localStorage, client = createOllamaClient({ host: ollamaHost }) }) {
-  if (controller) throw new Error('A run is already in progress.')
-  controller = new AbortController()
-
-  // notes tagged in an earlier attempt are reused, their text comes from the current notes
-  const notesById = new Map(notes.map((note) => [note.note_id, note]))
-  const done = new Map(Object.values(run.tags || {})
-    .filter((tag) => !tag.error && notesById.has(tag.note_id))
-    .map((tag) => [tag.note_id, { ...tag, text: notesById.get(tag.note_id).text }]))
-
-  run.tags = run.tags || {}
-  run.status = 'running'
-  run.error = null
-  run.updated_at = new Date().toISOString()
-  saveRun(run, storage)
-  emit({ runId: run.id, stage: 'tagging', message: 'Connecting to Ollama...', done: done.size, total: notes.length, lastTag: null })
-
+export async function startRun({ run, notes, catalogue }) {
   try {
-    const result = await runModel1(client, {
-      catalogue,
-      notes,
-      model: run.config.model,
-      synthesisModel: run.config.synthesisModel,
-      runId: run.id,
-      generatedBy: 'ARTiculate Signal Discovery (Model 1 in the app)',
-      dataStatus: run.config.dataStatus,
-      inputs: { catalogue: run.config.catalogue, annotations: run.config.annotations },
-      done,
-      signal: controller.signal,
-      onTagged: (tag, index, total) => {
-        run.tags[tag.note_id] = withoutText(tag)
-        run.updated_at = new Date().toISOString()
-        saveRun(run, storage)
-        emit({ done: index + 1, total, lastTag: tag })
-      },
-      progress: (message, stage) => {
-        run.stage = stage
-        emit({ stage, message: message.trim() })
-      },
-    })
-    run.output = result.catalogue
-    run.runLog = result.runLog
-    run.totals = result.counted.totals
-    run.status = 'done'
+    const result = await request('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ run, notes, catalogue }) })
+    activeId = result.run.id
+    saveSnapshot(result.run)
+    emit(result.progress)
+    poll()
+    return result.run
   } catch (error) {
-    run.status = error.name === 'AbortError' ? 'stopped' : 'failed'
-    run.error = error.name === 'AbortError' ? null : error.message
-  } finally {
-    controller = null
-    run.updated_at = new Date().toISOString()
-    saveRun(run, storage)
-    emit({ stage: run.status, message: run.error || '' })
+    run.status = 'failed'; run.error = error.message; run.updated_at = new Date().toISOString()
+    saveRun(run)
+    emit({ runId: run.id, stage: 'failed', message: error.message })
+    return run
   }
-  return run
 }

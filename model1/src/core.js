@@ -4,6 +4,7 @@ import { tagNotes } from './tagging.js'
 import { countFeatures } from './counting.js'
 import { synthesise } from './synthesis.js'
 import { taggingSystemPrompt } from './prompts.js'
+import { attachReview, findReviewItems, summariseReview } from './review.js'
 
 const DEFAULT_CONTEXT = 8192
 
@@ -65,18 +66,20 @@ export async function runModel1(client, {
   if (!notes.length) throw new Error('There are no annotations to analyse.')
   const startedAt = new Date()
 
-  const ollamaVersion = (await client.version()).version
+  const provider = client.provider || 'Ollama'
+  const providerVersion = (await client.version()).version
   const modelInfo = await describeModel(client, model)
   const synthesisInfo = synthesisModel === model ? modelInfo : await describeModel(client, synthesisModel)
 
-  // tagging context: the catalogue prompt plus the longest note
-  const taggingPredict = 1024
+  // tagging context: the catalogue prompt plus the longest note.
+  // a normal reply is under 200 tokens, so a runaway reply is cut off early and retried
+  const taggingPredict = 600
   const longestNote = Math.max(...notes.map((note) => note.text.length))
   const taggingCtx = numCtx || contextSize(estimateTokens(taggingSystemPrompt(catalogue)) + estimateTokens('x'.repeat(longestNote)) + 50, taggingPredict)
   const taggingOptions = { temperature: 0, seed: 42, num_ctx: taggingCtx, num_predict: taggingPredict }
 
   if (done.size) progress(`Resuming: ${done.size} note(s) already tagged`, 'tagging')
-  progress(`Ollama ${ollamaVersion}, model ${model} (${modelInfo.details?.parameter_size || '?'} ${modelInfo.details?.quantization_level || ''}), context ${taggingCtx}`, 'tagging')
+  progress(`${provider} ${providerVersion}, model ${model}`, 'tagging')
   progress(`Tagging ${notes.length} note(s) against ${catalogue.features.length} features...`, 'tagging')
   const tagStart = Date.now()
   const { results, system: taggingSystem, schema: taggingSchemaUsed } = await tagNotes(client, {
@@ -90,6 +93,10 @@ export async function runModel1(client, {
     onResult: onTagged,
   })
   const taggingSeconds = (Date.now() - tagStart) / 1000
+
+  const features = new Map(catalogue.features.map((feature) => [feature.id, feature]))
+  const reviewItems = findReviewItems(results, {}, features)
+  const reviewSummary = summariseReview(reviewItems, results.length, false)
 
   progress('Counting features...', 'counting')
   const counted = countFeatures(results, catalogue, { eventWindowSeconds })
@@ -106,6 +113,7 @@ export async function runModel1(client, {
     generated_at: new Date().toISOString(),
     tagging_model: model,
     synthesis_model: synthesisModel,
+    check_model: null,
     catalogue_sha256: inputs.catalogue?.sha256 || null,
     annotations_sha256: inputs.annotations?.sha256 || null,
     notes_analysed: results.length,
@@ -123,6 +131,7 @@ export async function runModel1(client, {
     signal,
   })
   const synthesisSeconds = (Date.now() - synthStart) / 1000
+  const reviewed = attachReview(synthesis.catalogue, reviewItems, reviewSummary)
   progress('Done', 'done')
 
   // everything needed to reproduce or audit the run
@@ -130,20 +139,21 @@ export async function runModel1(client, {
     run_id: runId,
     started_at: startedAt.toISOString(),
     finished_at: new Date().toISOString(),
-    ollama: { host: client.host, version: ollamaVersion },
-    models: { tagging: modelInfo, synthesis: synthesisInfo },
+    provider: { name: provider, version: providerVersion },
+    models: { tagging: modelInfo, synthesis: synthesisInfo, check: null },
     options: { tagging: taggingOptions, synthesis: synthesisOptions, think, event_window_seconds: eventWindowSeconds },
     inputs: {
       catalogue: { ...inputs.catalogue, features: catalogue.features.length },
       annotations: { ...inputs.annotations, notes: results.length },
     },
     // per note is only known for notes tagged in this run, a fully resumed run has none
-    timing_seconds: { tagging: taggingSeconds, synthesis: synthesisSeconds, per_note: results.length > done.size ? taggingSeconds / (results.length - done.size) : null },
+    timing_seconds: { tagging: taggingSeconds, checking: 0, synthesis: synthesisSeconds, per_note: results.length > done.size ? taggingSeconds / (results.length - done.size) : null },
     totals: counted.totals,
+    review: reviewSummary,
     warnings: synthesis.warnings,
     prompts: { tagging_system: taggingSystem, tagging_schema: taggingSchemaUsed },
     synthesis_calls: synthesis.log,
   }
 
-  return { results, counted, catalogue: synthesis.catalogue, warnings: synthesis.warnings, runLog }
+  return { results, reviewItems, counted, catalogue: reviewed, warnings: synthesis.warnings, runLog }
 }
