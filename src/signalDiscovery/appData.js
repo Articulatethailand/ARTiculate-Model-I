@@ -3,6 +3,7 @@
 import { supabase } from '../lib/supabaseClient'
 import { readPreviewSession } from '../lib/previewSession'
 import { sortNotes } from '../lib/annotationData'
+import { fetchAllRows } from '../lib/fetchAllRows'
 
 const DEMO_RECORDINGS = [
   { id: 'demo-recording-001', recording_code: 'TA-DEMO-001' },
@@ -32,23 +33,22 @@ export function loadPreviewSessions(storage = window.localStorage) {
 }
 
 async function loadSupabaseSessions() {
-  const [sessionResult, noteResult, recordingResult, profileResult] = await Promise.all([
-    supabase.from('annotation_sessions').select('id,recording_id,facilitator_id,status,created_at,updated_at'),
-    supabase.from('notes').select('id,session_id,timestamp_seconds,note_text,created_at,updated_at').order('timestamp_seconds').order('created_at'),
-    supabase.from('recordings').select('id,recording_code'),
-    supabase.from('profiles').select('id,email,display_name'),
+  // every row is read page by page, so no annotation is left out of a run
+  const [sessionRows, noteRows, recordingRows, profileRows] = await Promise.all([
+    fetchAllRows(() => supabase.from('annotation_sessions').select('id,recording_id,facilitator_id,status,created_at,updated_at').order('id')),
+    fetchAllRows(() => supabase.from('notes').select('id,session_id,timestamp_seconds,note_text,created_at,updated_at').order('timestamp_seconds').order('created_at').order('id')),
+    fetchAllRows(() => supabase.from('recordings').select('id,recording_code').order('id')),
+    fetchAllRows(() => supabase.from('profiles').select('id,email,display_name').order('id')),
   ])
-  const failure = sessionResult.error || noteResult.error || recordingResult.error || profileResult.error
-  if (failure) throw new Error(failure.message)
 
-  const recordingsById = Object.fromEntries((recordingResult.data || []).map((recording) => [recording.id, recording]))
-  const profilesById = Object.fromEntries((profileResult.data || []).map((profile) => [profile.id, profile]))
+  const recordingsById = Object.fromEntries(recordingRows.map((recording) => [recording.id, recording]))
+  const profilesById = Object.fromEntries(profileRows.map((profile) => [profile.id, profile]))
   const notesBySession = {}
-  for (const note of noteResult.data || []) {
+  for (const note of noteRows) {
     if (!notesBySession[note.session_id]) notesBySession[note.session_id] = []
     notesBySession[note.session_id].push({ id: note.id, timestampSeconds: Number(note.timestamp_seconds), text: note.note_text || '' })
   }
-  return (sessionResult.data || []).map((row) => ({
+  return sessionRows.map((row) => ({
     id: row.id,
     recordingCode: recordingsById[row.recording_id]?.recording_code || row.recording_id,
     facilitatorId: row.facilitator_id,

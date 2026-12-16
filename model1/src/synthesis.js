@@ -140,6 +140,7 @@ export function assembleSignalCatalogue({ categories, items, meta }) {
           importance_score: Math.round(Math.min(5, Math.max(1, Number(signal.importance_score))) * 10) / 10,
           importance_rationale: String(signal.rationale || '').trim(),
           source_feature_ids: used.filter((item) => !item.is_new).map((item) => item.key),
+          source_feature_links: used.filter((item) => item.linked_general_id).map((item) => ({ industry_feature_id: item.key, general_feature_id: item.linked_general_id, shared_note_count_in_run: item.related_features?.find((link) => link.feature_id === item.linked_general_id)?.shared_note_count ?? 0 })),
           is_new_candidate: used.every((item) => item.is_new),
           new_behaviours: used.filter((item) => item.is_new).map((item) => item.description),
           facilitator_count: facilitators.length,

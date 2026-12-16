@@ -23,8 +23,8 @@ async function request(path = '', options = {}) {
 
 function saveSnapshot(run) {
   const local = readRun(run.id)
-  // Signal selections and review ticks are browser-owned and must survive polling.
-  saveRun({ ...run, ...(local?.excluded_signal_ids ? { excluded_signal_ids: local.excluded_signal_ids } : {}), ...(local?.reviewed_note_ids ? { reviewed_note_ids: local.reviewed_note_ids } : {}) })
+  // Browser-owned selections, locks and review decisions must survive polling.
+  saveRun({ ...run, ...(local?.excluded_signal_ids ? { excluded_signal_ids: local.excluded_signal_ids } : {}), ...(local?.reviewed_note_ids ? { reviewed_note_ids: local.reviewed_note_ids } : {}), ...(local?.review_edits ? { review_edits: local.review_edits } : {}), ...(local && Object.hasOwn(local, 'selection_confirmation') ? { selection_confirmation: local.selection_confirmation } : {}) })
 }
 
 export async function syncRuns() {

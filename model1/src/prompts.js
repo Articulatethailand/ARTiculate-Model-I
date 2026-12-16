@@ -4,7 +4,8 @@ const CONTEXT = 'The recordings are adviser-customer role-plays used to train tr
 
 function featureLine(feature) {
   const example = feature.example ? ` e.g. "${feature.example}"` : ''
-  return `${feature.id} [${feature.category}] ${feature.name}: ${feature.behaviour}.${example}`
+  const linkedGeneral = feature.linked_general_id ? ` General feature: ${feature.linked_general_id}.` : ''
+  return `${feature.id} [${feature.category}] ${feature.name}: ${feature.behaviour}.${example}${linkedGeneral}`
 }
 
 // step 1: tag one facilitator note with catalogue features
@@ -17,6 +18,11 @@ Rules:
 - Only use feature ids from the catalogue.
 - A note can describe several features, one feature, or none.
 - Only tag what the note itself says the adviser did or failed to do. Do not guess beyond the note.
+- Put supported matches in features. Put a speculative extra match in possible_features instead when a clear supported match already captures the main observation and the extra match is not essential to its meaning. Include the note's words, explain the uncertainty, and set requires_review to false. Possible matches do not count towards signals.
+- Set requires_review to true for a possible match when the main meaning is unclear or the possible behaviour could materially change the interpretation, especially pressure, dismissal, misleading claims or other important concerns. If a main feature itself is uncertain, keep it in features with its real confidence and doubt so the note is flagged. Never present an uncertain feature as certain just to avoid review. Do not put the same feature in both lists.
+- A general feature and its linked industry-specific feature can both be tagged when the note supports both; they may be two levels of the same observed behaviour. Quote supporting evidence for each. Use an industry-specific feature only when the note itself supports its specific conditions; the role-play's industry alone is not enough. If only the general feature is supported, tag only the general feature.
+- For example, asking which is more important, an education fund or hospital cover, supports G005 (elicit priorities). It does not by itself establish that both are protection needs for I010. Asking which protection need is more urgent, hospital cover or income protection, supports both G005 and I010.
+- Do not flag uncertainty merely because a supported general feature has a linked specific feature. Still report genuine uncertainty about whether each chosen match fits or what the note means; never invent confidence.
 - evidence: copy the exact words from the note that show the feature. Keep the note's language (English or Thai). Do not translate or paraphrase.
 - occurrence: "present" if the note says the adviser showed the behaviour, "absent" if the note says the adviser did not show it or missed the chance.
 - facilitator_view: how the facilitator judges it: "positive", "negative" or "neutral".
@@ -56,12 +62,25 @@ export function taggingSchema(featureIds) {
           required: ['evidence', 'feature_id', 'occurrence', 'facilitator_view', 'confidence', 'doubt'],
         },
       },
+      possible_features: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            feature_id: { type: 'string', enum: featureIds },
+            evidence: { type: 'string', maxLength: 300 },
+            doubt: { type: 'string', maxLength: 200 },
+            requires_review: { type: 'boolean' },
+          },
+          required: ['feature_id', 'evidence', 'doubt', 'requires_review'],
+        },
+      },
       new_behaviour: { type: 'string', maxLength: 200 },
       new_behaviour_occurrence: { type: 'string', enum: ['present', 'absent', 'unclear', 'not_applicable'] },
       new_behaviour_view: { type: 'string', enum: ['positive', 'negative', 'neutral', 'unclear', 'not_applicable'] },
       relevant: { type: 'boolean' },
     },
-    required: ['features', 'new_behaviour', 'new_behaviour_occurrence', 'new_behaviour_view', 'relevant'],
+    required: ['features', 'possible_features', 'new_behaviour', 'new_behaviour_occurrence', 'new_behaviour_view', 'relevant'],
   }
 }
 
@@ -74,7 +93,8 @@ function itemEvidence(item) {
 
 function itemLine(item) {
   const label = item.is_new ? `(new, not in catalogue) ${item.description}` : `${item.name}: ${item.description}`
-  return `${item.key} | ${label} | ${itemEvidence(item)}`
+  const links = (item.related_features || []).map((link) => `${link.feature_id} (${link.shared_note_count} shared note(s))`).join(', ')
+  return `${item.key} | ${label} | ${itemEvidence(item)}${links ? ` | linked general/industry features: ${links}` : ''}`
 }
 
 // a sensible number of categories for how many items there are, so the model is not pushed to make empty ones
@@ -94,6 +114,7 @@ Rules:
 - Put every item key in exactly one category. Copy the keys exactly.
 - Category names are short (2 to 5 words), plain English, and name a competency, for example "Understanding the Customer" or "Supporting the Customer's Decision".
 - Categories should be clearly different from each other and make sense to facilitators.
+- Linked general and industry features may describe the same behaviour at different levels. Consider their relationship and shared notes when grouping them. Do not count the same observation twice; one note can also describe different behaviours. Keep genuinely different behaviours distinct.
 - Problem behaviours (pressure, dismissal) belong with the competency they damage, for example pressure after a refusal belongs with supporting the customer's decision.
 - The research competencies below are for inspiration only. You do not have to copy them.
 
@@ -136,6 +157,7 @@ Rules:
 - Each signal is one observable adviser behaviour written as one plain sentence in the third person, starting with a verb, for example "Asks the customer about their main goal before making a recommendation."
 - Write the desired behaviour. For a problem behaviour, write what a good adviser does instead, for example "Accepts the customer's refusal without urging them to commit immediately."
 - Use every item key exactly once. Merge items that describe the same behaviour into one signal. Keep different behaviours as separate signals.
+- Linked general and industry features can describe the same behaviour at different levels. Consider merging them when appropriate, while retaining distinct behaviours. Do not add overlapping counts as if the same observation were independent evidence; one note can also describe different behaviours.
 - importance_score: your rating from 1.0 to 5.0 (one decimal place) of how important the signal is for judging effective, trustworthy advice. Weigh how many facilitators noticed it on their own and in how many recordings, whether they criticised its absence or misuse, and how much it affects the customer's interests and decision.
 - rationale: one sentence explaining the score using that evidence.`
 }

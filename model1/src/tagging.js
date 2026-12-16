@@ -40,6 +40,14 @@ export function checkTagReply(reply, featureIds) {
     if (!featureIds.has(tag.feature_id)) problems.push(`features[${i}].feature_id "${tag.feature_id}" is not in the catalogue`)
     if (!String(tag.evidence || '').trim()) problems.push(`features[${i}].evidence is empty, copy the words from the note`)
   })
+  const selected = new Set(reply.features.map((tag) => tag.feature_id))
+  for (const [i, tag] of (reply.possible_features || []).entries()) {
+    if (!featureIds.has(tag.feature_id)) problems.push(`possible_features[${i}].feature_id is not in the catalogue`)
+    if (!String(tag.evidence || '').trim()) problems.push(`possible_features[${i}].evidence is empty`)
+    if (!String(tag.doubt || '').trim()) problems.push(`possible_features[${i}].doubt must explain the uncertainty`)
+    if (selected.has(tag.feature_id)) problems.push(`${tag.feature_id} cannot be both a confirmed and possible feature`)
+    selected.add(tag.feature_id)
+  }
   if (String(reply.new_behaviour || '').trim()) {
     if (reply.new_behaviour_occurrence === 'not_applicable') problems.push('new_behaviour_occurrence must describe the new behaviour')
     if (reply.new_behaviour_view === 'not_applicable') problems.push('new_behaviour_view must describe the new behaviour')
@@ -56,13 +64,20 @@ export function cleanTagReply(reply, note) {
     seen.add(tag.feature_id)
     features.push({ ...tag, evidence: String(tag.evidence).trim(), doubt: String(tag.doubt || '').trim(), evidence_verified: evidenceInNote(tag.evidence, note.text) })
   }
+  const possibleFeatures = []
+  for (const tag of reply.possible_features || []) {
+    if (seen.has(tag.feature_id)) continue
+    seen.add(tag.feature_id)
+    possibleFeatures.push({ ...tag, evidence: String(tag.evidence || '').trim(), doubt: String(tag.doubt || '').trim(), requires_review: tag.requires_review === true, evidence_verified: evidenceInNote(tag.evidence, note.text) })
+  }
   const newBehaviour = String(reply.new_behaviour || '').trim()
   return {
     features,
+    possible_features: possibleFeatures,
     new_behaviour: newBehaviour,
     ...(newBehaviour ? { new_behaviour_occurrence: normaliseOccurrence(reply.new_behaviour_occurrence), new_behaviour_view: normaliseView(reply.new_behaviour_view) } : {}),
     // a note with tags or a new behaviour is relevant, whatever the model said
-    relevant: Boolean(reply.relevant) || features.length > 0 || newBehaviour !== '',
+    relevant: Boolean(reply.relevant) || features.length > 0 || possibleFeatures.length > 0 || newBehaviour !== '',
   }
 }
 
