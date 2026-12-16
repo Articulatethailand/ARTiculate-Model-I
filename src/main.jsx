@@ -6,6 +6,7 @@ import { supabase, supabaseAnonKey, supabaseConfigured, supabaseUrl, VIDEO_BUCKE
 import { previewStorageKey, readPreviewSession } from './lib/previewSession'
 import { fetchAllRows } from './lib/fetchAllRows'
 import './styles.css'
+import RubricScoringPanel from './facilitatorAssessment/RubricScoringPanel.jsx'
 
 // researcher only, loaded when a researcher opens it
 const SignalDiscoveryPage = React.lazy(() => import('./signalDiscovery/SignalDiscoveryPage'))
@@ -327,13 +328,14 @@ function App() {
 function AppShell({ user, profile, previewMode, onSignOut, onPreviewRoleChange }) {
   const [page, setPage] = useState(profile.role === 'researcher' ? 'research' : 'annotate')
   const isResearcher = profile.role === 'researcher'
-  const model2Local = previewMode && import.meta.env.DEV && import.meta.env.VITE_MODEL2_LOCAL === '1'
-  const [model2Handoff, setModel2Handoff] = useState(null)
+  const model2Local = isResearcher
   const leaveGuardRef = useRef(() => true)
   const registerLeaveGuard = useCallback((guard) => { leaveGuardRef.current = guard }, [])
 
   function navigate(nextPage) {
-    if (nextPage !== page && leaveGuardRef.current()) setPage(nextPage)
+    if (nextPage !== page && leaveGuardRef.current()) {
+      setPage(nextPage)
+    }
   }
 
   function requestSignOut() {
@@ -344,7 +346,7 @@ function AppShell({ user, profile, previewMode, onSignOut, onPreviewRoleChange }
     onPreviewRoleChange(role)
     setPage(role === 'researcher' ? 'research' : 'annotate')
   }
-  return <div className="app-shell"><header className="topbar"><BrandLockup />{isResearcher && <nav className="topnav" aria-label="Researcher navigation"><button className={page === 'research' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('research')}>Review</button><button className={page === 'discovery' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('discovery')}>Signal Discovery</button>{model2Local && <button className={page === 'assessment' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('assessment')}>Facilitator Assessment</button>}</nav>}<div className="topbar-account">{previewMode ? <label className="preview-role-switch"><span>Preview as</span><select value={profile.role} onChange={(event) => changePreviewRole(event.target.value)} aria-label="Preview as"><option value="facilitator">Facilitator</option><option value="researcher">Researcher</option></select></label> : <><span className="account-name">{profile.display_name || profile.email || user.email}</span><span className="role-pill">{profile.role}</span><button className="logout-button" type="button" onClick={requestSignOut}>Sign out</button></>}</div></header><main className="page-shell">{page === 'assessment' && isResearcher && model2Local ? <React.Suspense fallback={<div className="queue-empty">Loading Model 2…</div>}><FacilitatorAssessmentPage handoff={model2Handoff} /></React.Suspense> : page === 'discovery' && isResearcher ? <React.Suspense fallback={<div className="queue-empty"><h3>Loading Signal Discovery…</h3></div>}><SignalDiscoveryPage previewMode={previewMode} onModel2={model2Local ? (handoff) => { if (leaveGuardRef.current()) { setModel2Handoff(handoff); setPage('assessment') } } : undefined} /></React.Suspense> : page === 'research' && isResearcher ? <ResearcherDashboard previewMode={previewMode} /> : <FacilitatorPage user={user} profile={profile} previewMode={previewMode} registerLeaveGuard={registerLeaveGuard} />}</main></div>
+  return <div className="app-shell"><header className="topbar"><BrandLockup />{isResearcher && <nav className="topnav" aria-label="Researcher navigation"><button className={page === 'research' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('research')}>Review</button><button className={page === 'annotate' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('annotate')}>Recordings</button><button className={page === 'discovery' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('discovery')}>Signal Discovery</button>{model2Local && <button className={page === 'assessment' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('assessment')}>Facilitator Assessment</button>}</nav>}<div className="topbar-account">{previewMode ? <label className="preview-role-switch"><span>Preview as</span><select value={profile.role} onChange={(event) => changePreviewRole(event.target.value)} aria-label="Preview as"><option value="facilitator">Facilitator</option><option value="researcher">Researcher</option></select></label> : <><span className="account-name">{profile.display_name || profile.email || user.email}</span><span className="role-pill">{profile.role}</span><button className="logout-button" type="button" onClick={requestSignOut}>Sign out</button></>}</div></header><main className="page-shell">{isResearcher && model2Local && page === 'assessment' && <div><React.Suspense fallback={<div className="queue-empty">Loading assessments…</div>}><FacilitatorAssessmentPage previewMode={previewMode} previewRecordings={previewMode ? readPreviewRecordings() : []} /></React.Suspense></div>}{page === 'assessment' && isResearcher && model2Local ? null : page === 'discovery' && isResearcher ? <React.Suspense fallback={<div className="queue-empty"><h3>Loading Signal Discovery…</h3></div>}><SignalDiscoveryPage previewMode={previewMode} /></React.Suspense> : page === 'research' && isResearcher ? <ResearcherDashboard previewMode={previewMode} /> : <FacilitatorPage user={user} profile={profile} previewMode={previewMode} registerLeaveGuard={registerLeaveGuard} />}</main></div>
 }
 
 function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
@@ -352,6 +354,7 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
   const [selectedRecordingId, setSelectedRecordingId] = useState('')
   const [session, setSession] = useState(null)
   const [draft, setDraft] = useState(null)
+  const [scoreDirty, setScoreDirty] = useState(false)
   const [videoUrl, setVideoUrl] = useState(null)
   const [videoFileName, setVideoFileName] = useState('')
   const [videoIsRemote, setVideoIsRemote] = useState(false)
@@ -396,7 +399,7 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
   }, [previewMode])
 
   const selectedRecording = recordings.find((recording) => recording.id === selectedRecordingId)
-  const hasUnsavedChanges = Boolean(draft) || ['unsaved', 'error', 'conflict'].includes(saveState)
+  const hasUnsavedChanges = scoreDirty || Boolean(draft) || ['unsaved', 'error', 'conflict'].includes(saveState)
   const saving = saveState === 'saving'
 
   useEffect(() => {
@@ -531,7 +534,8 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
 
   function requestRecordingChange(nextId, reload = false) {
     if (saving || loadingSession || !nextId || (!reload && nextId === selectedRecordingId)) return
-    if (session && hasUnsavedChanges) {
+    if (scoreDirty && !window.confirm('Discard unsubmitted rubric scores?')) return
+    if (session && (Boolean(draft) || ['unsaved', 'error', 'conflict'].includes(saveState))) {
       setPendingRecordingId(nextId)
       setSwitchDialogOpen(true)
       return
@@ -651,10 +655,10 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
     return loadSignedVideo(selectedRecording)
   }
 
-  const pickerLabel = loadingRecordings ? 'Loading recordings…' : recordings.length ? 'Choose a recording' : 'No recordings assigned'
+  const pickerLabel = loadingRecordings ? 'Loading recordings…' : recordings.length ? 'Select recording' : 'No recordings assigned'
   return <>
     <header className="page-head">
-      <h1>Annotate</h1>
+      <h1>{session ? 'Recording workspace' : 'Choose a recording'}</h1>
       <div className="ws-picker">
         <select className="ws-select" aria-label="Recording" value={selectedRecordingId} onChange={(event) => requestRecordingChange(event.target.value)} disabled={loadingRecordings || loadingSession || saving}><option value="" disabled>{pickerLabel}</option>{recordings.map((recording) => <option key={recording.id} value={recording.id}>{recording.recording_code}{recording.display_name && recording.display_name !== recording.recording_code ? ` — ${recording.display_name}` : ''}</option>)}</select>
         {selectedRecording && <button className="button button-secondary" type="button" onClick={() => requestRecordingChange(selectedRecordingId, true)} disabled={loadingSession || saving}>{loadingSession ? 'Opening…' : session ? 'Reload' : 'Open'}</button>}
@@ -662,12 +666,14 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
     </header>
     {!session && !previewLoadFailure && saveError && <div className="save-error" role="alert">{saveError}</div>}
     {previewLoadFailure && <section className="panel ws-recovery" aria-label="Local preview recovery"><div role="alert"><h2>Could not open saved local preview</h2><p>{previewLoadFailure.message}</p></div><p>Your saved data has not been changed. You can retry, choose another recording, or explicitly reset only this recording’s saved local preview.</p><div className="confirm-actions"><button className="button button-secondary" type="button" onClick={() => openSession(previewLoadFailure.recordingId)} disabled={loadingSession}>Retry opening preview</button><button className="button button-secondary" type="button" onClick={() => { setResetPreviewError(''); setResetDialogOpen(true) }}>Reset saved local preview…</button></div></section>}
-    {!session && !previewLoadFailure ? <section className="panel ws-empty">{loadingSession ? <p>Opening recording…</p> : !loadingRecordings && !recordings.length ? <><h2>No recordings yet</h2><p>{previewMode ? 'A researcher adds recordings on the Review page.' : 'No recordings are assigned to this account yet. Ask the research team to add one.'}</p></> : <><h2>Pick a recording to start</h2><p>Choose one from the list above. The video opens on the left and your notes collect on the right, each tied to the moment you add it.</p></>}</section> : session ? <AnnotationWorkspace onCancelDraft={cancelDraft} draft={draft} setDraft={setDraft} session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={retryPlayback} handleVideoFile={previewMode ? handleVideoFile : null} addNote={addNote} updateNote={updateNote} deleteNote={deleteNote} onComplete={completeSession} onSave={saveSession} saveState={draft && ['idle', 'saved'].includes(saveState) ? 'unsaved' : saveState} saveError={saveError} previewMode={previewMode} notify={notify} /> : null}
+    {!session && !previewLoadFailure ? (loadingSession || (!loadingRecordings && !recordings.length)) && <section className="panel ws-empty">{loadingSession ? <p>Opening recording…</p> : !loadingRecordings && !recordings.length ? <><h2>No recordings yet</h2><p>{previewMode ? 'A researcher adds recordings on the Review page.' : 'No recordings are assigned to this account yet. Ask the research team to add one.'}</p></> : null}</section> : session ? <AnnotationWorkspace key={session.recordingId} onScoreDirty={setScoreDirty} facilitatorId={user.id} onCancelDraft={cancelDraft} draft={draft} setDraft={setDraft} session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={retryPlayback} handleVideoFile={previewMode ? handleVideoFile : null} addNote={addNote} updateNote={updateNote} deleteNote={deleteNote} onComplete={completeSession} onSave={saveSession} saveState={draft && ['idle', 'saved'].includes(saveState) ? 'unsaved' : saveState} saveError={saveError} previewMode={previewMode} notify={notify} /> : null}
     {resetDialogOpen && <PreviewResetDialog busy={resettingPreview} error={resetPreviewError} onCancel={() => setResetDialogOpen(false)} onReset={resetSavedPreview} />}{switchDialogOpen && <SwitchDialog saving={saving} onSave={() => confirmSwitch(true)} onDiscard={() => confirmSwitch(false)} onCancel={() => { setSwitchDialogOpen(false); setPendingRecordingId('') }} />}{toast && <div className={`toast toast-${toast.tone}`} role="status" aria-live="polite">{toast.message}</div>}
   </>
 }
 
-function AnnotationWorkspace({ onCancelDraft, draft, setDraft, session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, addNote, updateNote, deleteNote, onComplete, onSave, saveState, saveError, previewMode, notify }) {
+function AnnotationWorkspace({ onScoreDirty, facilitatorId, onCancelDraft, draft, setDraft, session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, addNote, updateNote, deleteNote, onComplete, onSave, saveState, saveError, previewMode, notify }) {
+  const [workspaceTab,setWorkspaceTab] = useState('annotation')
+  const [scoringOpened,setScoringOpened] = useState(false)
   const videoRef = useRef(null)
   const youtubePlayerRef = useRef(null)
   const composerRef = useRef(null)
@@ -721,11 +727,11 @@ function AnnotationWorkspace({ onCancelDraft, draft, setDraft, session, videoUrl
     if (videoRef.current) { videoRef.current.currentTime = seconds; videoRef.current.focus(); setCurrentTime(seconds) }
   }
 
-  return <fieldset className="annotation-fields" disabled={saveState === 'saving'}><div className="ws-layout">
+  return <><nav className="rw-tabs rw-workspace-tabs" aria-label="Recording workspace">{[['annotation','Annotation'],['scoring','Scoring']].map(([id,label])=><button type="button" key={id} className={workspaceTab===id?'active':''} aria-pressed={workspaceTab===id} onClick={()=>{setWorkspaceTab(id);if(id==='scoring')setScoringOpened(true)}}>{label}</button>)}</nav><fieldset className="annotation-fields" disabled={saveState === 'saving'}><div className="ws-layout">
     <VideoPanel session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={onRetryPlayback} handleVideoFile={handleVideoFile} videoRef={videoRef} youtubePlayerRef={youtubePlayerRef} youtubeVideoId={youtubeVideoId} currentTime={currentTime} duration={duration} onTimeUpdate={setCurrentTime} onDuration={setDuration} onPlaybackReady={playbackReady} onYouTubeReady={youtubePlaybackReady} onPlaybackUnavailable={() => setReadyVideoUrl(null)} previewMode={previewMode}>
-      <button className="button button-primary ws-capture" type="button" onClick={captureNote} disabled={!canCapture || Boolean(draft)}>Add note at current time</button>
+      {workspaceTab==='annotation'&&<button className="button button-primary ws-capture" type="button" onClick={captureNote} disabled={!canCapture || Boolean(draft)}>Add note at current time</button>}
     </VideoPanel>
-    <section className="panel ws-notes" aria-label="Facilitator free-text observations">
+    <section hidden={workspaceTab!=='annotation'} className="panel ws-notes" aria-label="Facilitator free-text observations">
       <header className="ws-notes-head"><div className="ws-title"><h2>Notes</h2><span className="ws-count" aria-label={`${notes.length} notes`}>{notes.length}</span></div><div className="ws-badges">{session.status === 'completed' && <span className="session-status-badge status-completed">Completed</span>}<SaveStateBadge state={saveState} /></div></header>
       <div className="ws-notes-body">
         {draft && <NoteComposer draft={draft} setDraft={setDraft} composerRef={composerRef} onCancel={onCancelDraft} onSave={saveDraft} />}
@@ -733,7 +739,8 @@ function AnnotationWorkspace({ onCancelDraft, draft, setDraft, session, videoUrl
       </div>
       <SavePanel onSave={onSave} onComplete={onComplete} sessionStatus={session.status} saveState={saveState} saveError={saveError} previewMode={previewMode} noteCount={notes.length} />
     </section>
-  </div></fieldset>
+    {scoringOpened&&<div hidden={workspaceTab!=='scoring'}><RubricScoringPanel recordingId={session.recordingId} facilitatorId={facilitatorId} previewMode={previewMode} onDirty={onScoreDirty}/></div>}
+  </div></fieldset></>
 }
 
 function ConfirmationDialog({ labelId, descriptionId, busy, onCancel, children }) {

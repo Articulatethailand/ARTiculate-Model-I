@@ -1,0 +1,34 @@
+import { supabase } from './supabaseClient.js'
+import { normalizeRubric,validateScores,totalScore,planUsage } from './rubricScoring.js'
+import { PREVIEW_SCORING_KEY as key } from './previewDemoData.js'
+function read(){return JSON.parse(localStorage.getItem(key)||'{"rubrics":[],"assessments":[],"usage":[]}')}
+function write(v){localStorage.setItem(key,JSON.stringify(v))}
+function unwrap({data,error}){if(error)throw new Error(error.message);return data}
+export async function getRubrics(preview){return preview?read().rubrics:unwrap(await supabase.from('scoring_rubrics').select('*').order('name').order('version'))}
+export async function importRubric(preview,input){
+  const rubric=normalizeRubric(input)
+  if(!preview)return unwrap(await supabase.rpc('import_scoring_rubric',{p_rubric:rubric}))
+  const db=read(), existing=db.rubrics.find(r=>r.name===rubric.name&&r.version===rubric.version)
+  if(existing){if(JSON.stringify(existing.components)!==JSON.stringify(rubric.components))throw new Error('This rubric version already exists with different components');return existing.id}
+  const id=crypto.randomUUID();db.rubrics.push({...rubric,id});write(db);return id
+}
+export async function getOwnScores(preview,recordingId,facilitatorId){
+  if(preview)return read().assessments.filter(r=>r.recording_id===recordingId&&r.facilitator_id===facilitatorId)
+  return unwrap(await supabase.from('rubric_assessments').select('*').eq('recording_id',recordingId).eq('facilitator_id',facilitatorId))
+}
+export async function submitScores(preview,recordingId,facilitatorId,rubric,raw){
+  const scores=validateScores(rubric,raw)
+  if(!preview)return unwrap(await supabase.rpc('submit_rubric_assessment',{p_recording:recordingId,p_rubric:rubric.id,p_scores:scores}))
+  const db=read();if(db.assessments.some(r=>r.recording_id===recordingId&&r.facilitator_id===facilitatorId&&r.rubric_id===rubric.id))throw new Error('Scores already submitted for this video and rubric')
+  const id=crypto.randomUUID(), totals=totalScore(rubric,scores);db.assessments.push({id,recording_id:recordingId,facilitator_id:facilitatorId,rubric_id:rubric.id,scores,total_score:totals.total,max_score:totals.max,created_at:new Date().toISOString()});write(db);return id
+}
+export async function getVideoAssessments(preview,recordingId){
+  if(preview){const db=read();return {rows:db.assessments.filter(r=>r.recording_id===recordingId),rubrics:db.rubrics,usage:db.usage}}
+  const rows=unwrap(await supabase.from('rubric_assessments').select('*').eq('recording_id',recordingId).order('created_at'))
+  const usage=rows.length?unwrap(await supabase.from('model2_usage').select('*').in('assessment_id',rows.map(r=>r.id))):[]
+  return {rows,rubrics:await getRubrics(false),usage}
+}
+export async function markUsage(preview,ids,kind){
+  if(!preview)return unwrap(await supabase.rpc('record_model2_usage',{p_ids:ids,p_kind:kind}))
+  const db=read();const entries=planUsage(db.assessments,db.usage,ids,kind);db.usage.push(...entries);write(db);return entries.length
+}
