@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8"><title>Synthetic shared admin fixture</title></head>
+  <body>
+    <div id="root" hidden></div>
+    <div id="shared-admin"></div>
+    <script type="module">
+      import React from 'react'
+      import { createRoot } from 'react-dom/client'
+      import { AppShell } from '/src/main.jsx'
+
+      // Tests replace the backend client before this fixture loads.
+      createRoot(document.getElementById('shared-admin')).render(
+        React.createElement(AppShell, {
+          user: { id: 'synthetic-admin', email: 'admin@example.test' },
+          profile: { role: 'admin', display_name: 'Synthetic admin' },
+          previewMode: false,
+          onSignOut() {},
+        }),
+      )
+    </script>
+  </body>
+</html>

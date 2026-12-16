@@ -272,17 +272,136 @@ function SetupScreen({ onPreview }) {
   return <div className="auth-shell"><div className="auth-card setup-card"><BrandLockup auth /><h1>Try the workspace.</h1><p className="auth-copy">Watch a recording and add notes as you go.</p><div className="setup-status"><span className="status-dot" /> Notes stay in this browser</div><button className="button button-primary auth-submit" type="button" onClick={onPreview}>Open preview</button><p className="auth-footnote">Shared saving is available when the workspace is connected.</p></div></div>
 }
 
-function AuthScreen({ onSignIn, error, loading }) {
+// The order here is the order shown in role pickers.
+const ROLES = [
+  { value: 'new_facilitator', label: 'New facilitator' },
+  { value: 'expert_facilitator', label: 'Expert facilitator' },
+  { value: 'researcher', label: 'Researcher' },
+  { value: 'admin', label: 'Admin' },
+]
+const ROLE_LABELS = Object.fromEntries(ROLES.map((role) => [role.value, role.label]))
+const homePageFor = (role) => ({ researcher: 'research', admin: 'people' })[role] || 'annotate'
+const MIN_PASSWORD_LENGTH = 8
+
+function AuthScreen({ onSignIn, onSignUp, error, loading }) {
+  const [mode, setMode] = useState('signin')
+  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  return <div className="auth-shell"><form className="auth-card" onSubmit={(event) => { event.preventDefault(); onSignIn(email, password) }}><BrandLockup auth /><h1>Welcome back</h1><p className="auth-copy">Sign in with your approved facilitator or researcher account to access the shared workspace.</p>{error && <div className="auth-error" role="alert">{error}</div>}<label className="auth-field">Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" required /></label><label className="auth-field">Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required /></label><button className="button button-primary auth-submit" type="submit" disabled={loading}>{loading ? 'Signing in…' : 'Sign in'}</button><p className="auth-footnote">Accounts are provisioned by the research team. There is no public sign-up from this interface.</p></form></div>
+  const [signUpState, setSignUpState] = useState({ busy: false, error: '', sent: false })
+  const signingUp = mode === 'signup'
+
+  function switchMode(next) {
+    setMode(next)
+    setPassword('')
+    setSignUpState({ busy: false, error: '', sent: false })
+  }
+
+  async function submit(event) {
+    event.preventDefault()
+    if (!signingUp) { onSignIn(email, password); return }
+    setSignUpState({ busy: true, error: '', sent: false })
+    const result = await onSignUp(name.trim(), email, password)
+    setSignUpState({ busy: false, error: result.error || '', sent: Boolean(result.needsConfirmation) })
+  }
+
+  if (signUpState.sent) return <div className="auth-shell"><div className="auth-card"><BrandLockup auth /><h1>Check your email</h1><p className="auth-copy">We sent a confirmation link to <strong>{email}</strong>. Open it, then come back and sign in.</p><button className="button button-primary auth-submit" type="button" onClick={() => switchMode('signin')}>Back to sign in</button></div></div>
+
+  const shownError = signingUp ? signUpState.error : error
+  const busy = signingUp ? signUpState.busy : loading
+  return <div className="auth-shell"><form className="auth-card" onSubmit={submit}><BrandLockup auth /><h1>{signingUp ? 'Create your account' : 'Welcome back'}</h1><p className="auth-copy">{signingUp ? 'New accounts start as new facilitators. An admin can change your role.' : 'Sign in to the shared workspace.'}</p>{shownError && <div className="auth-error" role="alert">{shownError}</div>}{signingUp && <label className="auth-field">Name<input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={120} required /></label>}<label className="auth-field">Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete={signingUp ? 'email' : 'username'} required /></label><label className="auth-field">Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={signingUp ? 'new-password' : 'current-password'} minLength={signingUp ? MIN_PASSWORD_LENGTH : undefined} required />{signingUp && <span className="auth-hint">At least {MIN_PASSWORD_LENGTH} characters.</span>}</label><button className="button button-primary auth-submit" type="submit" disabled={busy}>{signingUp ? (busy ? 'Creating account…' : 'Create account') : (busy ? 'Signing in…' : 'Sign in')}</button><p className="auth-switch">{signingUp ? 'Already have an account?' : 'New here?'} <button className="text-button" type="button" onClick={() => switchMode(signingUp ? 'signin' : 'signup')}>{signingUp ? 'Sign in' : 'Create an account'}</button></p></form></div>
+}
+
+const PREVIEW_PEOPLE = [
+  { id: 'preview-facilitator', email: 'preview.facilitator@example.test', display_name: 'Preview account', role: 'admin', created_at: '2026-12-01T09:00:00Z' },
+  { id: 'preview-person-1', email: 'new.one@example.test', display_name: 'Synthetic new facilitator', role: 'new_facilitator', created_at: '2026-12-15T09:00:00Z' },
+  { id: 'preview-person-2', email: 'expert.one@example.test', display_name: 'Synthetic expert', role: 'expert_facilitator', created_at: '2026-12-10T09:00:00Z' },
+  { id: 'preview-person-3', email: 'researcher.one@example.test', display_name: 'Synthetic researcher', role: 'researcher', created_at: '2026-12-05T09:00:00Z' },
+]
+
+function PeoplePage({ user, previewMode }) {
+  const [people, setPeople] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
+  const [roleFilter, setRoleFilter] = useState('all')
+  const [savingId, setSavingId] = useState('')
+  const [toast, setToast] = useState(null)
+
+  function notify(message, tone = 'success') {
+    setToast({ message, tone })
+    window.setTimeout(() => setToast(null), 3200)
+  }
+
+  async function loadPeople() {
+    setLoading(true)
+    setError('')
+    if (previewMode) {
+      setPeople((current) => current.length ? current : PREVIEW_PEOPLE)
+      setLoading(false)
+      return
+    }
+    try {
+      setPeople(await fetchAllRows(() => supabase.from('profiles').select('id,email,display_name,role,created_at').order('created_at', { ascending: false }).order('id')))
+    } catch (loadError) {
+      setError(loadError.message)
+    }
+    setLoading(false)
+  }
+
+  useEffect(() => { loadPeople() }, [previewMode])
+
+  async function changeRole(person, role) {
+    if (role === person.role) return
+    const name = person.display_name || person.email
+    setSavingId(person.id)
+    if (!previewMode) {
+      const { error: saveError } = await supabase.rpc('set_user_role', { p_user_id: person.id, p_role: role })
+      if (saveError) {
+        setSavingId('')
+        notify(`Couldn’t change ${name}’s role: ${saveError.message}`, 'error')
+        return
+      }
+    }
+    setPeople((current) => current.map((entry) => entry.id === person.id ? { ...entry, role } : entry))
+    setSavingId('')
+    notify(`${name} is now ${ROLE_LABELS[role].toLowerCase()}.`)
+  }
+
+  const counts = useMemo(() => Object.fromEntries(ROLES.map((role) => [role.value, people.filter((person) => person.role === role.value).length])), [people])
+  const needle = query.trim().toLowerCase()
+  const shown = people.filter((person) => (roleFilter === 'all' || person.role === roleFilter) && (!needle || `${person.display_name || ''} ${person.email || ''}`.toLowerCase().includes(needle)))
+  const joined = (value) => value ? new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—'
+  return <>
+    <header className="page-head"><div><h1>People</h1><p className="page-sub">Everyone with an account. Change a role and it applies the next time that person opens the workspace.</p></div><div className="page-head-actions"><button className="button button-secondary" type="button" onClick={loadPeople} disabled={loading}>Refresh</button></div></header>
+    <section className="panel pp-panel" aria-label="Accounts">
+      <div className="rv-toolbar">
+        <label className="rv-search"><span className="visually-hidden">Search people</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name or email" aria-label="Search people" /></label>
+        <label className="rv-filter"><span className="visually-hidden">Filter by role</span><select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)} aria-label="Filter by role"><option value="all">All roles ({people.length})</option>{ROLES.map((role) => <option key={role.value} value={role.value}>{role.label} ({counts[role.value]})</option>)}</select></label>
+        <span className="rv-total">{shown.length} {shown.length === 1 ? 'person' : 'people'}</span>
+      </div>
+      {error && <div className="save-error rv-error" role="alert">{error}</div>}
+      {loading ? <p className="rv-state">Loading people…</p> : !shown.length ? <div className="rv-state">{people.length ? <><strong>No one matches.</strong><button className="text-button" type="button" onClick={() => { setQuery(''); setRoleFilter('all') }}>Clear filters</button></> : <strong>No accounts yet.</strong>}</div> : <ul className="pp-list">
+        {shown.map((person) => {
+          const self = person.id === user.id
+          const name = person.display_name || person.email || 'Unnamed account'
+          return <li className="pp-row" key={person.id}>
+            <div className="pp-who"><strong>{name}{self && <span className="pp-you">You</span>}</strong>{person.display_name && person.email && <span>{person.email}</span>}</div>
+            <span className="pp-joined">Joined {joined(person.created_at)}</span>
+            <label className="pp-role"><span className="visually-hidden">Role for {name}</span><select value={person.role} onChange={(event) => changeRole(person, event.target.value)} disabled={self || savingId === person.id} aria-label={`Role for ${name}`} title={self ? 'Another admin has to change your role.' : undefined}>{ROLES.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}</select></label>
+          </li>
+        })}
+      </ul>}
+    </section>
+    {toast && <div className={`toast toast-${toast.tone}`} role="status" aria-live="polite">{toast.message}</div>}
+  </>
 }
 
 function App() {
   // The unconfigured local build opens directly into the preview workspace.
   // A configured shared build still resolves the authenticated Supabase session.
   const [previewMode, setPreviewMode] = useState(!supabaseConfigured)
-  const [previewRole, setPreviewRole] = useState('facilitator')
+  const [previewRole, setPreviewRole] = useState('expert_facilitator')
   const [auth, setAuth] = useState({ loading: supabaseConfigured, user: null, profile: null, error: '' })
 
   useEffect(() => {
@@ -310,6 +429,13 @@ function App() {
     if (error) setAuth((current) => ({ ...current, loading: false, error: error.message }))
   }
 
+  // The new account's profile and new-facilitator role are created by the database.
+  async function signUp(name, email, password) {
+    const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { display_name: name }, emailRedirectTo: window.location.origin } })
+    if (error) return { error: error.message }
+    return { needsConfirmation: !data.session }
+  }
+
   async function signOut() {
     if (supabase) await supabase.auth.signOut()
     setPreviewMode(false)
@@ -317,8 +443,8 @@ function App() {
 
   if (!supabaseConfigured && !previewMode) return <SetupScreen onPreview={() => setPreviewMode(true)} />
   if (auth.loading && !previewMode) return <div className="auth-shell"><div className="auth-card auth-loading">Checking access…</div></div>
-  if (!previewMode && !auth.user) return <AuthScreen onSignIn={signIn} error={auth.error} loading={auth.loading} />
-  if (!previewMode && !auth.profile) return <div className="auth-shell"><div className="auth-card"><h1>Account not approved.</h1><p className="auth-copy">{auth.error || 'Ask the research team to provision a profile before using this workspace.'}</p><button className="button button-secondary" type="button" onClick={signOut}>Sign out</button></div></div>
+  if (!previewMode && !auth.user) return <AuthScreen onSignIn={signIn} onSignUp={signUp} error={auth.error} loading={auth.loading} />
+  if (!previewMode && !auth.profile) return <div className="auth-shell"><div className="auth-card"><h1>Account not set up.</h1><p className="auth-copy">{auth.error || 'Ask an admin to check your account.'}</p><button className="button button-secondary" type="button" onClick={signOut}>Sign out</button></div></div>
 
   const user = previewMode ? { id: 'preview-facilitator', email: 'preview.facilitator@example.test' } : auth.user
   const profile = previewMode ? { display_name: 'Preview', role: previewRole, email: user.email } : auth.profile
@@ -326,8 +452,11 @@ function App() {
 }
 
 function AppShell({ user, profile, previewMode, onSignOut, onPreviewRoleChange }) {
-  const [page, setPage] = useState(profile.role === 'researcher' ? 'research' : 'annotate')
+  const [page, setPage] = useState(homePageFor(profile.role))
   const isResearcher = profile.role === 'researcher'
+  const isAdmin = profile.role === 'admin'
+  // Expert facilitators and researchers annotate; new facilitators only score. The database enforces the same rule.
+  const canAnnotate = profile.role === 'expert_facilitator' || isResearcher
   const model2Local = isResearcher
   const leaveGuardRef = useRef(() => true)
   const registerLeaveGuard = useCallback((guard) => { leaveGuardRef.current = guard }, [])
@@ -344,12 +473,12 @@ function AppShell({ user, profile, previewMode, onSignOut, onPreviewRoleChange }
   function changePreviewRole(role) {
     if (role === profile.role || !leaveGuardRef.current()) return
     onPreviewRoleChange(role)
-    setPage(role === 'researcher' ? 'research' : 'annotate')
+    setPage(homePageFor(role))
   }
-  return <div className="app-shell"><header className="topbar"><BrandLockup />{isResearcher && <nav className="topnav" aria-label="Researcher navigation"><button className={page === 'research' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('research')}>Review</button><button className={page === 'annotate' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('annotate')}>Recordings</button><button className={page === 'discovery' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('discovery')}>Signal Discovery</button>{model2Local && <button className={page === 'assessment' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('assessment')}>Facilitator Assessment</button>}</nav>}<div className="topbar-account">{previewMode ? <label className="preview-role-switch"><span>Preview as</span><select value={profile.role} onChange={(event) => changePreviewRole(event.target.value)} aria-label="Preview as"><option value="facilitator">Facilitator</option><option value="researcher">Researcher</option></select></label> : <><span className="account-name">{profile.display_name || profile.email || user.email}</span><span className="role-pill">{profile.role}</span><button className="logout-button" type="button" onClick={requestSignOut}>Sign out</button></>}</div></header><main className="page-shell">{isResearcher && model2Local && page === 'assessment' && <div><React.Suspense fallback={<div className="queue-empty">Loading assessments…</div>}><FacilitatorAssessmentPage previewMode={previewMode} previewRecordings={previewMode ? readPreviewRecordings() : []} /></React.Suspense></div>}{page === 'assessment' && isResearcher && model2Local ? null : page === 'discovery' && isResearcher ? <React.Suspense fallback={<div className="queue-empty"><h3>Loading Signal Discovery…</h3></div>}><SignalDiscoveryPage previewMode={previewMode} /></React.Suspense> : page === 'research' && isResearcher ? <ResearcherDashboard previewMode={previewMode} /> : <FacilitatorPage user={user} profile={profile} previewMode={previewMode} registerLeaveGuard={registerLeaveGuard} />}</main></div>
+  return <div className="app-shell"><header className="topbar"><BrandLockup />{isResearcher && <nav className="topnav" aria-label="Researcher navigation"><button className={page === 'research' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('research')}>Review</button><button className={page === 'annotate' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('annotate')}>Recordings</button><button className={page === 'discovery' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('discovery')}>Signal Discovery</button>{model2Local && <button className={page === 'assessment' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('assessment')}>Facilitator Assessment</button>}</nav>}<div className="topbar-account">{previewMode ? <label className="preview-role-switch"><span>Preview as</span><select value={profile.role} onChange={(event) => changePreviewRole(event.target.value)} aria-label="Preview as">{ROLES.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}</select></label> : <><span className="account-name">{profile.display_name || profile.email || user.email}</span><span className="role-pill">{ROLE_LABELS[profile.role] || profile.role}</span><button className="logout-button" type="button" onClick={requestSignOut}>Sign out</button></>}</div></header><main className="page-shell">{isAdmin ? <PeoplePage user={user} previewMode={previewMode} /> : <>{isResearcher && model2Local && page === 'assessment' && <div><React.Suspense fallback={<div className="queue-empty">Loading assessments…</div>}><FacilitatorAssessmentPage previewMode={previewMode} previewRecordings={previewMode ? readPreviewRecordings() : []} /></React.Suspense></div>}{page === 'assessment' && isResearcher && model2Local ? null : page === 'discovery' && isResearcher ? <React.Suspense fallback={<div className="queue-empty"><h3>Loading Signal Discovery…</h3></div>}><SignalDiscoveryPage previewMode={previewMode} /></React.Suspense> : page === 'research' && isResearcher ? <ResearcherDashboard previewMode={previewMode} /> : <FacilitatorPage key={profile.role} user={user} profile={profile} previewMode={previewMode} canAnnotate={canAnnotate} registerLeaveGuard={registerLeaveGuard} />}</>}</main></div>
 }
 
-function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
+function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard, canAnnotate = true }) {
   const [recordings, setRecordings] = useState([])
   const [selectedRecordingId, setSelectedRecordingId] = useState('')
   const [session, setSession] = useState(null)
@@ -666,14 +795,16 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard }) {
     </header>
     {!session && !previewLoadFailure && saveError && <div className="save-error" role="alert">{saveError}</div>}
     {previewLoadFailure && <section className="panel ws-recovery" aria-label="Local preview recovery"><div role="alert"><h2>Could not open saved local preview</h2><p>{previewLoadFailure.message}</p></div><p>Your saved data has not been changed. You can retry, choose another recording, or explicitly reset only this recording’s saved local preview.</p><div className="confirm-actions"><button className="button button-secondary" type="button" onClick={() => openSession(previewLoadFailure.recordingId)} disabled={loadingSession}>Retry opening preview</button><button className="button button-secondary" type="button" onClick={() => { setResetPreviewError(''); setResetDialogOpen(true) }}>Reset saved local preview…</button></div></section>}
-    {!session && !previewLoadFailure ? (loadingSession || (!loadingRecordings && !recordings.length)) && <section className="panel ws-empty">{loadingSession ? <p>Opening recording…</p> : !loadingRecordings && !recordings.length ? <><h2>No recordings yet</h2><p>{previewMode ? 'A researcher adds recordings on the Review page.' : 'No recordings are assigned to this account yet. Ask the research team to add one.'}</p></> : null}</section> : session ? <AnnotationWorkspace key={session.recordingId} onScoreDirty={setScoreDirty} facilitatorId={user.id} onCancelDraft={cancelDraft} draft={draft} setDraft={setDraft} session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={retryPlayback} handleVideoFile={previewMode ? handleVideoFile : null} addNote={addNote} updateNote={updateNote} deleteNote={deleteNote} onComplete={completeSession} onSave={saveSession} saveState={draft && ['idle', 'saved'].includes(saveState) ? 'unsaved' : saveState} saveError={saveError} previewMode={previewMode} notify={notify} /> : null}
+    {!session && !previewLoadFailure ? (loadingSession || (!loadingRecordings && !recordings.length)) && <section className="panel ws-empty">{loadingSession ? <p>Opening recording…</p> : !loadingRecordings && !recordings.length ? <><h2>No recordings yet</h2><p>{previewMode ? 'A researcher adds recordings on the Review page.' : 'No recordings are assigned to this account yet. Ask the research team to add one.'}</p></> : null}</section> : session ? <AnnotationWorkspace canAnnotate={canAnnotate} key={session.recordingId} onScoreDirty={setScoreDirty} facilitatorId={user.id} onCancelDraft={cancelDraft} draft={draft} setDraft={setDraft} session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={retryPlayback} handleVideoFile={previewMode ? handleVideoFile : null} addNote={addNote} updateNote={updateNote} deleteNote={deleteNote} onComplete={completeSession} onSave={saveSession} saveState={draft && ['idle', 'saved'].includes(saveState) ? 'unsaved' : saveState} saveError={saveError} previewMode={previewMode} notify={notify} /> : null}
     {resetDialogOpen && <PreviewResetDialog busy={resettingPreview} error={resetPreviewError} onCancel={() => setResetDialogOpen(false)} onReset={resetSavedPreview} />}{switchDialogOpen && <SwitchDialog saving={saving} onSave={() => confirmSwitch(true)} onDiscard={() => confirmSwitch(false)} onCancel={() => { setSwitchDialogOpen(false); setPendingRecordingId('') }} />}{toast && <div className={`toast toast-${toast.tone}`} role="status" aria-live="polite">{toast.message}</div>}
   </>
 }
 
-function AnnotationWorkspace({ onScoreDirty, facilitatorId, onCancelDraft, draft, setDraft, session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, addNote, updateNote, deleteNote, onComplete, onSave, saveState, saveError, previewMode, notify }) {
-  const [workspaceTab,setWorkspaceTab] = useState('annotation')
-  const [scoringOpened,setScoringOpened] = useState(false)
+function AnnotationWorkspace({ canAnnotate = true, onScoreDirty, facilitatorId, onCancelDraft, draft, setDraft, session, videoUrl, videoFileName, videoIsRemote, playbackError, loadingVideo, onRetryPlayback, handleVideoFile, addNote, updateNote, deleteNote, onComplete, onSave, saveState, saveError, previewMode, notify }) {
+  // New facilitators only score, so they get the Scoring tab alone.
+  const tabs = canAnnotate ? [['annotation','Annotation'],['scoring','Scoring']] : [['scoring','Scoring']]
+  const [workspaceTab,setWorkspaceTab] = useState(canAnnotate ? 'annotation' : 'scoring')
+  const [scoringOpened,setScoringOpened] = useState(!canAnnotate)
   const videoRef = useRef(null)
   const youtubePlayerRef = useRef(null)
   const composerRef = useRef(null)
@@ -727,18 +858,18 @@ function AnnotationWorkspace({ onScoreDirty, facilitatorId, onCancelDraft, draft
     if (videoRef.current) { videoRef.current.currentTime = seconds; videoRef.current.focus(); setCurrentTime(seconds) }
   }
 
-  return <><nav className="rw-tabs rw-workspace-tabs" aria-label="Recording workspace">{[['annotation','Annotation'],['scoring','Scoring']].map(([id,label])=><button type="button" key={id} className={workspaceTab===id?'active':''} aria-pressed={workspaceTab===id} onClick={()=>{setWorkspaceTab(id);if(id==='scoring')setScoringOpened(true)}}>{label}</button>)}</nav><fieldset className="annotation-fields" disabled={saveState === 'saving'}><div className="ws-layout">
+  return <><nav className="rw-tabs rw-workspace-tabs" aria-label="Recording workspace">{tabs.map(([id,label])=><button type="button" key={id} className={workspaceTab===id?'active':''} aria-pressed={workspaceTab===id} onClick={()=>{setWorkspaceTab(id);if(id==='scoring')setScoringOpened(true)}}>{label}</button>)}</nav><fieldset className="annotation-fields" disabled={saveState === 'saving'}><div className="ws-layout">
     <VideoPanel session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={onRetryPlayback} handleVideoFile={handleVideoFile} videoRef={videoRef} youtubePlayerRef={youtubePlayerRef} youtubeVideoId={youtubeVideoId} currentTime={currentTime} duration={duration} onTimeUpdate={setCurrentTime} onDuration={setDuration} onPlaybackReady={playbackReady} onYouTubeReady={youtubePlaybackReady} onPlaybackUnavailable={() => setReadyVideoUrl(null)} previewMode={previewMode}>
       {workspaceTab==='annotation'&&<button className="button button-primary ws-capture" type="button" onClick={captureNote} disabled={!canCapture || Boolean(draft)}>Add note at current time</button>}
     </VideoPanel>
-    <section hidden={workspaceTab!=='annotation'} className="panel ws-notes" aria-label="Facilitator free-text observations">
+    {canAnnotate&&<section hidden={workspaceTab!=='annotation'} className="panel ws-notes" aria-label="Facilitator free-text observations">
       <header className="ws-notes-head"><div className="ws-title"><h2>Notes</h2><span className="ws-count" aria-label={`${notes.length} notes`}>{notes.length}</span></div><div className="ws-badges">{session.status === 'completed' && <span className="session-status-badge status-completed">Completed</span>}<SaveStateBadge state={saveState} /></div></header>
       <div className="ws-notes-body">
         {draft && <NoteComposer draft={draft} setDraft={setDraft} composerRef={composerRef} onCancel={onCancelDraft} onSave={saveDraft} />}
         {notes.length ? <ol className="ws-log">{notes.map((note) => <NoteCard key={note.id} note={note} updateNote={updateNote} deleteNote={deleteNote} seekTo={seekTo} />)}</ol> : !draft && <div className="ws-notes-empty notes-empty"><p><strong>No notes yet.</strong></p><p>Play the video and press <em>Add note at current time</em> whenever something stands out. Write it in your own words.</p></div>}
       </div>
       <SavePanel onSave={onSave} onComplete={onComplete} sessionStatus={session.status} saveState={saveState} saveError={saveError} previewMode={previewMode} noteCount={notes.length} />
-    </section>
+    </section>}
     {scoringOpened&&<div hidden={workspaceTab!=='scoring'}><RubricScoringPanel recordingId={session.recordingId} facilitatorId={facilitatorId} previewMode={previewMode} onDirty={onScoreDirty}/></div>}
   </div></fieldset></>
 }
