@@ -166,11 +166,6 @@
 .sd-note-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 4px; color: var(--muted); font: 500 10px 'DM Sans', sans-serif; }
 .sd-note-meta strong { color: var(--ink); }
 .sd-note mark { padding: 0 2px; color: var(--ink-deep); background: var(--yellow-pale); border-bottom: 2px solid var(--yellow); }
-.sd-observations { display: grid; gap: 5px; margin-top: 8px; }
-.sd-observation { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; color: var(--ink); font-size: 12px; }
-.sd-observation strong { flex-basis: 100%; font-weight: 600; }
-.sd-observation span { color: var(--muted); }
-.sd-observation-hint, .sd-observation-unavailable { margin: 2px 0 0; color: var(--muted); font-size: 11px; }
 .sd-observation-summary { margin: 10px 0; color: var(--muted); font-size: 12px; }
 .sd-observation-summary .sd-label { display: block; }
 
