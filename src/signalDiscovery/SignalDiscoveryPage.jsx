@@ -12,7 +12,7 @@ import { sameSignalRubricSelection, signalRubricFromSelection } from '../lib/sig
 import { publishSignalRubric } from '../lib/scoringStore.js'
 import { findReviewItems } from '../../model1/src/review.js'
 import { applyReviewEdits, suggestedFeatures } from '../../model1/src/reviewEdits.js'
-import { featureObservation, newBehaviourObservation, withExampleInterpretations, withObservationEvidence } from '../../model1/src/observations.js'
+import { withExampleInterpretations, withObservationEvidence } from '../../model1/src/observations.js'
 import { openScoreSheetPrint, scoreSheetData } from './scoreSheet.js'
 import { formatTime } from '../lib/annotationData'
 import { loadAppSessions } from './appData.js'
@@ -88,25 +88,13 @@ function Highlighted({ text, quotes }) {
 }
 
 const VIEW_LABELS = { positive: 'Positive', negative: 'Negative', neutral: 'Neutral', unclear: 'Unclear', not_recorded: 'Not recorded' }
-const OCCURRENCE_LABELS = { present: 'Present', absent: 'Absent', unclear: 'Unclear', not_recorded: 'Not recorded' }
-
-function ObservationDetails({ observations, catalogueById }) {
-  if (!observations?.length) return <p className="sd-observation-unavailable">The model’s interpretation was not recorded for this note.</p>
-  return <div className="sd-observations">
-    <span className="sd-label">Recorded interpretation of this note</span>
-    {observations.map((observation, index) => {
-      const feature = catalogueById.get(observation.feature_id)
-      const subject = observation.source_type === 'new_behaviour'
-        ? `New behaviour: ${observation.behaviour}`
-        : `${observation.feature_id}${feature ? ` ${feature.name}` : ''}${feature?.linked_general_id ? ` (general feature: ${feature.linked_general_id})` : ''}`
-      return <div className="sd-observation" key={`${observation.source_type}-${observation.feature_id || index}`}>
-        <strong>{subject}</strong>
-        <span>Behaviour: {OCCURRENCE_LABELS[observation.occurrence] || 'Not recorded'}</span>
-        <span>Facilitator’s view: {VIEW_LABELS[observation.facilitator_view] || 'Not recorded'}</span>
-        {observation.interpretation_source === 'manual_example' && <span>Manually labelled for this synthetic example</span>}
-      </div>
-    })}
-    <p className="sd-observation-hint">“Present” or “absent” refers to the behaviour named above, not a score for the desired signal.</p>
+// the features the model tagged in a note, plus any new behaviour it found, marked as new
+function NoteMatches({ featureIds, newBehaviour, catalogueById }) {
+  const ids = [...new Set(featureIds || [])]
+  return <div className="sd-sources"><span className="sd-label">Catalogue matches</span>
+    {ids.map((id) => <span key={id} className="sd-feature">{id}{catalogueById.get(id) ? ` ${catalogueById.get(id).name}` : ''}{catalogueById.get(id)?.linked_general_id ? ` (general feature: ${catalogueById.get(id).linked_general_id})` : ''}</span>)}
+    {newBehaviour && <span className="sd-feature">{newBehaviour}<span className="sd-new">New</span></span>}
+    {!ids.length && !newBehaviour && <span className="sd-muted">No catalogue match.</span>}
   </div>
 }
 
@@ -313,7 +301,7 @@ function SignalRow({ signal, originalSignal, run, notesById, facilitatorLabels, 
             {note
               ? <><div className="sd-note-meta"><strong>{note.recording_id}</strong><span>{formatTime(note.timestamp_seconds)}</span><span>{facilitatorLabels.get(note.facilitator_id) || `Facilitator ${shortId(note.facilitator_id)}`}</span></div><p><Highlighted text={note.text} quotes={quotesByNote[id] || []} /></p></>
               : <p className="sd-muted">Note {shortId(id)} is not available here (it may have been deleted or came from another dataset).</p>}
-            <ObservationDetails observations={(signal.evidence_observations || []).filter((observation) => observation.note_id === id)} catalogueById={catalogueById} />
+            <NoteMatches featureIds={(run.tags?.[id]?.features || []).map((found) => found.feature_id)} newBehaviour={run.tags?.[id]?.new_behaviour} catalogueById={catalogueById} />
             {doubts.has(id) && <ul className="sd-doubts">{doubts.get(id).map((reason) => <li key={reason.text}>{reason.text}</li>)}</ul>}
           </div>
         })}
@@ -454,13 +442,10 @@ function ReviewPanel({ items, run, notesById, facilitatorLabels, catalogueById, 
       {shown.map((item) => {
         const note = notesById.get(item.note_id)
         const tag = run.tags?.[item.note_id]
-        const observations = (tag?.features || []).map((feature) => featureObservation(item.note_id, feature))
-        if (tag?.new_behaviour) observations.push(newBehaviourObservation({ ...tag, note_id: item.note_id }))
         return <div key={item.note_id} className={reviewed.has(item.note_id) ? 'sd-review-item sd-review-done' : 'sd-review-item'}>
           <div className="sd-note-meta"><strong>{item.recording_id || note?.recording_id}</strong><span>{formatTime(item.timestamp_seconds ?? note?.timestamp_seconds ?? 0)}</span><span>{facilitatorLabels.get(item.facilitator_id) || `Facilitator ${shortId(item.facilitator_id)}`}</span></div>
           <p className="sd-review-note">{note ? <Highlighted text={note.text} quotes={(tag?.features || []).map((f) => f.evidence)} /> : <span className="sd-muted">Note {shortId(item.note_id)} is not available here.</span>}</p>
-          <div className="sd-sources"><span className="sd-label">Catalogue matches</span>{item.feature_ids.length ? item.feature_ids.map((id) => <span key={id} className="sd-feature">{id}{catalogueById.get(id) ? ` ${catalogueById.get(id).name}` : ''}{catalogueById.get(id)?.linked_general_id ? ` (general feature: ${catalogueById.get(id).linked_general_id})` : ''}</span>) : <span className="sd-muted">No catalogue match{tag?.new_behaviour ? '; a new behaviour was identified.' : '.'}</span>}</div>
-          <ObservationDetails observations={observations} catalogueById={catalogueById} />
+          <NoteMatches featureIds={item.feature_ids} newBehaviour={tag?.new_behaviour} catalogueById={catalogueById} />
           <ul className="sd-doubts">{item.reasons.map((reason) => <li key={reason.text}><span className="sd-reason-kind">{REASON_LABELS[reason.kind] || reason.kind}</span>{reason.text}</li>)}</ul>
           {onEditChange && <NoteDecisions noteId={item.note_id} tag={tag} edit={edits[item.note_id]} catalogueById={catalogueById} onChange={decide} />}
           <div className="sd-review-actions">{reviewed.has(item.note_id)
