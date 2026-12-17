@@ -113,10 +113,7 @@ test('new runs use the built-in master even if an old uploaded list remains in t
   await page.goto('/tests/fixtures/researcher.html')
   await page.getByRole('button', { name: 'Signal Discovery' }).click()
   const step = page.getByRole('region', { name: 'Research context' })
-  // the master list shows a green available pill once it has loaded
-  const available = step.locator('.sd-light-ok', { hasText: 'Available' })
-  await expect(available).toBeVisible()
-  await expect(step.getByText(/^\d+ features$/)).toBeVisible()
+  await expect(step.getByText('Master feature list available')).toBeVisible()
   await expect(step.getByRole('button', { name: 'Load a newer version' })).toHaveCount(0)
   await expect(step.locator('input[accept=".xlsx,.json"]')).toHaveCount(0)
   await page.getByLabel('Sample notes (fake)').check()

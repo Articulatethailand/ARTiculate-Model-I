@@ -44,7 +44,7 @@
 .sd-toggle { display: flex; align-items: center; gap: 7px; margin-top: 12px; color: var(--ink-soft); font-size: 12px; }
 .sd-summary-line { margin-top: 10px; padding: 9px 11px; color: var(--ink-soft); background: var(--blue-pale); border-radius: 8px; font-size: 12px; }
 .sd-catalogue { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 10px; font-size: 12px; }
-.sd-catalogue span:not(.sd-light) { color: var(--muted); font-size: 11px; }
+.sd-catalogue span { color: var(--muted); font-size: 11px; }
 
 .sd-blockers { margin: 0 0 14px; padding-left: 18px; color: #984c45; font-size: 12px; line-height: 1.6; }
 .sd-progress { display: grid; gap: 10px; }
