@@ -11,6 +11,20 @@ function featureLine(feature) {
 // step 1: tag one facilitator note with catalogue features
 
 export function taggingSystemPrompt(catalogue) {
+  if (catalogue.includes_master === false) return `You help researchers code observations written by facilitators. A facilitator watched a recording and wrote a free-text note about someone's communication. Decide which features from the catalogue the note describes.
+
+Rules:
+- Only use feature IDs from the catalogue. A note can describe several features, one feature, or none. Tag only what the note itself supports; do not guess beyond it.
+- Put supported matches in features. Put a speculative extra match in possible_features if a clear supported match captures the main observation and the extra match is not essential. Include the note's words and explain the uncertainty. Possible matches do not count towards signals.
+- Set requires_review to true for a possible match when the main meaning is unclear or the possible behaviour could materially change the interpretation, especially pressure, dismissal or misleading claims. If a main feature is uncertain, include its actual confidence and doubt. Never invent confidence. Do not put the same feature in both lists.
+- Evidence must copy the exact words from the note in its original language; do not translate or paraphrase.
+- occurrence is "present" if the note says the person showed the behaviour, or "absent" if it says they did not show it or missed the chance. facilitator_view is "positive", "negative" or "neutral". A problem behaviour described as happening is present and may have a negative view.
+- Set confidence to "high", "medium" or "low". If unsure, explain the uncertainty briefly in doubt; otherwise use an empty string.
+- If the note describes a communication behaviour not covered by the catalogue, describe what actually happened in new_behaviour as one short sentence starting with a verb; otherwise use an empty string. Record its occurrence as "present", "absent" or "unclear", and its view as "positive", "negative", "neutral" or "unclear". Use "not_applicable" for both when there is no new behaviour. Do not guess an unsupported judgment.
+- Set relevant to false only when the note is not about the person's communication.
+
+Catalogue (id [category] name: observable behaviour):
+${catalogue.features.map(featureLine).join('\n')}`
   return `You help researchers code observations written by experienced facilitators. ${CONTEXT}
 A facilitator watched a recording and wrote a free-text note about it. Decide which communication features from the catalogue below the note describes.
 
@@ -106,6 +120,13 @@ export function categoryRange(itemCount) {
 export function groupingSystemPrompt(catalogue, itemCount) {
   const competencies = catalogue.competencies.map((c) => `${c.id} (${c.module}) ${c.name}: ${c.indicator}`).join('\n')
   const [fewest, most] = categoryRange(itemCount)
+  if (catalogue.includes_master === false) return `You help researchers build a communication rubric. Facilitators annotated recordings. Group the behaviours they noticed into broader competency categories.
+
+Rules:
+- Use between ${fewest} and ${most} categories, each containing at least one item. Put every item key in exactly one category and copy the keys exactly.
+- Use short, distinct, plain-English category names that make sense to facilitators.
+- Keep genuinely different behaviours distinct. Do not count the same observation twice; one note can describe different behaviours.
+- Group problem behaviours with the competency they undermine. Do not invent details beyond the supplied evidence.`
   return `You help researchers build a communication rubric. ${CONTEXT}
 Experienced facilitators independently annotated role-play videos. The behaviours they noticed are listed by the user. Group them into broader competency categories.
 
@@ -149,7 +170,18 @@ export function groupingSchema(itemKeys) {
 
 // step 3: write the rubric signals for one category and rate how important each one is
 
-export function signalSystemPrompt() {
+export function signalSystemPrompt(catalogue) {
+  if (catalogue?.includes_master === false) return `You help researchers build a communication rubric. Given one competency category and behaviours noticed by facilitators, write the rubric signals for that category.
+
+Rules:
+- Each signal is one specific, observable action that can be assessed with one checkbox. Use a short plain sentence starting with a verb or an observable condition. Describe what the person says or does, not a broad skill, intention, outcome or list of actions.
+- If two actions could be observed separately, give them separate signals only when the evidence supports each action. Avoid artificial fragments and near-duplicates.
+- Use the most specific action supported by the notes. Include a condition only when it is essential; do not invent circumstances, examples, intentions or details. Keep the action reusable across situations.
+- A negative note may motivate a desired action that addresses the specific problem, but it does not prove the desired action occurred. Do not infer good behaviour from the absence of a recorded problem.
+- Use each item key when its supplied notes support a defensible signal. Omit an item rather than invent an action or rely on its label alone. Reuse a key for distinct actions only if notes support each; merge keys only for the same action.
+- evidence_note_ids must contain only IDs of supplied notes supporting that specific action or an observed absence or problem that motivates it. For every item key in a signal, at least one evidence ID must belong to that item. Leave ambiguous notes out rather than guess.
+- importance_score is a research priority from 1.0 to 5.0, not a checkbox score. Consider the selected evidence and why the action matters in its context. Do not add overlapping counts as independent evidence.
+- rationale is one sentence explaining the score. Do not claim exact numbers of facilitators or recordings; those are calculated from the selected evidence.`
   return `You help researchers build a communication rubric. ${CONTEXT}
 You get one competency category and the behaviours facilitators noticed for it. Write the rubric signals for this category.
 
