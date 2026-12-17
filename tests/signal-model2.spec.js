@@ -1,4 +1,10 @@
 import { test, expect } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+
+// signals scoring 4.5 or above are always sent to model 2 and have no tick box, so counts include them
+const exampleSignals = JSON.parse(readFileSync('model1/sample-data/signal_discovery_example.json', 'utf8')).output.categories.flatMap((category) => category.signals)
+const ALWAYS = exampleSignals.filter((signal) => signal.importance_score >= 4.5).length
+const OPTIONAL = exampleSignals.length - ALWAYS
 import { readFile } from 'node:fs/promises'
 
 test('signal categories show live subtotals and preserve binary scores in Model 2', async ({ page }) => {
@@ -66,7 +72,7 @@ test('confirmed edited signals become a shared preview rubric and checkbox asses
   await dialog.getByRole('button', { name: 'Save signal' }).click()
   const downloads = []
   page.on('download', file => downloads.push(file.suggestedFilename()))
-  await page.getByRole('button', { name: /Confirm & send to Model 2 \(2\)/ }).click()
+  await page.getByRole('button', { name: new RegExp(`Confirm & send to Model 2 \\(${ALWAYS + 2}\\)`) }).click()
   await expect(page.getByText('These signals have already been sent to Model 2 in this browser’s preview.')).toBeVisible()
   const catalogue = await page.evaluate(() => JSON.parse(localStorage.getItem('signal-discovery-example-preferences-v1')).selection_confirmation.catalogue)
   expect(downloads).toEqual([])
@@ -74,7 +80,7 @@ test('confirmed edited signals become a shared preview rubric and checkbox asses
   expect(preview.rubrics).toHaveLength(1)
   const rubric = preview.rubrics[0]
   expect(rubric.name).toMatch(/^rubric_sample_[0-9a-f]{8}_2026-12-14$/)
-  expect(rubric.components).toHaveLength(2)
+  expect(rubric.components).toHaveLength(ALWAYS + 2)
   expect(rubric.components[0]).toEqual(expect.objectContaining({ label: 'Asks the customer which goal matters most.', max: 1 }))
   expect(rubric.components.map((item) => item.id)).toEqual(catalogue.categories.flatMap((category) => category.signals.map((signal) => signal.signal_id)))
   expect(JSON.stringify(rubric)).not.toContain('Spoke very fast throughout')
@@ -107,7 +113,7 @@ test('confirmed edited signals become a shared preview rubric and checkbox asses
   await page.getByRole('button', { name: 'Submit checklist' }).click()
   await expect(page.getByText('Submitted', { exact: true })).toBeVisible()
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('articulate-rubric-scoring-v17')))
-  expect(saved.assessments[0].scores).toEqual({ [rubric.components[0].id]: 1, [rubric.components[1].id]: 0 })
+  expect(saved.assessments[0].scores).toEqual(Object.fromEntries(rubric.components.map((item, index) => [item.id, index === 0 ? 1 : 0])))
 })
 
 test('a failed save leaves the selection editable and can be retried without duplicates', async ({ page }) => {
@@ -228,17 +234,17 @@ test('a shared run retries the same Supabase rubric after a failed publication',
   await page.getByRole('button', { name: 'Signal Discovery' }).click()
   await page.getByRole('button', { name: 'Clear all' }).click()
   await page.locator('input[aria-label^="Send to Model 2:"]').first().check()
-  await page.getByRole('button', { name: /Confirm & send to Model 2 \(1\)/ }).click()
+  await page.getByRole('button', { name: new RegExp(`Confirm & send to Model 2 \\(${ALWAYS + 1}\\)`) }).click()
   await expect(page.getByRole('alert')).toContainText('Synthetic database failure')
   await expect(page.getByRole('button', { name: 'Open in Model 2' })).toHaveCount(0)
-  await page.getByRole('button', { name: /Confirm & send to Model 2 \(1\)/ }).click()
+  await page.getByRole('button', { name: new RegExp(`Confirm & send to Model 2 \\(${ALWAYS + 1}\\)`) }).click()
   await expect(page.getByText('These signals have already been sent to Model 2 and saved to Supabase.')).toBeVisible()
   const calls = await page.evaluate(() => window.rubricCalls)
   expect(calls).toHaveLength(2)
   expect(calls[0].name).toBe('publish_signal_rubric')
   expect(calls[0].args).toEqual(calls[1].args)
   expect(calls[0].args.p_rubric.name).toMatch(/^rubric_sample_[0-9a-f]{8}_2026-12-14$/)
-  expect(calls[0].args.p_rubric.components).toHaveLength(1)
+  expect(calls[0].args.p_rubric.components).toHaveLength(ALWAYS + 1)
   expect(calls[0].args.p_rubric.components[0].max).toBe(1)
   expect(JSON.stringify(calls[0].args)).not.toContain('evidence_note_ids')
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('signal-discovery-run-shared-selection')))

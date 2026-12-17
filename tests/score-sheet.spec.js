@@ -1,4 +1,10 @@
 import { test, expect } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+
+// signals scoring 4.5 or above are always sent to model 2 and have no tick box, so counts include them
+const exampleSignals = JSON.parse(readFileSync('model1/sample-data/signal_discovery_example.json', 'utf8')).output.categories.flatMap((category) => category.signals)
+const ALWAYS = exampleSignals.filter((signal) => signal.importance_score >= 4.5).length
+const OPTIONAL = exampleSignals.length - ALWAYS
 import { readFile } from 'node:fs/promises'
 import XLSX from 'xlsx'
 import { confirmSelection } from '../model1/src/selection.js'
@@ -14,7 +20,7 @@ test('previously locked selections open editable without changing the saved rubr
   await page.goto('/tests/fixtures/researcher.html')
   await page.getByRole('button', { name: 'Signal Discovery' }).click()
   const choices = page.locator('input[aria-label^="Send to Model 2:"]')
-  await expect(choices).toHaveCount(ids.length)
+  await expect(choices).toHaveCount(OPTIONAL)
   await expect(choices.nth(1)).toBeEnabled()
   await choices.nth(1).check()
   await expect(page.getByText(/selection has changed since it was sent/)).toBeVisible()
@@ -29,10 +35,8 @@ test('confirmed signals export as checkbox checklists in PDF, Word and Excel', a
   await page.goto('/tests/fixtures/researcher.html')
   await page.getByRole('button', { name: 'Signal Discovery' }).click()
   await page.getByRole('button', { name: 'Clear all' }).click()
-  await expect(page.getByRole('button', { name: /Confirm & send to Model 2 \(0\)/ })).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Print / Save as PDF' })).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Download Word' })).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Download Excel' })).toBeDisabled()
+  // clear all keeps the always included signals
+  await expect(page.getByRole('button', { name: new RegExp(`Confirm & send to Model 2 \\(${ALWAYS}\\)`) })).toBeEnabled()
   const choices = page.locator('input[aria-label^="Send to Model 2:"]')
   const chosen = (await choices.nth(0).getAttribute('aria-label')).replace('Send to Model 2: ', '')
   const other = (await choices.nth(1).getAttribute('aria-label')).replace('Send to Model 2: ', '')
@@ -41,7 +45,7 @@ test('confirmed signals export as checkbox checklists in PDF, Word and Excel', a
   await choices.nth(1).check()
   const downloads = []
   page.on('download', download => downloads.push(download.suggestedFilename()))
-  await page.getByRole('button', { name: /Confirm & send to Model 2 \(2\)/ }).click()
+  await page.getByRole('button', { name: new RegExp(`Confirm & send to Model 2 \\(${ALWAYS + 2}\\)`) }).click()
   await expect(page.getByText('These signals have already been sent to Model 2 in this browser’s preview.')).toBeVisible()
   await expect(page.getByRole('button', { name: '✓ Sent to Model 2' })).toBeDisabled()
   expect(downloads).toEqual([])
@@ -61,11 +65,11 @@ test('confirmed signals export as checkbox checklists in PDF, Word and Excel', a
   await expect(sheet.getByText(chosen, { exact: true })).toBeVisible()
   await expect(sheet.getByText(other, { exact: true })).toBeVisible()
   await expect(sheet.getByText(excluded, { exact: true })).toHaveCount(0)
-  await expect(sheet.getByText('Comments / evidence')).toBeVisible()
-  await expect(sheet.getByRole('columnheader', { name: 'Observed' })).toBeVisible()
-  await expect(sheet.getByRole('checkbox', { name: /^Observed:/ })).toHaveCount(2)
+  await expect(sheet.getByText('Comments / evidence').first()).toBeVisible()
+  await expect(sheet.getByRole('columnheader', { name: 'Observed' }).first()).toBeVisible()
+  await expect(sheet.getByRole('checkbox', { name: /^Observed:/ })).toHaveCount(ALWAYS + 2)
   await expect(sheet.getByText('Scoring scale:')).toHaveCount(0)
-  await expect(sheet.getByText('2 selected signals', { exact: false })).toBeVisible()
+  await expect(sheet.getByText(`${ALWAYS + 2} selected signals`, { exact: false })).toBeVisible()
   const pdf = await sheet.pdf({ format: 'A4', printBackground: true })
   expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
   await sheet.close()
@@ -95,7 +99,7 @@ test('confirmed signals export as checkbox checklists in PDF, Word and Excel', a
   expect(signalRows.every((row) => row[4] === false)).toBe(true)
   const excelZip = XLSX.CFB.read(excelBytes, { type: 'buffer' })
   expect(XLSX.CFB.find(excelZip, 'featurePropertyBag.xml')).toBeTruthy()
-  await expect(choices).toHaveCount(44)
+  await expect(choices).toHaveCount(OPTIONAL)
   await expect(choices.nth(0)).toBeEnabled()
   await expect(choices.nth(1)).toBeEnabled()
   await expect(page.getByRole('button', { name: 'Clear all' })).toBeEnabled()
@@ -105,14 +109,14 @@ test('confirmed signals export as checkbox checklists in PDF, Word and Excel', a
   await expect(choices.nth(2)).not.toBeChecked()
   await choices.nth(2).check()
   await expect(page.getByText(/selection has changed since it was sent/)).toBeVisible()
-  await expect(page.getByRole('button', { name: /Confirm & send to Model 2 \(3\)/ })).toBeEnabled()
+  await expect(page.getByRole('button', { name: new RegExp(`Confirm & send to Model 2 \\(${ALWAYS + 3}\\)`) })).toBeEnabled()
   await choices.nth(2).uncheck()
   await expect(page.getByRole('button', { name: '✓ Sent to Model 2' })).toBeDisabled()
   await choices.nth(2).check()
-  await page.getByRole('button', { name: /Confirm & send to Model 2 \(3\)/ }).click()
+  await page.getByRole('button', { name: new RegExp(`Confirm & send to Model 2 \\(${ALWAYS + 3}\\)`) }).click()
   await expect(page.getByText('These signals have already been sent to Model 2 in this browser’s preview.')).toBeVisible()
   const rubrics = await page.evaluate(() => JSON.parse(localStorage.getItem('articulate-rubric-scoring-v17')).rubrics)
-  expect(rubrics.map(r => r.components.length)).toEqual([2, 3])
+  expect(rubrics.map(r => r.components.length)).toEqual([ALWAYS + 2, ALWAYS + 3])
   await expect(page.getByRole('button', { name: 'Unlock selection (testing)' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Download Model 2 file again' })).toHaveCount(0)
 })
