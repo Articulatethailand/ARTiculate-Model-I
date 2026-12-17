@@ -1,4 +1,10 @@
 import { test, expect } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+
+// signals scoring 4.5 or above are always sent to model 2 and have no tick box, so counts include them
+const exampleSignals = JSON.parse(readFileSync('model1/sample-data/signal_discovery_example.json', 'utf8')).output.categories.flatMap((category) => category.signals)
+const ALWAYS = exampleSignals.filter((signal) => signal.importance_score >= 4.5).length
+const OPTIONAL = exampleSignals.length - ALWAYS
 import { readFile } from 'node:fs/promises'
 import XLSX from 'xlsx'
 
@@ -38,7 +44,7 @@ test('edit mode opens a signal popup and saves wording into confirmed exports', 
   await page.getByRole('button', { name: 'Signal Discovery' }).click()
   const revised = page.locator('.sd-signal-row').first()
   await expect(revised).toContainText('Asks which goal matters most.')
-  await page.getByRole('button', { name: /Confirm & send to Model 2 \(1\)/ }).click()
+  await page.getByRole('button', { name: new RegExp(`Confirm & send to Model 2 \\(${ALWAYS + 1}\\)`) }).click()
   await expect(page.getByText('These signals have already been sent to Model 2 in this browser’s preview.')).toBeVisible()
   const exported = await page.evaluate(() => JSON.parse(localStorage.getItem('signal-discovery-example-preferences-v1')).selection_confirmation.catalogue)
   const signal = exported.categories.flatMap((category) => category.signals)[0]
@@ -67,7 +73,7 @@ test('edit mode opens a signal popup and saves wording into confirmed exports', 
   await page.getByRole('dialog', { name: 'Edit signal' }).getByRole('button', { name: 'Restore original' }).click()
   await page.getByRole('dialog', { name: 'Edit signal' }).getByRole('button', { name: 'Save signal' }).click()
   await expect(revised.locator('.sd-signal-text')).toContainText(original)
-  await expect(page.getByRole('button', { name: /Confirm & send to Model 2 \(1\)/ })).toBeEnabled()
+  await expect(page.getByRole('button', { name: new RegExp(`Confirm & send to Model 2 \\(${ALWAYS + 1}\\)`) })).toBeEnabled()
   await expect(page.getByText(/selection has changed since it was sent/)).toBeVisible()
 })
 

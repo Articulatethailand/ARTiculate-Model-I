@@ -6,7 +6,7 @@ import { evaluateRun, goldByNote } from '../../model1/src/evaluate.js'
 import sampleAnnotations from '../../model1/sample-data/fake_annotations.json'
 import bundledExample from '../../model1/sample-data/signal_discovery_example.json'
 import { DEFAULT_DATA_STATUS } from '../../model1/src/defaults.js'
-import { confirmSelection, confirmedSelection, lockedSelection, selectedIdsFor } from '../../model1/src/selection.js'
+import { ALWAYS_INCLUDED_SCORE, confirmSelection, confirmedSelection, isAlwaysIncluded, lockedSelection, selectedIdsFor } from '../../model1/src/selection.js'
 import { applySignalEdits, makeSignalEdit, SIGNAL_TEXT_MAX } from '../../model1/src/signalEdits.js'
 import { sameSignalRubricSelection, signalRubricFromSelection } from '../lib/signalRubric.js'
 import { publishSignalRubric } from '../lib/scoringStore.js'
@@ -285,13 +285,17 @@ function SignalRow({ signal, originalSignal, run, notesById, facilitatorLabels, 
       }
     }
   }
-  // the tick box sits outside the details so ticking it does not open the signal
+  const always = isAlwaysIncluded(signal)
+  // the tick box sits outside the details so ticking it does not open the signal.
+  // high scoring signals always go to model 2, so they get an empty slot instead of a tick box
   return <div className={`sd-signal-row${selected ? '' : ' sd-off'}${editMode ? ' sd-edit-mode' : ''}`}>
-    <input className="sd-pick" type="checkbox" checked={selected} disabled={locked} onChange={onToggle} aria-label={`Send to Model 2: ${signal.signal}`} title={locked ? 'Saving selection' : 'Send to Model 2'} />
+    {always
+      ? <span className="sd-pick sd-pick-always" aria-hidden="true" />
+      : <input className="sd-pick" type="checkbox" checked={selected} disabled={locked} onChange={onToggle} aria-label={`Send to Model 2: ${signal.signal}`} title={locked ? 'Saving selection' : 'Send to Model 2'} />}
     <details className="sd-signal">
     <summary title={editMode ? 'Click to edit this signal' : undefined} aria-label={editMode ? `Edit ${signal.signal}` : undefined} onClick={(event) => { if (editMode) { event.preventDefault(); event.currentTarget.focus(); onStartEdit() } }}>
       <span className="sd-rank">{signal.rank}</span>
-      <span className="sd-signal-text">{signal.signal}{signal.manual_edit && <span className="sd-new">Edited</span>}{signal.is_new_candidate && <span className="sd-new">New</span>}{doubts.size > 0 && <span className={open ? 'sd-flag' : 'sd-flag sd-flag-done'} title="Notes behind this signal that were flagged for review">{open ? `${open} to review` : 'Reviewed'}</span>}</span>
+      <span className="sd-signal-text">{signal.signal}{always && <span className="sd-new sd-always" title={`Importance ${ALWAYS_INCLUDED_SCORE} or above, so it always goes to Model 2`}>Always included</span>}{signal.manual_edit && <span className="sd-new">Edited</span>}{signal.is_new_candidate && <span className="sd-new">New</span>}{doubts.size > 0 && <span className={open ? 'sd-flag' : 'sd-flag sd-flag-done'} title="Notes behind this signal that were flagged for review">{open ? `${open} to review` : 'Reviewed'}</span>}</span>
       <span className="sd-score" title="Importance from 1 to 5, set by the model"><span className="sd-score-bar"><span style={{ width: `${(signal.importance_score / 5) * 100}%` }} /></span>{signal.importance_score}</span>
       <span className="sd-counts">{signal.facilitator_count ?? '?'} facilitator{signal.facilitator_count === 1 ? '' : 's'} · {signal.recording_count ?? '?'} recording{signal.recording_count === 1 ? '' : 's'}</span>
     </summary>
@@ -320,11 +324,13 @@ function SignalRow({ signal, originalSignal, run, notesById, facilitatorLabels, 
   </div>
 }
 
-// ticks every signal in a category, shows a dash when only some are ticked
+// ticks every signal in a category, shows a dash when only some are ticked.
+// ids holds only the signals that can be ticked, so a category of always included signals has no box
 function CategoryPick({ ids, selected, onChange, label, locked }) {
   const box = useRef(null)
   const count = ids.filter((id) => selected.has(id)).length
   useEffect(() => { if (box.current) box.current.indeterminate = count > 0 && count < ids.length }, [count, ids.length])
+  if (!ids.length) return <span className="sd-pick sd-pick-always" aria-hidden="true" />
   return <input ref={box} className="sd-pick" type="checkbox" checked={count === ids.length} disabled={locked} onChange={() => onChange(ids, count < ids.length)} aria-label={`Send all of ${label} to Model 2`} title={locked ? 'Saving selection' : 'Send this whole category to Model 2'} />
 }
 
@@ -497,8 +503,10 @@ function Results({ run, previewMode, interrupted, notesById, facilitatorLabels, 
   const selectedIds = sourceSelectedIds
   const selected = new Set(selectedIds)
   const allIds = displayOutput ? selectedIdsFor(displayOutput) : []
-  // the run stores what was left out, so this turns a set of ticked ids back into that list
-  const setSelected = (next) => { if (!locked) onSelectionChange(allIds.filter((id) => !next.has(id))) }
+  const alwaysIds = new Set((displayOutput?.categories || []).flatMap((category) => category.signals).filter(isAlwaysIncluded).map((signal) => signal.signal_id))
+  // the run stores what was left out, so this turns a set of ticked ids back into that list.
+  // always included signals are never stored as left out, so clear all keeps them
+  const setSelected = (next) => { if (!locked) onSelectionChange(allIds.filter((id) => !next.has(id) && !alwaysIds.has(id))) }
   const toggle = (id) => {
     const next = new Set(selected)
     if (next.has(id)) next.delete(id)
@@ -600,7 +608,7 @@ function Results({ run, previewMode, interrupted, notesById, facilitatorLabels, 
       <PossibleMatchesPanel run={run} notesById={notesById} catalogueById={catalogueById} reviewByNote={reviewByNote} edits={edits} onEditChange={onRebuild ? onEditChange : null} />
       {onRebuild && <RebuildCard changes={pendingChanges} unused={unusedChanges} reviewedCount={reviewed.size} canRebuild={!rebuildBlocker && reviewed.size > 0} blocker={rebuildBlocker} onRebuild={onRebuild} />}
       <div className="sd-pickbar">
-        <span>{editMode ? <>Select a signal to edit. Click Edit again to finish.</> : <><strong>{selectedIds.length}</strong> of {allIds.length} signals selected. Confirm to send them to Model 2.</>}</span>
+        <span>{editMode ? <>Select a signal to edit. Click Edit again to finish.</> : <><strong>{selectedIds.length}</strong> of {allIds.length} signals selected. Confirm to send them to Model 2.{alwaysIds.size > 0 && <> Signals with importance {ALWAYS_INCLUDED_SCORE} or above are always included.</>}</>}</span>
         <span className="sd-pickbar-actions">
           <button className="button button-secondary sd-small-button sd-edit-toggle" type="button" aria-pressed={editMode} disabled={locked} onClick={() => setEditMode((current) => !current)}>Edit</button>
           <button className="text-button" type="button" disabled={locked} onClick={() => setSelected(new Set(allIds))}>Select all</button>
@@ -612,7 +620,7 @@ function Results({ run, previewMode, interrupted, notesById, facilitatorLabels, 
         const ids = category.signals.map((signal) => signal.signal_id)
         const kept = ids.filter((id) => selected.has(id)).length
         return <div key={category.category_id} className="sd-category">
-          <div className="sd-category-head"><CategoryPick ids={ids} selected={selected} onChange={setMany} label={category.category} locked={locked} /><span className="sd-cat-id">{category.category_id}</span><h3>{category.category}</h3><span className="sd-muted">{kept} of {ids.length} signal{ids.length === 1 ? '' : 's'} selected</span></div>
+          <div className="sd-category-head"><CategoryPick ids={ids.filter((id) => !alwaysIds.has(id))} selected={selected} onChange={setMany} label={category.category} locked={locked} /><span className="sd-cat-id">{category.category_id}</span><h3>{category.category}</h3><span className="sd-muted">{kept} of {ids.length} signal{ids.length === 1 ? '' : 's'} selected</span></div>
           {category.signals.map((signal) => <SignalRow key={signal.signal_id} signal={signal} originalSignal={originalSignals.get(signal.signal_id) || signal} run={run} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} selected={selected.has(signal.signal_id)} onToggle={() => toggle(signal.signal_id)} reviewByNote={reviewByNote} reviewed={reviewed} locked={locked} editMode={editMode && !locked} editing={editingSignalId === signal.signal_id} onStartEdit={() => setEditingSignalId(signal.signal_id)} onCancelEdit={() => setEditingSignalId(null)} onSaveEdit={onSignalEditChange} />)}
         </div>
       })}

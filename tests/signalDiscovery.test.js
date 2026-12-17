@@ -257,7 +257,8 @@ test('only the chosen signals go to model 2, re-ranked within each category with
   const { selectSignals, selectedIdsFor } = await import('../model1/src/selection.js')
   const sample = JSON.parse(readFileSync('model1/contract/sample_signal_catalogue.json', 'utf8'))
   assert.equal(selectedIdsFor(sample).length, 12)
-  assert.deepEqual(selectedIdsFor(sample, ['SIG-001', 'SIG-005']).slice(0, 3), ['SIG-002', 'SIG-003', 'SIG-004'])
+  // sig-003 and sig-006 score below 4.5, so they can be left out
+  assert.deepEqual(selectedIdsFor(sample, ['SIG-003', 'SIG-006']).slice(0, 4), ['SIG-001', 'SIG-002', 'SIG-004', 'SIG-005'])
 
   // keep SIG-002 and SIG-003 from the first category, nothing from the second, SIG-009 from the third
   const picked = selectSignals(sample, ['SIG-002', 'SIG-003', 'SIG-009'], { selectedAt: '2026-12-14T09:00:00Z' })
@@ -270,6 +271,28 @@ test('only the chosen signals go to model 2, re-ranked within each category with
   assert.equal(picked.output_type, 'communication_signal_catalogue')
   // the original catalogue is left untouched
   assert.equal(sample.categories[0].signals[1].rank, 2)
+})
+
+test('signals scoring 4.5 or above are always selected, even if a run listed them as left out', async () => {
+  const { selectedIdsFor, isAlwaysIncluded, ALWAYS_INCLUDED_SCORE } = await import('../model1/src/selection.js')
+  assert.equal(ALWAYS_INCLUDED_SCORE, 4.5)
+  const catalogue = { categories: [
+    { category_id: 'CAT-01', signals: [{ signal_id: 'SIG-001', importance_score: 4.8 }, { signal_id: 'SIG-002', importance_score: 4.5 }] },
+    { category_id: 'CAT-02', signals: [{ signal_id: 'SIG-003', importance_score: 4.4 }, { signal_id: 'SIG-004', importance_score: 3 }] },
+  ] }
+  assert.deepEqual(catalogue.categories.flatMap((c) => c.signals).map(isAlwaysIncluded), [true, true, false, false])
+  // trying to leave out everything only removes the ones below 4.5
+  assert.deepEqual(selectedIdsFor(catalogue, ['SIG-001', 'SIG-002', 'SIG-003', 'SIG-004']), ['SIG-001', 'SIG-002'])
+  assert.deepEqual(selectedIdsFor(catalogue, ['SIG-004']), ['SIG-001', 'SIG-002', 'SIG-003'])
+  // a missing score is treated as not always included
+  assert.equal(isAlwaysIncluded({ signal_id: 'SIG-009' }), false)
+})
+
+test('the saved run list counts always included signals as selected', async () => {
+  const { summariseRun } = await import('../src/signalDiscovery/runStore.js')
+  const run = { id: 'r1', output: { categories: [{ signals: [{ signal_id: 'SIG-001', importance_score: 4.9 }, { signal_id: 'SIG-002', importance_score: 3.1 }] }] }, excluded_signal_ids: ['SIG-001', 'SIG-002'] }
+  assert.equal(summariseRun(run).selected_count, 1)
+  assert.equal(summariseRun(run).signal_count, 2)
 })
 
 test('notes are flagged for review with the reason, and linked features count as agreeing', async () => {
