@@ -53,9 +53,14 @@ export default function ContextStep({ previewMode, selected, onSelect, includeMa
     <label className="sd-toggle sd-context-master"><input type="checkbox" checked={includeMaster} onChange={(event) => onIncludeMasterChange(event.target.checked)} disabled={disabled} /> Include master context</label>
     {includeMaster && <div className="sd-context-master-details">
       <h3 className="sd-subhead">Master feature list</h3>
-      {catalogue
-        ? <div className="sd-catalogue"><strong>Master feature list available</strong></div>
-        : <p className="sd-muted">Loading the feature list...</p>}
+      {/* same green, yellow and red pills as step 1, so ready looks the same everywhere */}
+      <div className="sd-catalogue">
+        {catalogue
+          ? <><span className="sd-light sd-light-ok">Available</span><span>{catalogue.features.length} features</span></>
+          : catalogueError
+            ? <span className="sd-light sd-light-bad">Not loaded</span>
+            : <span className="sd-light sd-light-wait">Loading...</span>}
+      </div>
       {catalogueError && <div className="upload-error" role="alert">{catalogueError}</div>}
     </div>}
     <div className="sd-context-toolbar">
