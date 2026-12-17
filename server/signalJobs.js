@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { runModel1 } from '../model1/src/core.js'
+import { beginRun, executeRun } from '../model1/src/jobRun.js'
 import { createDirectSoclaasClient, loadSoclaasConfig } from './soclaas.js'
 
 const DEFAULT_DIR = join(process.cwd(), 'model1/output/signal-discovery-jobs')
@@ -45,37 +45,8 @@ export function createSignalJobs({ dir = DEFAULT_DIR, clientFactory = () => crea
       .sort((a, b) => String(b.run.created_at).localeCompare(String(a.run.created_at)))
   }
   async function execute(job, client, controller) {
-    const { run, notes, catalogue } = job
-    const notesById = new Map(notes.map((note) => [note.note_id, note]))
-    const reuse = (saved) => new Map(Object.values(saved || {}).filter((tag) => !tag.error && notesById.has(tag.note_id)).map((tag) => [tag.note_id, { ...tag, text: notesById.get(tag.note_id).text }]))
-    const done = reuse(run.tags)
-    const persist = () => { run.updated_at = new Date().toISOString(); save(job) }
-    const record = (field, tag, index, total) => {
-      const { text, ...saved } = tag
-      run[field][tag.note_id] = saved
-      job.progress = { ...job.progress, done: index + 1, total, lastTag: saved }
-      persist()
-    }
-    try {
-      const result = await runModel1(client, {
-        catalogue, notes, model: run.config.model, synthesisModel: run.config.synthesisModel,
-        runId: run.id, generatedBy: 'ARTiculate Signal Discovery (Model 1 in the app)',
-        dataStatus: run.config.dataStatus, inputs: { catalogue: run.config.catalogue, annotations: run.config.annotations }, reviewedFrom: run.config.reviewedFrom || null, versionFrom: run.config.versionFrom || null,
-        done, signal: controller.signal, onTagged: (tag, i, total) => record('tags', tag, i, total),
-        progress: (message, stage) => {
-          run.stage = stage
-          job.progress = { ...job.progress, stage, message: message.trim() }
-          persist()
-        },
-      })
-      Object.assign(run, { output: result.catalogue, review: result.reviewItems, runLog: result.runLog, totals: result.counted.totals, status: 'done' })
-    } catch (error) {
-      run.status = error.name === 'AbortError' ? 'stopped' : 'failed'
-      run.error = error.name === 'AbortError' ? null : error.message
-    } finally {
-      job.progress = { ...job.progress, stage: run.status, message: run.error || '' }
-      try { persist() } finally { if (active?.id === run.id) active = null }
-    }
+    try { await executeRun(job, client, { signal: controller.signal, persist: () => save(job) }) }
+    finally { if (active?.id === job.run.id) active = null }
   }
   function start({ run, notes, catalogue }) {
     if (active) throw new Error('A run is already in progress.')
@@ -92,14 +63,7 @@ export function createSignalJobs({ dir = DEFAULT_DIR, clientFactory = () => crea
       job = { run, notes, catalogue }
     }
     const client = clientFactory()
-    // Preserve any earlier second-pass data, but never run or use that pass on resume.
-    if (run.config.checkModel) run.legacy_check_model = run.config.checkModel
-    delete run.config.checkModel
-    if (run.checks && Object.keys(run.checks).length) run.legacy_checks = run.checks
-    delete run.checks
-    run.tags ||= {}; run.status = 'running'; run.error = null
-    run.updated_at = new Date().toISOString()
-    job.progress = { runId: run.id, stage: 'tagging', message: 'Connecting to SOCLAAS...', done: Object.keys(run.tags).length, total: notes.length, lastTag: null }
+    job.progress = beginRun(run, notes)
     const controller = new AbortController()
     active = { id: run.id, controller }
     try { save(job) } catch (error) { active = null; throw error }
