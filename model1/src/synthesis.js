@@ -104,9 +104,9 @@ async function groupItems(client, { model, catalogue, items, options, think, log
   }))
 }
 
-async function writeSignals(client, { model, category, items, options, think, log, warnings, signal }) {
+async function writeSignals(client, { model, catalogue, category, items, options, think, log, warnings, signal }) {
   const keys = items.map((item) => item.key)
-  const system = signalSystemPrompt()
+  const system = signalSystemPrompt(catalogue)
   const user = signalUserPrompt(category, items)
   const entry = { step: 'signals', category: category.category, system, user, attempts: [] }
   log.push(entry)
@@ -225,7 +225,7 @@ export async function synthesise(client, { model, catalogue, items, options, thi
   for (const group of groups) {
     const groupItemsList = group.item_keys.map((key) => itemByKey.get(key))
     progress(`  writing signals for "${group.category}" (${groupItemsList.length} item(s))...`)
-    const signals = await writeSignals(client, { model, category: group, items: groupItemsList, options, think, log, warnings, signal })
+    const signals = await writeSignals(client, { model, catalogue, category: group, items: groupItemsList, options, think, log, warnings, signal })
     categories.push({ category: group.category, description: group.description, signals })
   }
   return { catalogue: assembleSignalCatalogue({ categories, items, meta }), log, warnings, groups }
