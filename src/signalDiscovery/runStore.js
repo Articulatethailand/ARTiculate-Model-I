@@ -18,6 +18,12 @@ export function newRunId(date = new Date()) {
   return `${date.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)}-${Math.random().toString(36).slice(2, 6)}`
 }
 
+// a run has a tagging model and a signal-writing model. they are usually the same, so the name shows once
+export function modelLabel({ tagging_model: tagging, synthesis_model: synthesis }) {
+  if (!synthesis || synthesis === tagging) return tagging
+  return `${tagging} (tagging) + ${synthesis} (signals)`
+}
+
 export function summariseRun(run) {
   return {
     id: run.id,

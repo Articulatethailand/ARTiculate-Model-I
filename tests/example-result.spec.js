@@ -11,8 +11,11 @@ test('the bundled synthetic result can be viewed and downloaded without an API k
   await page.getByRole('button', { name: 'Signal Discovery' }).click()
   // step 1 describes the ai service in general terms, so it stays right if the provider changes
   const step1 = page.locator('.sd-card').filter({ hasText: 'Check the AI connection' })
-  await expect(step1).toContainText('to an external AI service for analysis')
+  await expect(step1.locator('.sd-help').first()).toHaveText('Signal Discovery sends facilitator notes and the feature list to an external AI service for analysis.')
   await expect(step1).not.toContainText('SOCLAAS')
+  // the example used one model for both steps, so its name shows once
+  await expect(page.locator('.sd-run-meta').first()).toContainText('deepseek-v4.1-flash')
+  await expect(page.locator('.sd-run-meta').first()).not.toContainText('+')
   await expect(page.getByRole('button', { name: /Example result.*52 synthetic notes/ })).toBeVisible()
   await expect(page.getByText('No API key is needed to view or download it.')).toBeVisible()
   await expect(page.getByText('It was generated before the second pass was removed.', { exact: false })).toBeVisible()

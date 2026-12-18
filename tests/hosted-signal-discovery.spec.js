@@ -35,7 +35,7 @@ test('a hosted run goes through the relay in this tab and finishes', async ({ co
   const { calls } = await fakeRelay(context, { delayMs: 30 })
   await page.goto('/tests/fixtures/researcher.html')
   await page.getByRole('button', { name: 'Signal Discovery' }).click()
-  await expect(page.getByText('The API key stays on the server')).toBeVisible()
+  await expect(page.getByText('Signal Discovery sends facilitator notes and the feature list to an external AI service for analysis.')).toBeVisible()
   await page.getByLabel('Sample notes (fake)').check()
   await page.getByRole('button', { name: /Find signals/ }).click()
   await expect(page.getByText('Keep this tab open until the run finishes.')).toBeVisible()

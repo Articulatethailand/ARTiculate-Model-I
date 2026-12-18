@@ -20,7 +20,7 @@ import { loadAppSessions } from './appData.js'
 import { builtInCatalogue, readSavedCatalogue, sha256Hex } from './catalogueSource.js'
 // the feature list ships with the app, read as text so its hash matches the file
 import builtInCatalogueText from '../../model1/catalogue/feature_catalogue.json?raw'
-import { deleteRun, listRuns, newRunId, readRun, saveRun, summariseRun } from './runStore.js'
+import { deleteRun, listRuns, modelLabel, newRunId, readRun, saveRun, summariseRun } from './runStore.js'
 import { activeRunId, deleteServerRun, startRun, stopRun, subscribe } from './runner.js'
 import { importRunFiles } from './importRun.js'
 import ContextStep from './ContextStep.jsx'
@@ -113,7 +113,7 @@ function ComputerCheck({ api, onCheck }) {
       <div><div className="section-kicker">STEP 1</div><h2>Check the AI connection</h2></div>
       <span className={`sd-light ${api.status === 'ready' ? 'sd-light-ok' : api.status === 'checking' ? 'sd-light-wait' : 'sd-light-bad'}`}>{api.status === 'ready' ? 'Configured' : api.status === 'checking' ? 'Checking...' : 'Not ready'}</span>
     </div>
-    <p className="sd-help">Signal Discovery sends facilitator notes and the feature list to an external AI service for analysis. {isHosted() ? 'The API key stays on the server and is never sent to your browser.' : 'The API key stays on this computer.'} Check that the notes are approved for this use.</p>
+    <p className="sd-help">Signal Discovery sends facilitator notes and the feature list to an external AI service for analysis.</p>
     {api.status === 'ready' && <p className="sd-help">Configured model: <strong>{api.model}</strong>. API access is checked when the run starts.</p>}
     {api.status === 'error' && <div className="sd-fix">{api.error}</div>}
     <button className="button button-secondary" type="button" onClick={onCheck}>Check again</button>
@@ -552,7 +552,7 @@ function Results({ run, previewMode, interrupted, notesById, facilitatorLabels, 
     <div className="sd-results-head">
       <div>
         <h2>{run.label}</h2>
-        <div className="sd-run-meta"><StatusBadge status={status} /><span>{new Date(run.created_at).toLocaleString()}</span>{provenance.tagging_model && <span>{provenance.tagging_model} + {provenance.synthesis_model}</span>}</div>
+        <div className="sd-run-meta"><StatusBadge status={status} /><span>{new Date(run.created_at).toLocaleString()}</span>{provenance.tagging_model && <span>{modelLabel(provenance)}</span>}</div>
       </div>
       <div className="dashboard-actions">
         {(status === 'stopped' || status === 'failed' || status === 'interrupted') && <button className="button button-primary" type="button" disabled={!canResume || locked} onClick={onResume}>Resume</button>}
