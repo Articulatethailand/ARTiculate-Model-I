@@ -20,7 +20,7 @@ import { loadAppSessions } from './appData.js'
 import { builtInCatalogue, readSavedCatalogue, sha256Hex } from './catalogueSource.js'
 // the feature list ships with the app, read as text so its hash matches the file
 import builtInCatalogueText from '../../model1/catalogue/feature_catalogue.json?raw'
-import { deleteRun, listRuns, newRunId, readRun, saveRun, summariseRun } from './runStore.js'
+import { deleteRun, listRuns, modelLabel, newRunId, readRun, saveRun, summariseRun } from './runStore.js'
 import { activeRunId, deleteServerRun, startRun, stopRun, subscribe } from './runner.js'
 import { importRunFiles } from './importRun.js'
 import ContextStep from './ContextStep.jsx'
@@ -113,7 +113,7 @@ function ComputerCheck({ api, onCheck }) {
       <div><div className="section-kicker">STEP 1</div><h2>Check the AI connection</h2></div>
       <span className={`sd-light ${api.status === 'ready' ? 'sd-light-ok' : api.status === 'checking' ? 'sd-light-wait' : 'sd-light-bad'}`}>{api.status === 'ready' ? 'Configured' : api.status === 'checking' ? 'Checking...' : 'Not ready'}</span>
     </div>
-    <p className="sd-help">Signal Discovery sends facilitator notes and the feature list to SOCLAAS for analysis. {isHosted() ? 'The API key stays on the server and is never sent to your browser.' : 'The API key stays on this computer.'} Check that the notes are approved for this use.</p>
+    <p className="sd-help">Signal Discovery sends facilitator notes and the feature list to an external AI service for analysis.</p>
     {api.status === 'ready' && <p className="sd-help">Configured model: <strong>{api.model}</strong>. API access is checked when the run starts.</p>}
     {api.status === 'error' && <div className="sd-fix">{api.error}</div>}
     <button className="button button-secondary" type="button" onClick={onCheck}>Check again</button>
@@ -552,7 +552,7 @@ function Results({ run, previewMode, interrupted, notesById, facilitatorLabels, 
     <div className="sd-results-head">
       <div>
         <h2>{run.label}</h2>
-        <div className="sd-run-meta"><StatusBadge status={status} /><span>{new Date(run.created_at).toLocaleString()}</span>{provenance.tagging_model && <span>{provenance.tagging_model} + {provenance.synthesis_model}</span>}</div>
+        <div className="sd-run-meta"><StatusBadge status={status} /><span>{new Date(run.created_at).toLocaleString()}</span>{provenance.tagging_model && <span>{modelLabel(provenance)}</span>}</div>
       </div>
       <div className="dashboard-actions">
         {(status === 'stopped' || status === 'failed' || status === 'interrupted') && <button className="button button-primary" type="button" disabled={!canResume || locked} onClick={onResume}>Resume</button>}
@@ -730,7 +730,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   const catalogueById = useMemo(() => new Map((selectedRun?.catalogue_snapshot?.features || catalogue?.features || []).map((feature) => [feature.id, feature])), [selectedRun, catalogue])
 
   const blockers = [
-    api.status !== 'ready' && 'Configure the SOCLAAS connection (step 1).',
+    api.status !== 'ready' && 'Set up the AI connection (step 1).',
     includeMaster && !catalogue && 'Load the master feature list (step 2).',
     !includeMaster && !optionalContext && 'Include the master context or select an imported context (step 2).',
     contextPending && 'Save or cancel the imported context (step 2).',
@@ -850,7 +850,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   function onResume() {
     const run = readRun(selectedRun.id)
     if ([run.config.model, run.config.synthesisModel].filter(Boolean).some((model) => model !== api.model)) {
-      setInputError('This run used a different model. Start a new run with the configured SOCLAAS model.')
+      setInputError('This run used a different AI model. Start a new run with the configured model.')
       return
     }
     // Older browser runs may have used a locally uploaded master before snapshots were added.
@@ -898,7 +898,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   }
 
   const rebuildBlocker = [
-    api.status !== 'ready' && 'Configure the SOCLAAS connection (step 1) to rebuild.',
+    api.status !== 'ready' && 'Set up the AI connection (step 1) to rebuild.',
     running && 'Wait for the current run to finish before rebuilding.',
     !(selectedRun?.catalogue_snapshot || catalogue) && 'Load the feature list (step 2) to rebuild.',
   ].filter(Boolean)[0] || ''

@@ -288,6 +288,14 @@ test('signals scoring 4.5 or above are always selected, even if a run listed the
   assert.equal(isAlwaysIncluded({ signal_id: 'SIG-009' }), false)
 })
 
+test('a run shows its model once when tagging and signal writing used the same one', async () => {
+  const { modelLabel } = await import('../src/signalDiscovery/runStore.js')
+  assert.equal(modelLabel({ tagging_model: 'deepseek-v4.1-flash', synthesis_model: 'deepseek-v4.1-flash' }), 'deepseek-v4.1-flash')
+  assert.equal(modelLabel({ tagging_model: 'qwen3:8b', synthesis_model: 'qwen3.5:4b' }), 'qwen3:8b (tagging) + qwen3.5:4b (signals)')
+  // older runs may only have saved the tagging model
+  assert.equal(modelLabel({ tagging_model: 'qwen3:8b' }), 'qwen3:8b')
+})
+
 test('the saved run list counts always included signals as selected', async () => {
   const { summariseRun } = await import('../src/signalDiscovery/runStore.js')
   const run = { id: 'r1', output: { categories: [{ signals: [{ signal_id: 'SIG-001', importance_score: 4.9 }, { signal_id: 'SIG-002', importance_score: 3.1 }] }] }, excluded_signal_ids: ['SIG-001', 'SIG-002'] }
