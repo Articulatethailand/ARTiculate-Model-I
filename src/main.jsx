@@ -286,17 +286,23 @@ const AUTOSAVE_DELAY_MS = 1000
 // Tests can lengthen or shorten the delay.
 const autosaveDelay = () => Number(window.__ARTICULATE_AUTOSAVE_MS__) || AUTOSAVE_DELAY_MS
 
+function EyeIcon({ crossed }) {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{crossed && <path d="M4 4l16 16" />}</svg>
+}
+
 function AuthScreen({ onSignIn, onSignUp, error, loading }) {
   const [mode, setMode] = useState('signin')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [signUpState, setSignUpState] = useState({ busy: false, error: '', sent: false })
   const signingUp = mode === 'signup'
 
   function switchMode(next) {
     setMode(next)
     setPassword('')
+    setShowPassword(false)
     setSignUpState({ busy: false, error: '', sent: false })
   }
 
@@ -312,7 +318,7 @@ function AuthScreen({ onSignIn, onSignUp, error, loading }) {
 
   const shownError = signingUp ? signUpState.error : error
   const busy = signingUp ? signUpState.busy : loading
-  return <div className="auth-shell"><form className="auth-card" onSubmit={submit}><BrandLockup auth /><h1>{signingUp ? 'Create your account' : 'Welcome back'}</h1><p className="auth-copy">{signingUp ? 'New accounts start as new facilitators. An admin can change your role.' : 'Sign in to the shared workspace.'}</p>{shownError && <div className="auth-error" role="alert">{shownError}</div>}{signingUp && <label className="auth-field">Name<input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={120} required /></label>}<label className="auth-field">Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete={signingUp ? 'email' : 'username'} required /></label><label className="auth-field">Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={signingUp ? 'new-password' : 'current-password'} minLength={signingUp ? MIN_PASSWORD_LENGTH : undefined} required />{signingUp && <span className="auth-hint">At least {MIN_PASSWORD_LENGTH} characters.</span>}</label><button className="button button-primary auth-submit" type="submit" disabled={busy}>{signingUp ? (busy ? 'Creating account…' : 'Create account') : (busy ? 'Signing in…' : 'Sign in')}</button><p className="auth-switch">{signingUp ? 'Already have an account?' : 'New here?'} <button className="text-button" type="button" onClick={() => switchMode(signingUp ? 'signin' : 'signup')}>{signingUp ? 'Sign in' : 'Create an account'}</button></p></form></div>
+  return <div className="auth-shell"><form className="auth-card" onSubmit={submit}><BrandLockup auth /><h1>{signingUp ? 'Create your account' : 'Welcome back'}</h1><p className="auth-copy">{signingUp ? 'New accounts start as new facilitators. An admin can change your role.' : 'Sign in to the shared workspace.'}</p>{shownError && <div className="auth-error" role="alert">{shownError}</div>}{signingUp && <label className="auth-field">Name<input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={120} required /></label>}<label className="auth-field">Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete={signingUp ? 'email' : 'username'} required /></label><div className="auth-field"><label htmlFor="auth-password">Password</label><div className="auth-password"><input id="auth-password" type={showPassword ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={signingUp ? 'new-password' : 'current-password'} minLength={signingUp ? MIN_PASSWORD_LENGTH : undefined} required /><button className="auth-reveal" type="button" onClick={() => setShowPassword((shown) => !shown)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} title={showPassword ? 'Hide password' : 'Show password'}><EyeIcon crossed={showPassword} /></button></div>{signingUp && <span className="auth-hint">At least {MIN_PASSWORD_LENGTH} characters.</span>}</div><button className="button button-primary auth-submit" type="submit" disabled={busy}>{signingUp ? (busy ? 'Creating account…' : 'Create account') : (busy ? 'Signing in…' : 'Sign in')}</button><p className="auth-switch">{signingUp ? 'Already have an account?' : 'New here?'} <button className="text-button" type="button" onClick={() => switchMode(signingUp ? 'signin' : 'signup')}>{signingUp ? 'Sign in' : 'Create an account'}</button></p></form></div>
 }
 
 const PREVIEW_PEOPLE = [
