@@ -139,10 +139,10 @@ test('sign-up sends the name and asks the person to confirm their email', async 
   await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
   await page.getByLabel('Name').fill('Synthetic Person')
   await page.getByLabel('Email').fill('synthetic.person@example.test')
-  await page.getByLabel('Password').fill('short')
+  await page.getByLabel('Password', { exact: true }).fill('short')
   await page.getByRole('button', { name: 'Create account' }).click()
   expect(await page.evaluate(() => window.syntheticSignUps.length)).toBe(0)
-  await page.getByLabel('Password').fill('long-enough-password')
+  await page.getByLabel('Password', { exact: true }).fill('long-enough-password')
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible()
   const [request] = await page.evaluate(() => window.syntheticSignUps)
@@ -152,11 +152,11 @@ test('sign-up sends the name and asks the person to confirm their email', async 
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
 })
 
-test('a failed sign-in keeps the email and clears only the password', async ({ page }) => {
+test('a failed sign-in keeps the email and clears only the password, and the eye button shows the password', async ({ page }) => {
   await mockBackend(page, { configured: true })
   await page.goto('/')
   const email = page.getByRole('textbox', { name: 'Email' })
-  const password = page.getByLabel('Password')
+  const password = page.getByLabel('Password', { exact: true })
   await email.fill('someone@example.test')
   await password.fill('wrong-password')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
@@ -167,7 +167,13 @@ test('a failed sign-in keeps the email and clears only the password', async ({ p
   await expect(email).toHaveValue('someone@example.test')
   await expect(password).toHaveValue('')
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled()
-  // No show-password control is offered.
-  await expect(page.getByRole('button', { name: /show password/i })).toHaveCount(0)
+  // The eye button shows and hides what is typed.
+  await password.fill('typed-secret')
+  await expect(password).toHaveAttribute('type', 'password')
+  await page.getByRole('button', { name: 'Show password' }).click()
+  await expect(password).toHaveAttribute('type', 'text')
+  await expect(password).toHaveValue('typed-secret')
+  await expect(page.getByRole('button', { name: 'Hide password' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Hide password' }).click()
   await expect(password).toHaveAttribute('type', 'password')
 })
