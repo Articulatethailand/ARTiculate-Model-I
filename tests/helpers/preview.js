@@ -5,6 +5,8 @@ export const secondRecording = 'demo-recording-002'
 export const storageKey = `articulate-preview-session-${firstRecording}`
 
 export async function blockExternalRequests(page) {
+  // Most tests check unsaved states, so autosave waits a minute unless a test sets a shorter delay first.
+  await page.addInitScript(() => { if (window.__ARTICULATE_AUTOSAVE_MS__ === undefined) window.__ARTICULATE_AUTOSAVE_MS__ = 60000 })
   // This suite uses synthetic local data only. Block all non-local requests.
   await page.route('**/*', route => {
     const url = new URL(route.request().url())
