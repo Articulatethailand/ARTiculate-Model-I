@@ -37,8 +37,20 @@ export async function submitScores(preview,recordingId,facilitatorId,rubric,raw,
   const db=read();if(db.assessments.some(r=>r.recording_id===recordingId&&r.facilitator_id===facilitatorId&&r.rubric_id===rubric.id))throw new Error('Scores already submitted for this video and rubric')
   const id=crypto.randomUUID(), totals=totalScore(rubric,scores);db.assessments.push({id,recording_id:recordingId,facilitator_id:facilitatorId,rubric_id:rubric.id,scores,total_score:totals.total,max_score:totals.max,assessment_type:assessmentTypeForRole(facilitatorRole),type_source:'preview_role',created_at:new Date().toISOString()});write(db);return id
 }
+// Display names for the facilitators and reviewers on screen, 100 IDs per request.
+// Names are only for display, so a failed lookup leaves the IDs showing.
+async function getPeopleNames(ids){
+  const unique=[...new Set(ids.filter(Boolean))],names={}
+  try{
+    for(let offset=0;offset<unique.length;offset+=100){
+      const part=unique.slice(offset,offset+100)
+      for(const p of await fetchAllRows(()=>supabase.from('profiles').select('id,display_name,email').in('id',part).order('id')))if(p.display_name||p.email)names[p.id]=p.display_name||p.email
+    }
+  }catch{return {}}
+  return names
+}
 export async function getVideoAssessments(preview,recordingId){
-  if(preview){const db=read();return {rows:db.assessments.filter(r=>r.recording_id===recordingId),rubrics:db.rubrics,usage:db.usage,reviews:db.reviews||[]}}
+  if(preview){const db=read();return {rows:db.assessments.filter(r=>r.recording_id===recordingId),rubrics:db.rubrics,usage:db.usage,reviews:db.reviews||[],people:{}}}
   const rows=await fetchAllRows(()=>supabase.from('rubric_assessments').select('*').eq('recording_id',recordingId).order('created_at').order('id'))
   // Keep UUID filters short enough for API/proxy URL limits, and page each group.
   const usage=[]
@@ -51,7 +63,8 @@ export async function getVideoAssessments(preview,recordingId){
     const ids=rows.slice(offset,offset+100).map(r=>r.id)
     reviews.push(...await fetchAllRows(()=>supabase.from('model2_review_decisions').select('*').in('assessment_id',ids).order('reviewed_at',{ascending:false}).order('id',{ascending:false})))
   }
-  return {rows,rubrics:await getRubrics(false),usage,reviews}
+  const people=await getPeopleNames([...rows.map(r=>r.facilitator_id),...reviews.map(r=>r.reviewed_by)])
+  return {rows,rubrics:await getRubrics(false),usage,reviews,people}
 }
 export async function markUsage(preview,ids,kind){
   if(ids.length>MODEL2_BATCH_LIMIT)throw new Error(`Select at most ${MODEL2_BATCH_LIMIT} assessments per action`)

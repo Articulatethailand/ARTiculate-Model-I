@@ -3,11 +3,11 @@ import { blockExternalRequests } from './preview.js'
 export const scoringRubric = { id: 'rubric-1', name: 'Synthetic rubric', version: '1', components: [{ id: 'C1', label: 'Synthetic criterion', max: 5 }] }
 
 // A bounded, failure-injectable API stand-in. No requests reach Supabase.
-export async function mockScoringBackend(page, { rows = [], rubrics = [scoringRubric], usage = [], serverLimit = 1000 } = {}) {
+export async function mockScoringBackend(page, { rows = [], rubrics = [scoringRubric], usage = [], reviews = [], people = [], serverLimit = 1000 } = {}) {
   await blockExternalRequests(page)
   await page.addInitScript(state => {
     window.scoringBackend = { ...state, calls: [], writes: [], failWrites: false, failReads: false, failAfterWrite: false, failAt: null }
-  }, { rows, rubrics, usage, serverLimit })
+  }, { rows, rubrics, usage, reviews, people, serverLimit })
   await page.route('**/src/lib/supabaseClient.js', route => route.fulfill({
     contentType: 'application/javascript',
     body: `
@@ -19,7 +19,7 @@ export async function mockScoringBackend(page, { rows = [], rubrics = [scoringRu
         from(table) {
           const db = window.scoringBackend, filters = [], orders = [];
           let ids = null;
-          const source = () => table === 'recordings' ? [recording] : table === 'scoring_rubrics' ? db.rubrics : table === 'rubric_assessments' ? db.rows : table === 'model2_usage' ? db.usage : [];
+          const source = () => table === 'recordings' ? [recording] : table === 'scoring_rubrics' ? db.rubrics : table === 'rubric_assessments' ? db.rows : table === 'model2_usage' ? db.usage : table === 'model2_review_decisions' ? db.reviews : table === 'profiles' ? db.people : [];
           const query = {
             select() { return query },
             eq(key, value) { filters.push([key, value]); return query },
