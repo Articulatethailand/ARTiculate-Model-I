@@ -1,0 +1,1150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARTiculate User Guide</title>
+<meta name="description" content="How to use ARTiculate: writing notes on role-play recordings, scoring them with a checklist, finding signals (Model 1) and checking new facilitators (Model 2).">
+<style>
+:root {
+  --ink: #16233f;
+  --ink-soft: #46546f;
+  --muted: #5d6a82;
+  --line: #dfe4ee;
+  --bg: #ffffff;
+  --bg-soft: #f5f7fb;
+  --brand: #2f4f99;
+  --brand-soft: #e8eefa;
+  --note: #2f5fb3; --note-bg: #edf3fd;
+  --tip: #1f7a4d; --tip-bg: #eaf6ef;
+  --warn: #9a5b00; --warn-bg: #fff5e3;
+  --danger: #a3261f; --danger-bg: #fdeceb;
+  --r-new: #0e6e74; --r-new-bg: #e3f4f4;
+  --r-expert: #6b3fa0; --r-expert-bg: #f1ebf9;
+  --r-res: #2f4f99; --r-res-bg: #e8eefa;
+  --r-admin: #8a4b0f; --r-admin-bg: #fbefe2;
+  --sidebar: 280px;
+  --content: 800px;
+  --radius: 10px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--brand); text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid #8fb0ef; outline-offset: 2px; border-radius: 4px; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 6px; z-index: 100; }
+.skip:focus { left: 8px; }
+
+/* Layout */
+.layout { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); min-height: 100vh; }
+.sidebar {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  border-right: 1px solid var(--line); background: var(--bg-soft); padding: 28px 18px 40px;
+}
+.brand { display: flex; align-items: center; gap: 10px; margin: 0 6px 22px; color: var(--ink); text-decoration: none; }
+.brand-mark { width: 34px; height: 34px; border-radius: 9px; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 18px; }
+.brand strong { display: block; font-size: 17px; line-height: 1.2; }
+.brand span { font-size: 13px; color: var(--muted); }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc > ol > li { margin: 1px 0; }
+.toc a { display: flex; gap: 8px; padding: 6px 10px; border-radius: 7px; color: var(--ink-soft); text-decoration: none; font-size: 14.5px; line-height: 1.4; }
+.toc a:hover { background: #e9edf5; color: var(--ink); }
+.toc a .n { color: var(--muted); min-width: 1.9em; font-variant-numeric: tabular-nums; }
+.toc ol ol a { padding-left: 38px; font-size: 13.5px; }
+.toc a.active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+.toc a.active .n { color: var(--brand); }
+.menu-button { display: none; }
+
+main { padding: 48px 40px 96px; }
+.content { max-width: var(--content); margin: 0 auto; }
+
+/* Type */
+h1 { font-size: 40px; line-height: 1.15; margin: 0 0 12px; letter-spacing: -0.01em; }
+h2 { font-size: 28px; line-height: 1.25; margin: 72px 0 14px; padding-top: 8px; border-top: 1px solid var(--line); padding-top: 28px; letter-spacing: -0.005em; }
+h3 { font-size: 21px; line-height: 1.3; margin: 44px 0 10px; }
+h4 { font-size: 17px; margin: 28px 0 8px; }
+h2 .num, h3 .num { color: var(--brand); margin-right: 8px; font-variant-numeric: tabular-nums; }
+p, ul, ol, table, figure, .callout, dl { margin: 0 0 16px; }
+li { margin: 4px 0; }
+li > ul, li > ol { margin: 6px 0; }
+.lede { font-size: 19px; color: var(--ink-soft); margin-bottom: 20px; }
+.subtle { color: var(--muted); font-size: 14.5px; }
+kbd { font-family: var(--mono); font-size: 13px; background: var(--bg-soft); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; }
+.ui { font-weight: 650; color: var(--ink); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; font-size: 0.95em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.msg { font-style: italic; color: var(--ink); }
+abbr[title], a.term { text-decoration: underline dotted; text-decoration-color: #8a97b0; }
+a.term { color: inherit; }
+a.term:hover { color: var(--brand); text-decoration-style: solid; }
+
+/* Role badges */
+.roles { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 16px; }
+.role { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
+.role::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.role-new { color: var(--r-new); background: var(--r-new-bg); border-color: #bfe2e3; }
+.role-expert { color: var(--r-expert); background: var(--r-expert-bg); border-color: #dccdf0; }
+.role-res { color: var(--r-res); background: var(--r-res-bg); border-color: #cbd8f2; }
+.role-admin { color: var(--r-admin); background: var(--r-admin-bg); border-color: #f0d5b8; }
+.roles.inline { display: inline-flex; margin: 0; vertical-align: middle; }
+
+/* Feature meta block */
+.meta { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; }
+.meta dt { font-weight: 700; }
+.meta dd { margin: 0; }
+.label { font-weight: 700; margin: 20px 0 8px; }
+
+/* Callouts */
+.callout { border: 1px solid; border-left-width: 5px; border-radius: var(--radius); padding: 12px 16px 12px 16px; }
+.callout > :last-child { margin-bottom: 0; }
+.callout-title { display: flex; align-items: center; gap: 8px; font-weight: 750; margin-bottom: 4px; }
+.callout-title svg { flex: none; }
+.callout.note { background: var(--note-bg); border-color: #c7d7f3; border-left-color: var(--note); }
+.callout.note .callout-title { color: var(--note); }
+.callout.tip { background: var(--tip-bg); border-color: #c5e5d2; border-left-color: var(--tip); }
+.callout.tip .callout-title { color: var(--tip); }
+.callout.warning { background: var(--warn-bg); border-color: #f2d9a8; border-left-color: var(--warn); }
+.callout.warning .callout-title { color: var(--warn); }
+
+/* Figures */
+figure { margin: 8px 0 24px; }
+figure .shot { display: block; position: relative; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--bg-soft); cursor: zoom-in; }
+figure .shot img { display: block; width: 100%; height: auto; }
+figure .shot.narrow { max-width: 420px; }
+figure .shot.medium { max-width: 600px; }
+figcaption { font-style: italic; color: var(--muted); font-size: 14.5px; margin-top: 8px; }
+.placeholder { border: 2px dashed #c9a24d; background: var(--warn-bg); color: var(--warn); border-radius: var(--radius); padding: 28px; text-align: center; font-weight: 700; }
+
+/* Numbered markers on screenshots */
+.marker { position: absolute; border: 2.5px solid #e4572e; border-radius: 6px; pointer-events: none; }
+.marker b {
+  position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; border-radius: 50%;
+  background: #e4572e; color: #fff; font: 700 13px/24px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff;
+}
+ol.legend { counter-reset: m; list-style: none; padding: 0; }
+ol.legend > li { counter-increment: m; position: relative; padding-left: 36px; margin: 8px 0; }
+ol.legend > li::before { content: counter(m); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%; background: #e4572e; color: #fff; font: 700 13px/24px system-ui, sans-serif; text-align: center; }
+
+/* Steps */
+ol.steps { padding-left: 0; list-style: none; counter-reset: s; }
+ol.steps > li { counter-increment: s; position: relative; padding-left: 40px; margin: 12px 0; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-weight: 750; display: grid; place-items: center; font-size: 14px; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; margin: 0 0 20px; border: 1px solid var(--line); border-radius: var(--radius); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 0; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+thead th { background: var(--bg-soft); font-weight: 700; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 600; }
+table.plain td:first-child { font-weight: 400; }
+
+/* Workflow diagram */
+.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 24px; counter-reset: f; list-style: none; padding: 0; }
+.flow li { position: relative; margin: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 16px 14px 14px; counter-increment: f; }
+.flow li::before { content: "Step " counter(f); display: block; font-size: 12px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.flow li:not(:last-child)::after { content: ""; position: absolute; right: -12px; top: 50%; width: 10px; height: 10px; border-top: 2.5px solid #9aa6bd; border-right: 2.5px solid #9aa6bd; transform: translateY(-50%) rotate(45deg); }
+.flow h3, .flow .t { font-size: 17px; margin: 0 0 6px; font-weight: 750; }
+.flow p { font-size: 14px; color: var(--ink-soft); margin: 8px 0 0; line-height: 1.5; }
+.flow .roles { margin: 0; }
+.flow .out { display: block; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--muted); }
+
+.cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px; }
+.card { display: block; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; text-decoration: none; color: var(--ink); }
+.card:hover { border-color: #b8c5e0; background: var(--bg-soft); }
+.card strong { display: block; margin: 6px 0 2px; }
+.card span.go { font-size: 14px; color: var(--brand); }
+
+.example { background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+.example table { background: #fff; }
+.tick { color: var(--tip); font-weight: 800; }
+.cross { color: var(--danger); font-weight: 800; }
+
+.to-top { position: fixed; right: 20px; bottom: 20px; background: var(--ink); color: #fff; text-decoration: none; padding: 9px 14px; border-radius: 999px; font-size: 14px; font-weight: 650; box-shadow: 0 6px 18px rgba(22,35,63,.2); opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; }
+.to-top.show { opacity: 1; transform: none; pointer-events: auto; }
+.to-top:hover { background: var(--brand); }
+.section-top { font-size: 14px; margin-top: 18px; }
+
+footer { margin-top: 80px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+
+/* Lightbox */
+.lightbox { position: fixed; inset: 0; background: rgba(10, 16, 30, .88); display: none; align-items: center; justify-content: center; padding: 56px 24px 24px; z-index: 200; flex-direction: column; gap: 12px; }
+.lightbox.open { display: flex; }
+.lightbox img { max-width: 100%; max-height: calc(100vh - 140px); background: #fff; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+.lightbox p { color: #e6ebf5; font-style: italic; max-width: 900px; text-align: center; margin: 0; }
+.lightbox button { position: absolute; top: 14px; right: 16px; background: #fff; color: var(--ink); border: 0; border-radius: 999px; padding: 8px 14px; font: 650 14px system-ui, sans-serif; cursor: pointer; }
+
+/* Mobile */
+@media (max-width: 960px) {
+  .layout { display: block; }
+  .sidebar { position: sticky; top: 0; z-index: 50; height: auto; max-height: 100vh; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .sidebar .brand { margin: 0; }
+  .sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .menu-button { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 8px 12px; font: 650 14px system-ui, sans-serif; cursor: pointer; }
+  .toc { display: none; padding: 12px 0 8px; max-height: calc(100vh - 70px); overflow-y: auto; }
+  .sidebar.open .toc { display: block; }
+  main { padding: 28px 16px 80px; }
+  h1 { font-size: 31px; }
+  h2 { font-size: 24px; margin-top: 56px; }
+  html { scroll-padding-top: 76px; }
+  .flow { grid-template-columns: 1fr; }
+  .flow li:not(:last-child)::after { right: auto; left: 50%; top: auto; bottom: -13px; transform: translateX(-50%) rotate(135deg); }
+  .cards { grid-template-columns: 1fr; }
+  .meta { grid-template-columns: 1fr; gap: 2px; }
+  .meta dd { margin-bottom: 8px; }
+  .marker b { width: 20px; height: 20px; line-height: 20px; font-size: 11px; left: -10px; top: -10px; }
+}
+
+/* Print */
+@media print {
+  @page { margin: 16mm 14mm; }
+  body { font-size: 11pt; line-height: 1.5; color: #000; }
+  .sidebar, .to-top, .lightbox, .skip, .section-top { display: none !important; }
+  .layout { display: block; }
+  main { padding: 0; }
+  .content { max-width: none; }
+  h2 { break-before: page; border-top: 0; margin-top: 0; padding-top: 0; }
+  h2#intro { break-before: auto; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, .callout, .meta, .table-wrap, tr, .flow li { break-inside: avoid; }
+  figure .shot { border-color: #999; }
+  a { color: #000; text-decoration: none; }
+  .content a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 9pt; color: #444; }
+  .callout, .meta, .example, .flow li, thead th, .ui { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .table-wrap { overflow: visible; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .to-top { transition: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="layout">
+
+<aside class="sidebar" id="sidebar" aria-label="Guide contents">
+  <div class="sidebar-head">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">A</span><span><strong>ARTiculate</strong><span>User guide</span></span></a>
+    <button class="menu-button" type="button" aria-expanded="false" aria-controls="toc">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      Contents
+    </button>
+  </div>
+  <nav class="toc" id="toc" aria-label="Table of contents">
+    <ol>
+      <li><a href="#intro"><span class="n">1</span>Introduction</a></li>
+      <li><a href="#how-it-works"><span class="n">2</span>How it works</a></li>
+      <li><a href="#where-to-start"><span class="n">3</span>Choose where to start</a></li>
+      <li><a href="#quick-start"><span class="n">4</span>Quick start</a></li>
+      <li><a href="#interface"><span class="n">5</span>Interface tour</a></li>
+      <li><a href="#new-facilitators"><span class="n">6</span>For new facilitators</a></li>
+      <li><a href="#expert-facilitators"><span class="n">7</span>For expert facilitators</a></li>
+      <li><a href="#researchers"><span class="n">8</span>For researchers</a>
+        <ol>
+          <li><a href="#add-recordings"><span class="n">8.1</span>Adding recordings</a></li>
+          <li><a href="#review-notes"><span class="n">8.2</span>Reviewing notes</a></li>
+          <li><a href="#find-signals"><span class="n">8.3</span>Model 1: Find signals</a></li>
+          <li><a href="#model-2"><span class="n">8.4</span>Model 2: Check new facilitators</a></li>
+        </ol>
+      </li>
+      <li><a href="#admins"><span class="n">9</span>For admins</a></li>
+      <li><a href="#faq"><span class="n">10</span>FAQ</a></li>
+      <li><a href="#troubleshooting"><span class="n">11</span>Troubleshooting</a></li>
+      <li><a href="#quick-reference"><span class="n">12</span>Quick reference</a></li>
+      <li><a href="#glossary"><span class="n">13</span>Glossary</a></li>
+    </ol>
+  </nav>
+</aside>
+
+<main id="main">
+<div class="content">
+
+<header id="top">
+  <h1>ARTiculate User Guide</h1>
+  <p class="lede">How to watch role-play recordings, write notes, score with a checklist, and check whether new facilitators score like the experts.</p>
+  <p class="subtle">All screenshots use invented sample people, recordings and notes.</p>
+</header>
+
+<!-- ============ 1 ============ -->
+<h2 id="intro"><span class="num">1</span>Introduction</h2>
+
+<p>ARTiculate helps a research team answer one question: <strong>how can we reliably measure communication skills?</strong></p>
+<p>Financial <a class="term" href="#g-adviser">advisers</a> act out conversations with customers, and these <a class="term" href="#g-role-play">role-plays</a> are filmed. Trained people called <a class="term" href="#g-facilitator">facilitators</a> watch the <a class="term" href="#g-recording">recordings</a> and judge how well the adviser communicates. The idea comes from <a class="term" href="#g-veo">VEO (Video Enhanced Observation)</a>, a method described in an IELTS research report.</p>
+<p>ARTiculate turns what experienced facilitators notice into a simple yes/no <a class="term" href="#g-checklist">checklist</a>. It then checks whether newer facilitators, using that checklist, reach the same answers as the experts.</p>
+
+<p><strong>With ARTiculate, you can:</strong></p>
+<ul>
+  <li>watch a recording and write notes that are pinned to the exact moment in the video;</li>
+  <li>tick a checklist of things you saw the adviser do;</li>
+  <li>use AI to turn many facilitators' notes into that checklist (researchers);</li>
+  <li>compare each new facilitator's ticks with the experts' ticks (researchers);</li>
+  <li>manage who can do what (admins).</li>
+</ul>
+
+<h3 id="before-you-start">Before you start</h3>
+<ul>
+  <li><strong>You need:</strong> a computer with an up-to-date web browser (Chrome, Edge, Firefox or Safari), an email address and the link to your team's ARTiculate site.</li>
+  <li><strong>Recordings play from YouTube,</strong> so your network must allow YouTube.</li>
+  <li><strong>Every account has exactly one <a class="term" href="#g-role">role</a>.</strong> Your role decides which pages you see. New accounts start as <span class="role role-new">New facilitator</span>. Only an admin can change your role.</li>
+</ul>
+
+<!-- ============ 2 ============ -->
+<h2 id="how-it-works"><span class="num">2</span>How it works</h2>
+<p>The work happens in four steps. Each step is done by a different role, and each one feeds the next.</p>
+
+<ol class="flow" aria-label="The four-step workflow">
+  <li>
+    <p class="t">Add recordings</p>
+    <div class="roles"><span class="role role-res">Researcher</span></div>
+    <p>Adds role-play videos (YouTube links) so facilitators can watch them.</p>
+    <span class="out">Result: recordings in the app</span>
+  </li>
+  <li>
+    <p class="t">Write notes</p>
+    <div class="roles"><span class="role role-expert">Expert facilitator</span></div>
+    <p>Watches a recording and writes <a class="term" href="#g-note">timestamped notes</a> on what the adviser did well or badly.</p>
+    <span class="out">Result: expert notes</span>
+  </li>
+  <li>
+    <p class="t">Model 1: Find signals</p>
+    <div class="roles"><span class="role role-res">Researcher</span></div>
+    <p>AI reads every note, finds the recurring behaviours and writes yes/no <a class="term" href="#g-signal">signals</a>. The researcher checks them and sends the chosen ones out.</p>
+    <span class="out">Result: a checklist (rubric)</span>
+  </li>
+  <li>
+    <p class="t">Model 2: Score and compare</p>
+    <div class="roles"><span class="role role-expert">Expert</span><span class="role role-new">New</span><span class="role role-res">Researcher</span></div>
+    <p>Facilitators tick the checklist for a recording. The researcher compares new facilitators with the experts and decides who is credible.</p>
+    <span class="out">Result: agreement % and a decision</span>
+  </li>
+</ol>
+
+<div class="callout note">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 9v5M10 6v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Why two kinds of facilitator?</div>
+  <p>Expert facilitators already know what good communication looks like, so their notes are used to build the checklist and their ticks become the <a class="term" href="#g-benchmark">benchmark</a> (the "right answers"). New facilitators are still being checked, so they only tick the checklist, and their ticks are compared with the experts'.</p>
+</div>
+
+<!-- ============ 3 ============ -->
+<h2 id="where-to-start"><span class="num">3</span>Choose where to start</h2>
+<p>Everyone should read the <a href="#quick-start">Quick start</a> first. Then go to the part for your role. You can see your role at the top right of the app after you sign in.</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th scope="col">I am a…</th><th scope="col">What I do in ARTiculate</th><th scope="col">Go to</th></tr></thead>
+  <tbody>
+    <tr><td><span class="role role-new">New facilitator</span></td><td>Watch recordings and tick the checklist.</td><td><a href="#new-facilitators">6. For new facilitators</a></td></tr>
+    <tr><td><span class="role role-expert">Expert facilitator</span></td><td>Write timestamped notes, then tick the checklist.</td><td><a href="#expert-facilitators">7. For expert facilitators</a></td></tr>
+    <tr><td><span class="role role-res">Researcher</span></td><td>Add recordings, read all notes, run Model 1 and Model 2.</td><td><a href="#researchers">8. For researchers</a></td></tr>
+    <tr><td><span class="role role-admin">Admin</span></td><td>Give people the right role.</td><td><a href="#admins">9. For admins</a></td></tr>
+    <tr><td>Not sure / something is wrong</td><td>Look up a message or a common question.</td><td><a href="#faq">10. FAQ</a>, <a href="#troubleshooting">11. Troubleshooting</a></td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ============ 4 ============ -->
+<h2 id="quick-start"><span class="num">4</span>Quick start</h2>
+<div class="roles"><span class="role role-new">New facilitator</span><span class="role role-expert">Expert facilitator</span><span class="role role-res">Researcher</span><span class="role role-admin">Admin</span></div>
+
+<h3 id="sign-up">4.1 Create your account</h3>
+<ol class="steps">
+  <li>Open your team's ARTiculate link in your browser. You see the <strong>Welcome back</strong> screen.</li>
+  <li>Click <span class="ui">Create an account</span> at the bottom.</li>
+  <li>Fill in <strong>Name</strong>, <strong>Email</strong> and <strong>Password</strong>. The password must be at least 8 characters.</li>
+  <li>Click <span class="ui">Create account</span>.</li>
+  <li>If you see <strong>Check your email</strong>, open the email from ARTiculate and click the confirmation link. Then come back and click <span class="ui">Back to sign in</span>.</li>
+</ol>
+
+<figure>
+  <a class="shot medium" href="images/create-account.png"><img src="images/create-account.png" width="1440" height="900" alt="The Create your account form with Name, Email and Password fields and a Create account button." loading="lazy"></a>
+  <figcaption>The sign-up form. The note under the title says new accounts start as new facilitators (sample data).</figcaption>
+</figure>
+<figure>
+  <a class="shot medium" href="images/check-email.png"><img src="images/check-email.png" width="1440" height="900" alt="The Check your email screen saying a confirmation link was sent, with a Back to sign in button." loading="lazy"></a>
+  <figcaption>After signing up: confirm your email before you sign in (sample data).</figcaption>
+</figure>
+
+<h3 id="sign-in">4.2 Sign in</h3>
+<ol class="steps">
+  <li>On the <strong>Welcome back</strong> screen, enter your <strong>Email</strong> and <strong>Password</strong>.</li>
+  <li>Click <span class="ui">Sign in</span>. The app opens on the page for your role:
+    <ul>
+      <li>facilitators open on <strong>Choose a recording</strong>;</li>
+      <li>researchers open on <strong>Review</strong>;</li>
+      <li>admins open on <strong>People</strong>.</li>
+    </ul>
+  </li>
+</ol>
+<figure>
+  <a class="shot medium" href="images/sign-in.png"><img src="images/sign-in.png" width="1440" height="900" alt="The Welcome back sign-in screen with Email and Password fields, a Sign in button and a Create an account link." loading="lazy"></a>
+  <figcaption>The sign-in screen.</figcaption>
+</figure>
+
+<h3 id="get-role">4.3 Get the right role</h3>
+<p>Every new account is a <span class="role role-new">New facilitator</span>. If you are meant to be an expert facilitator, a researcher or an admin, ask an admin to change your role (see <a href="#admins">For admins</a>). The change applies the next time you open or refresh the app.</p>
+
+<div class="callout tip">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a6 6 0 0 0-3.5 10.9V15h7v-2.1A6 6 0 0 0 10 2zM7.5 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Check your role</div>
+  <p>Your name and role appear at the top right of every page, for example <strong>Sam Lee</strong> <span class="role role-new">New facilitator</span>. Use <span class="ui">Sign out</span> next to them when you finish.</p>
+</div>
+
+<!-- ============ 5 ============ -->
+<h2 id="interface"><span class="num">5</span>Interface tour</h2>
+<p>The app has one top bar and one main page area. What you see depends on your role.</p>
+
+<h3 id="tour-researcher">5.1 Researcher layout</h3>
+<figure>
+  <a class="shot" href="images/rs-review.png" data-markers="rs-review"><img src="images/rs-review.png" width="1440" height="470" alt="The researcher's Review page with numbered markers on the logo, the navigation tabs, the account area, the page actions, the filters, the sessions table and the Recordings panel." loading="lazy"></a>
+  <figcaption>The researcher's Review page, with numbered areas explained below (sample data).</figcaption>
+</figure>
+<ol class="legend">
+  <li><strong>Logo.</strong> Shows you are in ARTiculate.</li>
+  <li><strong>Navigation tabs</strong> (researchers only): <span class="ui">Review</span>, <span class="ui">Recordings</span>, <span class="ui">Signal Discovery</span> and <span class="ui">Facilitator Assessment</span>. The current page is underlined.</li>
+  <li><strong>Your account:</strong> your name, your role and <span class="ui">Sign out</span>.</li>
+  <li><strong>Page actions:</strong> buttons for the whole page, such as <span class="ui">Refresh</span> and <span class="ui">Export Excel workbook</span>.</li>
+  <li><strong>Filters:</strong> narrow the list by recording, facilitator or status.</li>
+  <li><strong>Main list:</strong> here, every saved note session. Click a row to open it.</li>
+  <li><strong>Side panel:</strong> here, the list of recordings and the <span class="ui">Add recording</span> button.</li>
+</ol>
+
+<h3 id="tour-facilitator">5.2 Facilitator layout (the recording workspace)</h3>
+<p>Facilitators have no navigation tabs. They work on one page, the <strong>Recording workspace</strong>.</p>
+<figure>
+  <a class="shot" href="images/ex-workspace.png" data-markers="ex-workspace"><img src="images/ex-workspace.png" width="1440" height="900" alt="The expert facilitator's Recording workspace with numbered markers on the recording picker, the Annotation and Scoring tabs, the video, the Add note at current time button, the Notes panel and the save buttons." loading="lazy"></a>
+  <figcaption>An expert facilitator's Recording workspace before any notes are written (sample data).</figcaption>
+</figure>
+<ol class="legend">
+  <li><strong>Recording picker:</strong> choose which recording to work on. <span class="ui">Reload</span> fetches the latest saved copy.</li>
+  <li><strong>Tabs:</strong> <span class="ui">Annotation</span> (writing notes) and <span class="ui">Scoring</span> (the checklist). New facilitators only see <span class="ui">Scoring</span>.</li>
+  <li><strong>Video player:</strong> play, pause and move through the recording.</li>
+  <li><span class="ui">Add note at current time</span>: starts a note at the moment the video is showing.</li>
+  <li><strong>Notes panel:</strong> your notes for this recording, how many there are, and whether they are saved.</li>
+  <li><strong>Save buttons:</strong> <span class="ui">Save notes</span> and <span class="ui">Complete session</span>.</li>
+</ol>
+
+<h3 id="tour-badges">5.3 Save status badges</h3>
+<p>The badge at the top of the Notes panel tells you whether your notes are safe:</p>
+<div class="table-wrap">
+<table class="plain">
+  <thead><tr><th scope="col">Badge</th><th scope="col">Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Not saved yet</strong></td><td>You have not saved anything for this recording.</td></tr>
+    <tr><td><strong>Unsaved changes</strong></td><td>You changed something since the last save. Click <span class="ui">Save notes</span>.</td></tr>
+    <tr><td><strong>Saving…</strong></td><td>Wait a moment.</td></tr>
+    <tr><td><strong>Saved</strong></td><td>Everything is stored and shared with the research team.</td></tr>
+    <tr><td><strong>Save failed</strong></td><td>Nothing was lost on screen, but it is not stored yet. See <a href="#ts-save-failed">Troubleshooting</a>.</td></tr>
+    <tr><td><strong>Conflict detected</strong></td><td>The same session was changed in another browser. See <a href="#ts-conflict">Troubleshooting</a>.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ============ 6 ============ -->
+<h2 id="new-facilitators"><span class="num">6</span>For new facilitators</h2>
+<div class="roles"><span class="role role-new">New facilitator</span></div>
+<p>Your job is to watch a recording and tick every <a class="term" href="#g-signal">signal</a> on the checklist that you saw the adviser do. Your answers are later compared with the experts' answers.</p>
+
+<h3 id="nf-score">6.1 Score a recording</h3>
+<dl class="meta">
+  <dt>Who can do this</dt><dd><span class="role role-new">New facilitator</span> <span class="role role-expert">Expert facilitator</span> <span class="role role-res">Researcher</span></dd>
+  <dt>Where</dt><dd>Recording workspace → <span class="ui">Scoring</span> tab</dd>
+</dl>
+
+<p class="label">Steps</p>
+<ol class="steps">
+  <li>After you sign in you see <strong>Choose a recording</strong>. Open the drop-down that says <span class="ui">Select recording</span> and pick a recording. It opens straight away.</li>
+  <li>Play the video in full at least once.</li>
+  <li>In <strong>Rubric scoring</strong>, open the <strong>Rubric</strong> drop-down and pick the checklist your researcher told you to use.</li>
+  <li>Tick each signal you saw. Leave a box empty if the adviser did not do it. Each tick adds 1 point to its group and to <strong>Signals observed</strong>.</li>
+  <li>When you have judged every signal, tick <span class="ui">I assessed every signal; unchecked signals will be recorded as not observed.</span></li>
+  <li>Click <span class="ui">Submit checklist</span>. You see <span class="msg">Scores submitted</span>, then <strong>Submitted</strong>.</li>
+</ol>
+
+<p class="label">What you'll see</p>
+<figure>
+  <a class="shot" href="images/nf-workspace.png"><img src="images/nf-workspace.png" width="1440" height="900" alt="A new facilitator's Recording workspace with only a Scoring tab, the video on the left and the Rubric scoring checklist on the right." loading="lazy"></a>
+  <figcaption>A new facilitator's workspace: video on the left, checklist on the right, and only the Scoring tab (sample data).</figcaption>
+</figure>
+<figure>
+  <a class="shot narrow" href="images/nf-checklist-ready.png"><img src="images/nf-checklist-ready.png" width="553" height="929" alt="The Rubric scoring checklist grouped into Needs Discovery, Active Listening, Clear Explanation and Customer Autonomy, with five signals ticked, 5 / 8 signals observed, the I assessed every signal box ticked and a Submit checklist button." loading="lazy"></a>
+  <figcaption>A checklist ready to submit: 5 of 8 signals ticked, and the "I assessed every signal" box ticked (sample data).</figcaption>
+</figure>
+
+<figure>
+  <a class="shot narrow" href="images/nf-submitted.png"><img src="images/nf-submitted.png" width="553" height="933" alt="The checklist after submitting, with a Scores submitted message at the top, the ticks greyed out and Submitted at the bottom." loading="lazy"></a>
+  <figcaption>After submitting: the ticks are locked and the panel says Submitted (sample data).</figcaption>
+</figure>
+
+<p class="label">Notes and warnings</p>
+<div class="callout warning">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 1 18h18L10 2z" fill="currentColor"/><path d="M10 8v4M10 14.5v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>You cannot change a checklist after you submit it</div>
+  <p>Once you click <span class="ui">Submit checklist</span>, the ticks are locked for that recording and checklist. Check your ticks before you submit.</p>
+</div>
+<div class="callout note">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 9v5M10 6v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>An empty box counts as "not observed"</div>
+  <p>Only submit when you could judge every signal on the list. If a signal could not happen in this recording, ask your researcher before you submit.</p>
+</div>
+<div class="callout tip">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a6 6 0 0 0-3.5 10.9V15h7v-2.1A6 6 0 0 0 10 2zM7.5 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Score on your own</div>
+  <p>Do not discuss a recording with other facilitators before you submit. The comparison only means something if everyone scores independently.</p>
+</div>
+
+<h3 id="nf-empty">6.2 If you see "No recordings yet"</h3>
+<p>No recording has been added yet. Ask your research team to add one, then refresh the page.</p>
+<figure>
+  <a class="shot medium" href="images/nf-no-recordings.png"><img src="images/nf-no-recordings.png" width="1440" height="900" alt="The Choose a recording page showing No recordings yet and a message to ask the research team." loading="lazy"></a>
+  <figcaption>The empty state when there are no recordings to score.</figcaption>
+</figure>
+
+<!-- ============ 7 ============ -->
+<h2 id="expert-facilitators"><span class="num">7</span>For expert facilitators</h2>
+<div class="roles"><span class="role role-expert">Expert facilitator</span></div>
+<p>You do two things for each recording, in this order:</p>
+<ol>
+  <li><strong>Annotate:</strong> write <a class="term" href="#g-note">timestamped notes</a> on what the adviser does well or badly. These notes are what Model 1 uses to build the checklist.</li>
+  <li><strong>Score:</strong> tick the checklist, just as new facilitators do. Your ticks can become part of the <a class="term" href="#g-benchmark">benchmark</a>.</li>
+</ol>
+
+<h3 id="ex-notes">7.1 Write timestamped notes</h3>
+<dl class="meta">
+  <dt>Who can do this</dt><dd><span class="role role-expert">Expert facilitator</span> <span class="role role-res">Researcher</span></dd>
+  <dt>Where</dt><dd>Recording workspace → <span class="ui">Annotation</span> tab (researchers: <span class="ui">Recordings</span> tab first)</dd>
+</dl>
+
+<p class="label">Steps</p>
+<ol class="steps">
+  <li>Open the drop-down that says <span class="ui">Select recording</span> and pick a recording.</li>
+  <li>Play the video. When something stands out, click <span class="ui">Add note at current time</span>. The video time is captured, for example <strong>01:23</strong>.</li>
+  <li>Type what you noticed in the box (<em>"What did you notice at this moment?"</em>). Write it in your own words.</li>
+  <li>Click <span class="ui">Add note</span>, or press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> (<kbd>⌘</kbd> + <kbd>Enter</kbd> on a Mac). Click <span class="ui">Cancel</span> to throw the note away.</li>
+  <li>Repeat for the whole video. Click <span class="ui">Save notes</span> often, so you don't lose your work.</li>
+</ol>
+
+<p class="label">What you'll see</p>
+<figure>
+  <a class="shot narrow" href="images/ex-note-composer.png"><img src="images/ex-note-composer.png" width="553" height="280" alt="The Notes panel with a new note at 01:23, a text box containing the observation, and Cancel and Add note buttons." loading="lazy"></a>
+  <figcaption>A note being written at 01:23. The time chip on the left is the moment in the video (sample data).</figcaption>
+</figure>
+<figure>
+  <a class="shot" href="images/ex-notes-unsaved.png"><img src="images/ex-notes-unsaved.png" width="1440" height="900" alt="The Recording workspace with two notes at 01:23 and 03:25, an Unsaved changes badge, and the Scoring tab greyed out." loading="lazy"></a>
+  <figcaption>Two notes added but not saved yet. The Scoring tab is still greyed out (sample data).</figcaption>
+</figure>
+
+<p class="label">Notes and tips</p>
+<div class="callout tip">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a6 6 0 0 0-3.5 10.9V15h7v-2.1A6 6 0 0 0 10 2zM7.5 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Good notes are specific</div>
+  <p>Describe one thing the adviser did, and say whether it helped or hurt. For example: <em>"Explained the early repayment fee clearly, then checked the customer understood."</em> The AI quotes your words as evidence, so clear notes give clearer signals.</p>
+</div>
+<ul>
+  <li><strong>Jump to a moment:</strong> click a note's time chip to move the video there.</li>
+  <li><strong>Edit a note:</strong> click its text and type. <strong>Delete a note:</strong> click <span class="ui">Delete</span> next to it. Save afterwards.</li>
+  <li>If you try to switch recordings or leave the page with unsaved notes, the app asks you to <span class="ui">Save and continue</span>, <span class="ui">Discard changes</span> or <span class="ui">Cancel</span>.</li>
+</ul>
+
+<h3 id="ex-complete">7.2 Complete the session</h3>
+<dl class="meta">
+  <dt>Who can do this</dt><dd><span class="role role-expert">Expert facilitator</span> <span class="role role-res">Researcher</span></dd>
+  <dt>Where</dt><dd>Recording workspace → Notes panel → bottom buttons</dd>
+</dl>
+<p class="label">Steps</p>
+<ol class="steps">
+  <li>When you have watched the whole recording and written all your notes, click <span class="ui">Complete session</span>. This saves your notes and marks the session as <strong>Completed</strong>.</li>
+  <li>Check that the Notes panel shows <strong>Completed</strong> and <strong>Saved</strong>.</li>
+</ol>
+<figure>
+  <a class="shot narrow" href="images/ex-completed.png"><img src="images/ex-completed.png" width="553" height="281" alt="The Notes panel showing two notes with Completed and Saved badges." loading="lazy"></a>
+  <figcaption>A completed and saved session (sample data).</figcaption>
+</figure>
+
+<div class="callout warning">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 1 18h18L10 2z" fill="currentColor"/><path d="M10 8v4M10 14.5v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Scoring stays locked until you complete and save</div>
+  <p>The <span class="ui">Scoring</span> tab is greyed out, with the message <span class="msg">Complete and save your annotation session before opening Scoring.</span> Clicking <span class="ui">Save notes</span> alone is not enough: you must click <span class="ui">Complete session</span>. Also add or cancel any half-written note first.</p>
+</div>
+<div class="callout note">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 9v5M10 6v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Only completed sessions are used by default</div>
+  <p>Model 1 leaves out <strong>Draft</strong> sessions unless the researcher chooses to include them. You can still edit notes after completing; click <span class="ui">Save notes</span> after any change. If you change notes after you have scored, the scores you submitted stay the same.</p>
+</div>
+
+<h3 id="ex-score">7.3 Score the recording</h3>
+<dl class="meta">
+  <dt>Who can do this</dt><dd><span class="role role-expert">Expert facilitator</span> (after completing the session)</dd>
+  <dt>Where</dt><dd>Recording workspace → <span class="ui">Scoring</span> tab</dd>
+</dl>
+<ol class="steps">
+  <li>Click the <span class="ui">Scoring</span> tab.</li>
+  <li>Follow the same steps as new facilitators: <a href="#nf-score">6.1 Score a recording</a>.</li>
+</ol>
+<figure>
+  <a class="shot" href="images/ex-scoring.png"><img src="images/ex-scoring.png" width="1440" height="900" alt="An expert facilitator's Scoring tab with the checklist partly ticked." loading="lazy"></a>
+  <figcaption>The Scoring tab after the session is completed (sample data).</figcaption>
+</figure>
+
+<!-- ============ 8 ============ -->
+<h2 id="researchers"><span class="num">8</span>For researchers</h2>
+<div class="roles"><span class="role role-res">Researcher</span></div>
+<p>Researchers run the study. You use four tabs:</p>
+<ul>
+  <li><span class="ui">Review</span>: everyone's notes, and the list of recordings;</li>
+  <li><span class="ui">Recordings</span>: the same workspace facilitators use, if you want to write notes or score yourself;</li>
+  <li><span class="ui">Signal Discovery</span>: Model 1;</li>
+  <li><span class="ui">Facilitator Assessment</span>: Model 2.</li>
+</ul>
+
+<h3 id="add-recordings"><span class="num">8.1</span>Adding recordings</h3>
+<dl class="meta">
+  <dt>Who can do this</dt><dd><span class="role role-res">Researcher</span></dd>
+  <dt>Where</dt><dd><span class="ui">Review</span> → <strong>Recordings</strong> panel on the right → <span class="ui">Add recording</span></dd>
+</dl>
+<p class="label">Before you start</p>
+<p>Upload the video to YouTube as <strong>Public</strong> or <strong>Unlisted</strong> and copy its link. ARTiculate stores only the link, not the video.</p>
+<p class="label">Steps</p>
+<ol class="steps">
+  <li>Click <span class="ui">Add recording</span>.</li>
+  <li>Fill in:
+    <ul>
+      <li><strong>Recording ID</strong>: a short unique code, for example <code>TA-2026-014</code>;</li>
+      <li><strong>Display name</strong>: a short name the team will recognise;</li>
+      <li><strong>YouTube link</strong>: for example <code>https://youtu.be/…</code>.</li>
+    </ul>
+  </li>
+  <li>Click <span class="ui">Add recording</span> at the bottom of the form. You see <span class="msg">&lt;Recording ID&gt; is ready for all facilitators.</span></li>
+</ol>
+<p class="label">What you'll see</p>
+<figure>
+  <a class="shot narrow" href="images/rs-add-recording.png"><img src="images/rs-add-recording.png" width="321" height="557" alt="The Add recording form with Recording ID, Display name and YouTube link filled in." loading="lazy"></a>
+  <figcaption>The Add recording form, filled in (sample data).</figcaption>
+</figure>
+<div class="callout note">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 9v5M10 6v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Every facilitator sees every recording</div>
+  <p>There is no assignment step: a new recording appears straight away for all facilitators. The app has no button to rename or remove a recording, so check the details before you add it.</p>
+</div>
+
+<h3 id="review-notes"><span class="num">8.2</span>Reviewing notes</h3>
+<dl class="meta">
+  <dt>Who can do this</dt><dd><span class="role role-res">Researcher</span></dd>
+  <dt>Where</dt><dd><span class="ui">Review</span></dd>
+</dl>
+<p class="label">Steps</p>
+<ol class="steps">
+  <li>Open <span class="ui">Review</span>. Each row is one facilitator's <a class="term" href="#g-session">session</a> on one recording, with the number of notes, the status (<strong>Draft</strong> or <strong>Completed</strong>) and when it was last updated.</li>
+  <li>Narrow the list with <strong>Search recording ID</strong>, <strong>All facilitators</strong> and <strong>Any status</strong>.</li>
+  <li>Click a row to see its notes in time order.</li>
+  <li>To get a spreadsheet of the rows you can see, click <span class="ui">Export Excel workbook</span>.</li>
+  <li>Click <span class="ui">Refresh</span> to load notes saved since you opened the page.</li>
+</ol>
+<figure>
+  <a class="shot" href="images/rs-review-expanded.png"><img src="images/rs-review-expanded.png" width="978" height="390" alt="The sessions table with one session opened to show its notes, each with a time and the note text." loading="lazy"></a>
+  <figcaption>One session opened to show its timestamped notes (sample data).</figcaption>
+</figure>
+<div class="callout tip">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a6 6 0 0 0-3.5 10.9V15h7v-2.1A6 6 0 0 0 10 2zM7.5 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>The export follows your filters</div>
+  <p><span class="ui">Export Excel workbook</span> only includes the sessions that match your current filters. Clear the filters first if you want everything.</p>
+</div>
+
+<h3 id="find-signals"><span class="num">8.3</span>Model 1: Find signals</h3>
+<dl class="meta">
+  <dt>Who can do this</dt><dd><span class="role role-res">Researcher</span></dd>
+  <dt>Where</dt><dd><span class="ui">Signal Discovery</span></dd>
+</dl>
+<p><strong>What it does:</strong> Model 1 reads the experts' notes and turns them into a checklist. It works in four stages, which you can watch while it runs:</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th scope="col">Stage shown</th><th scope="col">What happens</th></tr></thead>
+  <tbody>
+    <tr><td>Reading notes</td><td>The AI reads each note and matches it against a <a class="term" href="#g-workbook">workbook</a> of 102 known communication <a class="term" href="#g-behaviour">behaviours</a> (the "master feature list"). It must quote the exact words from the note as evidence. It can also flag a <strong>new</strong> behaviour that is not in the workbook.</td></tr>
+    <tr><td>Counting</td><td>The app counts how often each behaviour appears, and across how many facilitators and recordings.</td></tr>
+    <tr><td>Grouping into categories</td><td>The AI groups the behaviours into 3–7 broad <a class="term" href="#g-theme">themes</a>, such as "Active Listening".</td></tr>
+    <tr><td>Writing signals</td><td>The AI writes each <a class="term" href="#g-signal">signal</a> as one yes/no action a facilitator can see, and gives it an <a class="term" href="#g-importance">importance score</a> from 1 to 5.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4 id="sd-setup">Set up a run (steps 1–3 on the page)</h4>
+<ol class="steps">
+  <li><strong>Step 1, Check the AI connection.</strong> Wait until the badge says <strong>Configured</strong>. If it says <strong>Not ready</strong>, click <span class="ui">Check again</span>, or see <a href="#ts-ai">Troubleshooting</a>.</li>
+  <li><strong>Step 2, Research context.</strong> Leave <span class="ui">Include master context</span> ticked to use the built-in list of 102 behaviours. Optionally, pick an extra list under <strong>Optional context</strong>, or create one with <span class="ui">Download context template</span>, then <span class="ui">Import context</span> and <span class="ui">Save and use context</span>.</li>
+  <li><strong>Step 3, Choose the notes.</strong> Pick one source:
+    <ul>
+      <li><span class="ui">Saved in the app</span>: notes facilitators saved (the usual choice);</li>
+      <li><span class="ui">Sample notes (fake)</span>: invented notes for a practice run;</li>
+      <li><span class="ui">From a file</span>: an Excel export from Review, or a notes JSON file.</li>
+    </ul>
+    To use only some recordings, click their codes; if none is picked, all are used. Tick <span class="ui">Include draft sessions</span> only if you also want unfinished sessions. Check the summary line, for example <strong>12 notes from 3 facilitator(s) across 2 recording(s)</strong>.</li>
+</ol>
+<figure>
+  <a class="shot" href="images/sd-steps.png"><img src="images/sd-steps.png" width="1318" height="1356" alt="Signal Discovery steps 1 to 4: Check the AI connection showing Configured, Research context with Include master context ticked, Choose the notes with Saved in the app selected and a summary of 12 notes, and Run with a Find signals button." loading="lazy"></a>
+  <figcaption>Steps 1 to 4, ready to run on 12 saved notes (sample data).</figcaption>
+</figure>
+
+<h4 id="sd-run">Run it (step 4)</h4>
+<ol class="steps">
+  <li>Click <span class="ui">Find signals</span>. If the button is greyed out, the list above it tells you what is missing.</li>
+  <li>Watch the progress bar. During <strong>Reading notes</strong> it shows, for example, <strong>5 of 12 notes</strong>.</li>
+  <li>When the run finishes, its results open below <strong>Runs</strong> with the status <strong>Finished</strong>.</li>
+</ol>
+<figure>
+  <a class="shot" href="images/sd-running.png"><img src="images/sd-running.png" width="1318" height="275" alt="The Run card while running: Reading notes, 1 of 12 notes, a progress bar, the message Keep this tab open until the run finishes, and a Stop button." loading="lazy"></a>
+  <figcaption>A run in progress (sample data).</figcaption>
+</figure>
+
+<div class="callout warning">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 1 18h18L10 2z" fill="currentColor"/><path d="M10 8v4M10 14.5v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Keep this browser tab open while Find signals runs</div>
+  <p>The run happens inside your browser tab. If you close the tab, close the browser or let the computer sleep, the run stops. Notes already read are kept, and you can <a href="#sd-resume">resume</a>. The browser warns you if you try to close the tab during a run.</p>
+</div>
+<div class="callout note">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 9v5M10 6v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>How long does it take?</div>
+  <p>It depends on the number of notes and on how busy the AI service is. Each note is a separate AI request, so a few hundred notes can take several minutes or more. For a first try, pick one recording or use <span class="ui">Sample notes (fake)</span>.</p>
+</div>
+<div class="callout warning">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 1 18h18L10 2z" fill="currentColor"/><path d="M10 8v4M10 14.5v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Notes are sent to an outside AI service</div>
+  <p>The notes and the feature list are sent to the SOCLAAS AI service for analysis. Make sure the notes are approved for this use, and that they contain no personal details about real people.</p>
+</div>
+
+<h4 id="sd-resume">If the run stops part-way: Resume</h4>
+<ol class="steps">
+  <li>Open <span class="ui">Signal Discovery</span> in the same browser on the same computer.</li>
+  <li>Under <strong>Runs</strong>, click the run. Its status is <strong>Interrupted</strong>, <strong>Stopped</strong> or <strong>Failed</strong>, with a line such as <strong>4 of 12 notes were read before this run stopped.</strong></li>
+  <li>Click <span class="ui">Resume</span>. Notes that were already read are not sent again.</li>
+</ol>
+<figure>
+  <a class="shot" href="images/sd-interrupted.png"><img src="images/sd-interrupted.png" width="1318" height="185" alt="An interrupted run showing the status Interrupted, 4 of 12 notes read, and Resume and Delete buttons." loading="lazy"></a>
+  <figcaption>A run that was interrupted when the tab closed, ready to resume (sample data).</figcaption>
+</figure>
+<div class="callout note">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 9v5M10 6v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Runs are saved in this browser only</div>
+  <p>The list of runs lives in the browser you used. Another researcher, another browser or another computer will not see it. To share a run, click <span class="ui">Download everything</span> and send the file; the other person opens it with <span class="ui">Open results from files</span>. The checklist you send to Model 2 <em>is</em> shared with everyone.</p>
+</div>
+
+<h4 id="sd-results">Read the results</h4>
+<p>The top of a finished run shows how many notes were read, how many facilitators and recordings they came from, and how many categories, signals and notes to review were found.</p>
+<figure>
+  <a class="shot" href="images/sd-results.png"><img src="images/sd-results.png" width="1340" height="283" alt="The top of a finished run: the run name, a Finished badge, Download everything, and tiles for 52 notes read, 3 facilitators, 4 recordings, 6 categories, 44 signals and 33 notes to review." loading="lazy"></a>
+  <figcaption>The example run that comes with the app, which uses invented notes (sample data).</figcaption>
+</figure>
+<div class="callout tip">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a6 6 0 0 0-3.5 10.9V15h7v-2.1A6 6 0 0 0 10 2zM7.5 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Practise without the AI</div>
+  <p>The run called <strong>Example result — 52 synthetic notes</strong> is always in the Runs list. You can review it and even send it to Model 2 to practise; the checklist it creates is clearly named as a sample.</p>
+</div>
+
+<h4 id="sd-review">Check the matches the AI was unsure about</h4>
+<p>Open <strong>Needs review</strong>. It lists notes where the AI was unsure, for example <strong>Model unsure</strong>, <strong>Possible match needs review</strong>, <strong>Quote not in note</strong> or <strong>Not in the Excel</strong> (a new behaviour). The words the AI relied on are highlighted.</p>
+<ol class="steps">
+  <li>Read the note and the reason it was flagged.</li>
+  <li>Under <strong>Your decision</strong>, for each match choose <span class="ui">Keep</span>, <span class="ui">Change to …</span> another behaviour, or <span class="ui">Remove, it does not fit</span>. You can also <strong>Add a feature the model missed</strong>.</li>
+  <li>Click <span class="ui">Mark as reviewed</span>. Use <span class="ui">Undo</span> if you change your mind.</li>
+  <li>When you have reviewed the notes you care about, click <span class="ui">Rebuild signals</span>. This makes a <em>new</em> run from your decisions (marked "after review") and keeps the old one. Notes are not read again, so it is quicker.</li>
+</ol>
+<figure>
+  <a class="shot" href="images/sd-needs-review.png"><img src="images/sd-needs-review.png" width="1234" height="383" alt="A flagged note with highlighted evidence, three catalogue matches, a Model unsure reason, a Your decision area with Keep drop-downs, and a Mark as reviewed button." loading="lazy"></a>
+  <figcaption>One flagged note in Needs review (sample data).</figcaption>
+</figure>
+<div class="callout note">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 9v5M10 6v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Decisions only count on reviewed notes</div>
+  <p>A decision is only used when you rebuild if you also clicked <span class="ui">Mark as reviewed</span> on that note. <strong>Possible matches</strong>, a separate section, lists extra uncertain matches that are not counted unless you choose <span class="ui">It's a match, count it</span>.</p>
+</div>
+
+<h4 id="sd-choose">Choose the signals to keep</h4>
+<p>Signals are grouped by category. Each row shows the signal, its importance score (1–5), and how many facilitators and recordings it came from. Click a signal to see why it got its score, which behaviours it came from, and the notes behind it.</p>
+<ol class="steps">
+  <li>Untick any signal you do not want in the checklist. Use the box next to a category to tick or untick the whole category, or <span class="ui">Select all</span> / <span class="ui">Clear all</span>.</li>
+  <li>To reword a signal, click <span class="ui">Edit</span>, click the signal, change the wording and click <span class="ui">Save signal</span>. Keep it to one action you can see. Click <span class="ui">Edit</span> again to finish.</li>
+</ol>
+<figure>
+  <a class="shot" href="images/sd-signal-detail.png"><img src="images/sd-signal-detail.png" width="1264" height="864" alt="The Active Listening and Reflection category with six ticked signals. The first is opened to show Why this score, the workbook feature it came from, and two notes behind it with highlighted evidence." loading="lazy"></a>
+  <figcaption>A category of signals with the first one opened to show its evidence (sample data).</figcaption>
+</figure>
+<div class="callout note">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 9v5M10 6v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Very important signals are always included</div>
+  <p>Signals with an importance score of <strong>4.5 or above</strong> are marked <strong>Always included</strong> and have no tick box. They always go into the checklist.</p>
+</div>
+
+<h4 id="sd-send">Send the checklist to Model 2</h4>
+<ol class="steps">
+  <li>Scroll to <strong>Send signals to Model 2</strong>.</li>
+  <li>Click <span class="ui">Confirm &amp; send to Model 2 (N)</span>, where N is the number of selected signals. When it is saved, the button changes to <span class="ui">✓ Sent to Model 2</span>.</li>
+  <li>Click <span class="ui">Open in Model 2</span> to go straight to Facilitator Assessment.</li>
+</ol>
+<figure>
+  <a class="shot" href="images/sd-confirm.png"><img src="images/sd-confirm.png" width="1264" height="65" alt="The Send signals to Model 2 bar with a Confirm and send to Model 2 (44) button." loading="lazy"></a>
+  <figcaption>Before sending: 44 signals selected (sample data).</figcaption>
+</figure>
+<figure>
+  <a class="shot" href="images/sd-sent.png"><img src="images/sd-sent.png" width="1264" height="77" alt="The Signals sent to Model 2 bar with Open in Model 2, Send again and a Sent to Model 2 button." loading="lazy"></a>
+  <figcaption>After sending: the checklist is now available to every facilitator (sample data).</figcaption>
+</figure>
+<div class="callout warning">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 1 18h18L10 2z" fill="currentColor"/><path d="M10 8v4M10 14.5v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Sending is shared, and each change is a new checklist</div>
+  <p>As soon as you send, all facilitators can choose this checklist in their <strong>Rubric</strong> drop-down. You can still change your selection: the button then says the selection has changed, and sending again creates an <em>additional</em> checklist with a new name. The old one stays, and so do any scores already given with it. Tell facilitators which checklist to use.</p>
+</div>
+<p>To get a paper or file copy of the selected signals, use <span class="ui">Print / Save as PDF</span>, <span class="ui">Download Word</span> or <span class="ui">Download Excel</span> under <strong>Signal checklist</strong>. When new notes arrive later, <span class="ui">Prepare updated version</span> starts a new run on the same recordings.</p>
+
+<h3 id="model-2"><span class="num">8.4</span>Model 2: Check new facilitators</h3>
+<dl class="meta">
+  <dt>Who can do this</dt><dd><span class="role role-res">Researcher</span></dd>
+  <dt>Where</dt><dd><span class="ui">Facilitator Assessment</span></dd>
+</dl>
+<p><strong>What it does:</strong> for one recording and one checklist, you pick which expert scores form the <a class="term" href="#g-benchmark">benchmark</a>, then compare each new facilitator against it. The result is an <a class="term" href="#g-agreement">agreement %</a>, and you record a <a class="term" href="#g-credibility">credibility</a> decision.</p>
+
+<h4 id="m2-open">Open a recording's scores</h4>
+<ol class="steps">
+  <li>In <strong>Recording</strong>, choose the recording and click <span class="ui">Search</span>.</li>
+  <li>If there is more than one checklist, choose it in <strong>Rubric</strong> on the right.</li>
+  <li>The table lists every submitted checklist for that recording. <strong>Type</strong> is the scorer's role when they submitted: <strong>Expert</strong>, <strong>New</strong> or <strong>Researcher</strong>. <strong>Score</strong> is the share of signals they ticked. <strong>Status</strong> is <strong>Unused</strong>, <strong>Added</strong> (in the benchmark) or <strong>Evaluated</strong>.</li>
+</ol>
+<figure>
+  <a class="shot" href="images/m2-list.png"><img src="images/m2-list.png" width="1440" height="900" alt="Facilitator Assessment for TA-SAMPLE-001 with 5 submitted assessments: three Expert and two New, all Unused, and the message At least two expert assessments are needed to evaluate." loading="lazy"></a>
+  <figcaption>Five checklists submitted for one recording, none used yet (sample data).</figcaption>
+</figure>
+<div class="callout note">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 9v5M10 6v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>The table shows account IDs, not names</div>
+  <p><strong>Facilitator ID</strong> is a long code for each account. Researcher checklists are listed but cannot be added to the benchmark or evaluated.</p>
+</div>
+
+<h4 id="m2-benchmark">Build the benchmark</h4>
+<ol class="steps">
+  <li>Click the <span class="ui">Expert</span> filter.</li>
+  <li>Tick the expert checklists to use, or tick the box in the header to select all unused ones.</li>
+  <li>Click <span class="ui">Add to benchmark</span>. You see <span class="msg">Added to benchmark</span>, and their status becomes <strong>Added</strong>.</li>
+</ol>
+<figure>
+  <a class="shot" href="images/m2-select-experts.png"><img src="images/m2-select-experts.png" width="1200" height="449" alt="The Expert filter with three expert assessments selected and the Add to benchmark button." loading="lazy"></a>
+  <figcaption>Three expert checklists selected for the benchmark (sample data).</figcaption>
+</figure>
+<div class="callout warning">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 1 18h18L10 2z" fill="currentColor"/><path d="M10 8v4M10 14.5v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>You need at least two experts, and it can't be undone</div>
+  <p>Until two different experts are in the benchmark, <span class="ui">Evaluate selected</span> stays greyed out with the message <span class="msg">At least two expert assessments are needed to evaluate</span>. Adding to the benchmark and evaluating are permanent: a checklist can be used only once and cannot be removed again.</p>
+</div>
+
+<h4 id="m2-evaluate">Evaluate a new facilitator</h4>
+<ol class="steps">
+  <li>Click the <span class="ui">New</span> filter and tick one or more new facilitators' checklists.</li>
+  <li>Click <span class="ui">Evaluate selected</span>. You see <span class="msg">Evaluation saved</span>. The details of the first one open below: for each signal, their tick, the <strong>Expert mean</strong> and the <strong>Agreement</strong>.</li>
+  <li>The <strong>Results</strong> table lists everyone evaluated, with <strong>Score</strong>, <strong>Expert score</strong>, <strong>Agreement</strong> and <strong>Credibility</strong>. Click an ID to open its details.</li>
+</ol>
+<figure>
+  <a class="shot" href="images/m2-evaluation-detail.png"><img src="images/m2-evaluation-detail.png" width="1200" height="807" alt="Signal scores for one new facilitator, grouped by category, with Score, Expert mean and Agreement for each signal, and a footer saying 3 independent experts." loading="lazy"></a>
+  <figcaption>Per-signal comparison for one new facilitator against three experts (sample data).</figcaption>
+</figure>
+<figure>
+  <a class="shot" href="images/m2-results.png"><img src="images/m2-results.png" width="1200" height="182" alt="The Results table: one facilitator with 58.3% agreement marked Credible, another with 37.5% agreement marked Pending review." loading="lazy"></a>
+  <figcaption>The Results table for two new facilitators (sample data).</figcaption>
+</figure>
+
+<h4 id="m2-agreement">How agreement % is worked out</h4>
+<p>For <strong>each signal</strong>, the app asks: <em>what share of the benchmark experts gave the same answer (tick or no tick) as this new facilitator?</em> The facilitator's <strong>Agreement</strong> is the average of those shares across all signals on the checklist.</p>
+<div class="example">
+  <p><strong>Worked example:</strong> a checklist with 3 signals and 2 experts in the benchmark.</p>
+  <div class="table-wrap">
+  <table class="plain">
+    <thead><tr><th scope="col">Signal</th><th scope="col">New facilitator</th><th scope="col">Expert A</th><th scope="col">Expert B</th><th scope="col">Experts who agree</th></tr></thead>
+    <tbody>
+      <tr><td>Asks about the customer's goals</td><td><span class="tick" aria-label="ticked">✓</span></td><td><span class="tick" aria-label="ticked">✓</span></td><td><span class="tick" aria-label="ticked">✓</span></td><td>2 of 2 = 100%</td></tr>
+      <tr><td>Checks the budget</td><td><span class="cross" aria-label="not ticked">✗</span></td><td><span class="tick" aria-label="ticked">✓</span></td><td><span class="cross" aria-label="not ticked">✗</span></td><td>1 of 2 = 50%</td></tr>
+      <tr><td>Explains fees clearly</td><td><span class="tick" aria-label="ticked">✓</span></td><td><span class="tick" aria-label="ticked">✓</span></td><td><span class="cross" aria-label="not ticked">✗</span></td><td>1 of 2 = 50%</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="margin:0"><strong>Agreement</strong> = (100% + 50% + 50%) ÷ 3 = <strong>66.7%</strong>.<br>
+  <strong>Score</strong> = signals ticked ÷ all signals = 2 ÷ 3 = 66.7%. <strong>Expert score</strong> = the experts' average score = (100% + 33.3%) ÷ 2 = 66.7%.</p>
+</div>
+<div class="callout note">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 9v5M10 6v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Same score does not mean same answers</div>
+  <p>Look at <strong>Agreement</strong>, not just <strong>Score</strong>. In the screenshot above, the first facilitator's score (75.0%) equals the expert score, but they ticked different signals, so agreement is only 58.3%. Agreement is not a probability. The app does not decide credibility for you; it shows "Agreement is exact matches across expert ratings, not a probability of credibility".</p>
+</div>
+
+<h4 id="m2-decide">Record a credibility decision</h4>
+<ol class="steps">
+  <li>Open a new facilitator's details (click their ID in <strong>Results</strong>, or <span class="ui">View scores</span>).</li>
+  <li>Under the table, choose <strong>Researcher decision</strong>: <span class="ui">Pending review</span>, <span class="ui">Credible</span> or <span class="ui">Not credible</span>.</li>
+  <li>The choice saves straight away. You see <span class="msg">Credibility decision saved</span>, and who decided and when.</li>
+</ol>
+<figure>
+  <a class="shot" href="images/m2-decision.png"><img src="images/m2-decision.png" width="1200" height="104" alt="The Researcher decision drop-down set to Credible, with the reviewer and the date and time below." loading="lazy"></a>
+  <figcaption>A saved decision (sample data).</figcaption>
+</figure>
+<div class="callout tip">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a6 6 0 0 0-3.5 10.9V15h7v-2.1A6 6 0 0 0 10 2zM7.5 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>You can change a decision later</div>
+  <p>Pick a different option at any time. The newest choice is the one shown.</p>
+</div>
+
+<!-- ============ 9 ============ -->
+<h2 id="admins"><span class="num">9</span>For admins</h2>
+<div class="roles"><span class="role role-admin">Admin</span></div>
+<p>Admins only see the <strong>People</strong> page. Admins cannot see notes, recordings or scores.</p>
+
+<h3 id="admin-roles">9.1 Change someone's role</h3>
+<dl class="meta">
+  <dt>Who can do this</dt><dd><span class="role role-admin">Admin</span></dd>
+  <dt>Where</dt><dd><strong>People</strong> (opens when you sign in)</dd>
+</dl>
+<p class="label">Steps</p>
+<ol class="steps">
+  <li>Find the person: type in <strong>Search name or email</strong>, or pick a role in <strong>All roles</strong>.</li>
+  <li>Open the role drop-down on their row and choose <span class="ui">New facilitator</span>, <span class="ui">Expert facilitator</span>, <span class="ui">Researcher</span> or <span class="ui">Admin</span>.</li>
+  <li>The change saves straight away. You see, for example, <span class="msg">Lina Park is now expert facilitator.</span></li>
+  <li>Ask the person to refresh the app or sign in again to see their new pages.</li>
+</ol>
+<figure>
+  <a class="shot" href="images/admin-role-changed.png"><img src="images/admin-role-changed.png" width="1440" height="900" alt="The People page after changing Lina Park to Expert facilitator, with a confirmation message at the bottom." loading="lazy"></a>
+  <figcaption>A role change and its confirmation message (sample data).</figcaption>
+</figure>
+<p class="label">What you'll see</p>
+<figure>
+  <a class="shot" href="images/admin-people.png" data-markers="admin-people"><img src="images/admin-people.png" width="1440" height="900" alt="The People page listing seven sample accounts with their join dates and role drop-downs. Markers point at the search box, the role filter, one person's role drop-down and the admin's own row." loading="lazy"></a>
+  <figcaption>The People page (sample data).</figcaption>
+</figure>
+<ol class="legend">
+  <li><strong>Search name or email.</strong></li>
+  <li><strong>Role filter</strong>, with how many people have each role.</li>
+  <li><strong>Role drop-down</strong> for one person. Choosing a role saves it.</li>
+  <li><strong>Your own row</strong>, marked <strong>You</strong>. Your role is greyed out.</li>
+</ol>
+<div class="callout warning">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 1 18h18L10 2z" fill="currentColor"/><path d="M10 8v4M10 14.5v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Changes save instantly, with no "Are you sure?"</div>
+  <p>Double-check the row before you choose. You cannot change your own role; another admin has to do it. Keep at least two admins so the team is never locked out.</p>
+</div>
+<div class="callout note">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 9v5M10 6v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Changing a role does not change past scores</div>
+  <p>A checklist is labelled with the role the person had <em>when they submitted it</em>. If you promote a new facilitator to expert, their earlier checklists still count as "New".</p>
+</div>
+
+<!-- ============ 10 ============ -->
+<h2 id="faq"><span class="num">10</span>FAQ</h2>
+
+<h3 id="faq-scoring-grey">Why is the Scoring tab greyed out?</h3>
+<p>You are an expert facilitator and have not completed this session yet. Add or cancel any half-written note, then click <span class="ui">Complete session</span> and wait for <strong>Saved</strong>. See <a href="#ex-complete">7.2</a>.</p>
+
+<h3 id="faq-no-rubric">Why is there no checklist in the Rubric drop-down?</h3>
+<p>No researcher has sent a checklist from Signal Discovery yet. You see <span class="msg">No rubrics are available yet. A researcher can send signals from Signal Discovery.</span> Ask your researcher.</p>
+
+<h3 id="faq-no-benchmark">Why can't I evaluate anyone? Why is there no benchmark yet?</h3>
+<p>A benchmark needs checklists from at least <strong>two different expert facilitators</strong>, on the <strong>same recording</strong> with the <strong>same checklist</strong>, added with <span class="ui">Add to benchmark</span>. Experts must have completed their notes and submitted the checklist first. See <a href="#m2-benchmark">Build the benchmark</a>.</p>
+
+<h3 id="faq-agreement">What does agreement % mean?</h3>
+<p>It is how often the new facilitator gave the same yes/no answer as the benchmark experts, averaged over all signals. 100% means they matched every expert on every signal. See the <a href="#m2-agreement">worked example</a>.</p>
+
+<h3 id="faq-edit-notes">Can I edit notes after saving?</h3>
+<p>Yes. Click the note text, change it, and click <span class="ui">Save notes</span>. This works even after <span class="ui">Complete session</span>. Your submitted checklist does not change.</p>
+
+<h3 id="faq-edit-scores">Can I change my checklist after I submit it?</h3>
+<p>No. A submitted checklist is final for that recording and checklist. Ask a researcher if you made a mistake.</p>
+
+<h3 id="faq-close-tab">What if I close the tab during Find signals?</h3>
+<p>The run stops and shows as <strong>Interrupted</strong>. Open Signal Discovery again in the same browser, click the run and click <span class="ui">Resume</span>. Notes already read are kept. See <a href="#sd-resume">Resume</a>.</p>
+
+<h3 id="faq-other-researcher">My colleague can't see my Signal Discovery run. Why?</h3>
+<p>Runs are saved in the browser that ran them. Send them the file from <span class="ui">Download everything</span>; they open it with <span class="ui">Open results from files</span>. Checklists sent to Model 2 are shared automatically.</p>
+
+<h3 id="faq-role">I signed up but can only score. How do I write notes?</h3>
+<p>New accounts are new facilitators, who only score. Ask an admin to make you an expert facilitator, then refresh the page.</p>
+
+<h3 id="faq-video">Where do the videos live?</h3>
+<p>On YouTube. ARTiculate stores only the link. Use <strong>Unlisted</strong> videos so they don't appear in YouTube search.</p>
+
+<!-- ============ 11 ============ -->
+<h2 id="troubleshooting"><span class="num">11</span>Troubleshooting</h2>
+<p>Find the message you see in the left column.</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th scope="col">Message or problem</th><th scope="col">What it means</th><th scope="col">What to do</th></tr></thead>
+  <tbody>
+    <tr><td>Invalid login credentials</td><td>The email or password is wrong.</td><td>Check both and try again. Passwords are case-sensitive.</td></tr>
+    <tr><td>Email not confirmed</td><td>You have not clicked the link in the confirmation email.</td><td>Find the email from ARTiculate (check spam) and click the link.</td></tr>
+    <tr id="ts-not-set-up"><td>Account not set up.</td><td>You signed in, but your account has no profile or role.</td><td>Click <span class="ui">Sign out</span> and ask an admin or researcher to check your account.</td></tr>
+    <tr><td>No recordings yet</td><td>No recording has been added.</td><td>Ask a researcher to add one, then refresh.</td></tr>
+    <tr><td>Playback unavailable. / This video link could not be played…</td><td>YouTube could not play the video.</td><td>Click <span class="ui">Retry playback</span>. Check the video is Public or Unlisted and that YouTube is not blocked on your network.</td></tr>
+    <tr><td>Open a playable video before capturing a timestamp.</td><td>The video has not loaded yet.</td><td>Wait until the video plays, then click <span class="ui">Add note at current time</span>.</td></tr>
+    <tr><td>Add an observation before saving the note.</td><td>The note box is empty.</td><td>Type your note, or click <span class="ui">Cancel</span>.</td></tr>
+    <tr><td>Add or cancel the unfinished observation before saving the session.</td><td>A note is still open in the writing box.</td><td>Click <span class="ui">Add note</span> or <span class="ui">Cancel</span>, then save.</td></tr>
+    <tr id="ts-save-failed"><td>Save failed: …</td><td>Your notes are still on screen but not stored.</td><td>Check your internet connection and click <span class="ui">Save notes</span> again. Don't close the tab until you see <strong>Saved</strong>.</td></tr>
+    <tr id="ts-conflict"><td>Conflict detected / This session changed in another browser…</td><td>The same session was saved from another tab, browser or computer.</td><td>Copy any new note text somewhere safe, click <span class="ui">Reload</span>, then add it again and save. Work in one tab at a time.</td></tr>
+    <tr><td>Scores already submitted… / Submitted</td><td>You already submitted this checklist for this recording.</td><td>Nothing to do. Submitted checklists can't be changed.</td></tr>
+    <tr><td>Paste a valid public or unlisted YouTube video link.</td><td>The link is not a YouTube video link.</td><td>Copy the link from YouTube's <strong>Share</strong> button, for example <code>https://youtu.be/…</code>.</td></tr>
+    <tr><td>That Recording ID already exists. Choose a different ID.</td><td>Recording IDs must be unique.</td><td>Use a new ID.</td></tr>
+    <tr id="ts-ai"><td>Signal Discovery step 1 says <strong>Not ready</strong>, or "Cannot reach the Signal Discovery API bridge…"</td><td>The site cannot reach the AI service, or it has not been set up.</td><td>Click <span class="ui">Check again</span>. If it stays Not ready, ask the person who manages the website to check the AI settings.</td></tr>
+    <tr><td>Signal Discovery is available to researchers only. / Sign in as a researcher…</td><td>Your account is not a researcher.</td><td>Ask an admin to change your role.</td></tr>
+    <tr><td>Your session has expired. Sign in again.</td><td>You were signed out during a run.</td><td>Sign in again, open the run and click <span class="ui">Resume</span>.</td></tr>
+    <tr><td>The AI step took longer than the hosting time limit. Resume the run to try again.</td><td>One AI step was too slow for the website's time limit.</td><td>Click <span class="ui">Resume</span>. If it keeps happening on the same step, tell the development team.</td></tr>
+    <tr><td><span class="ui">Find signals</span> is greyed out</td><td>Something is missing. The list above the button says what, for example "Choose notes to analyse (step 3)."</td><td>Fix each item in the list.</td></tr>
+    <tr><td>No saved sessions with notes yet. Facilitators need to save notes first.</td><td>There are no saved notes to analyse.</td><td>Wait for experts to save notes, or try <span class="ui">Sample notes (fake)</span>.</td></tr>
+    <tr><td>Could not load saved contexts: …</td><td>The optional research context list could not be loaded.</td><td>You can still run with the master context. Tell the development team.</td></tr>
+    <tr><td>This run used a different model. Start a new run…</td><td>The AI model changed since this run started.</td><td>Start a new run with <span class="ui">Find signals</span>.</td></tr>
+    <tr><td>The rubric was not confirmed saved to Model 2: …</td><td>Sending the checklist failed. Your selection is kept.</td><td>Check your connection and click the send button again.</td></tr>
+    <tr><td>At least two expert assessments are needed to evaluate</td><td>The benchmark has fewer than two experts.</td><td>Add more expert checklists with <span class="ui">Add to benchmark</span>.</td></tr>
+    <tr><td>Video not found</td><td>The recording you searched for was not found.</td><td>Click <span class="ui">Refresh recordings</span> and choose it again.</td></tr>
+    <tr><td>Couldn't change &lt;name&gt;'s role: …</td><td>The role change was not saved.</td><td>Click <span class="ui">Refresh</span> and try again.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<figure>
+  <a class="shot medium" href="images/account-not-set-up.png"><img src="images/account-not-set-up.png" width="1440" height="900" alt="The Account not set up screen with a short explanation and a Sign out button." loading="lazy"></a>
+  <figcaption>The screen you see if your account has no role yet.</figcaption>
+</figure>
+
+<!-- ============ 12 ============ -->
+<h2 id="quick-reference"><span class="num">12</span>Quick reference</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th scope="col">Task</th><th scope="col">Who</th><th scope="col">Where</th><th scope="col">Key steps</th></tr></thead>
+  <tbody>
+    <tr><td>Create an account</td><td>Anyone</td><td>Sign-in screen</td><td><span class="ui">Create an account</span> → fill in → <span class="ui">Create account</span> → confirm email</td></tr>
+    <tr><td>Change a role</td><td><span class="role role-admin">Admin</span></td><td>People</td><td>Find person → role drop-down → choose</td></tr>
+    <tr><td>Add a recording</td><td><span class="role role-res">Researcher</span></td><td>Review → Recordings panel</td><td><span class="ui">Add recording</span> → ID, name, YouTube link → <span class="ui">Add recording</span></td></tr>
+    <tr><td>Write notes</td><td><span class="role role-expert">Expert</span> <span class="role role-res">Researcher</span></td><td>Recording workspace → Annotation</td><td>Pick recording → play → <span class="ui">Add note at current time</span> → type → <span class="ui">Add note</span> → <span class="ui">Save notes</span></td></tr>
+    <tr><td>Finish notes</td><td><span class="role role-expert">Expert</span></td><td>Notes panel</td><td><span class="ui">Complete session</span> → check <strong>Completed</strong> and <strong>Saved</strong></td></tr>
+    <tr><td>Score a recording</td><td><span class="role role-new">New</span> <span class="role role-expert">Expert</span></td><td>Recording workspace → Scoring</td><td>Choose <strong>Rubric</strong> → tick signals → tick "I assessed every signal" → <span class="ui">Submit checklist</span></td></tr>
+    <tr><td>Read all notes</td><td><span class="role role-res">Researcher</span></td><td>Review</td><td>Filter → click a row → <span class="ui">Export Excel workbook</span> if needed</td></tr>
+    <tr><td>Find signals</td><td><span class="role role-res">Researcher</span></td><td>Signal Discovery</td><td>Check step 1 → choose notes → <span class="ui">Find signals</span> → keep tab open</td></tr>
+    <tr><td>Resume a run</td><td><span class="role role-res">Researcher</span></td><td>Signal Discovery → Runs</td><td>Click run → <span class="ui">Resume</span></td></tr>
+    <tr><td>Review unsure matches</td><td><span class="role role-res">Researcher</span></td><td>Run results → Needs review</td><td>Decide → <span class="ui">Mark as reviewed</span> → <span class="ui">Rebuild signals</span></td></tr>
+    <tr><td>Send checklist</td><td><span class="role role-res">Researcher</span></td><td>Run results</td><td>Tick signals → <span class="ui">Confirm &amp; send to Model 2 (N)</span></td></tr>
+    <tr><td>Build benchmark</td><td><span class="role role-res">Researcher</span></td><td>Facilitator Assessment</td><td>Recording → <span class="ui">Search</span> → <span class="ui">Expert</span> → tick ≥ 2 → <span class="ui">Add to benchmark</span></td></tr>
+    <tr><td>Evaluate</td><td><span class="role role-res">Researcher</span></td><td>Facilitator Assessment</td><td><span class="ui">New</span> → tick → <span class="ui">Evaluate selected</span></td></tr>
+    <tr><td>Decide credibility</td><td><span class="role role-res">Researcher</span></td><td>Facilitator Assessment → details</td><td><strong>Researcher decision</strong> → <span class="ui">Credible</span> / <span class="ui">Not credible</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ============ 13 ============ -->
+<h2 id="glossary"><span class="num">13</span>Glossary</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th scope="col">Term</th><th scope="col">Meaning</th></tr></thead>
+  <tbody>
+    <tr id="g-veo"><td>VEO (Video Enhanced Observation)</td><td>A way of judging skills by watching video and tagging what happens at each moment. ARTiculate's approach is based on it.</td></tr>
+    <tr id="g-role-play"><td>Role-play</td><td>An acted conversation between an adviser and a pretend customer, used for practice and assessment.</td></tr>
+    <tr id="g-recording"><td>Recording</td><td>A filmed role-play, added to the app as a YouTube link with a unique Recording ID.</td></tr>
+    <tr id="g-adviser"><td>Adviser</td><td>The person in the video whose communication is being judged.</td></tr>
+    <tr id="g-facilitator"><td>Facilitator</td><td>A person who watches recordings and judges the adviser. Either <strong>new</strong> or <strong>expert</strong>.</td></tr>
+    <tr id="g-expert"><td>Expert facilitator</td><td>An experienced facilitator. Writes notes that build the checklist, and their checklists form the benchmark.</td></tr>
+    <tr id="g-new"><td>New facilitator</td><td>A facilitator being checked. Only ticks the checklist, and is compared with the experts.</td></tr>
+    <tr id="g-role"><td>Role</td><td>What an account is allowed to do: New facilitator, Expert facilitator, Researcher or Admin.</td></tr>
+    <tr id="g-session"><td>Session</td><td>One facilitator's set of notes for one recording. Either <strong>Draft</strong> or <strong>Completed</strong>.</td></tr>
+    <tr id="g-note"><td>Timestamped note</td><td>A short written observation pinned to the moment in the video when it happened, for example 01:23.</td></tr>
+    <tr id="g-behaviour"><td>Behaviour (feature)</td><td>One known communication habit, such as "Open question". The app calls these "features".</td></tr>
+    <tr id="g-workbook"><td>Workbook (master feature list)</td><td>The built-in list of 102 behaviours that the AI matches notes against. An extra list (optional context) can be imported.</td></tr>
+    <tr id="g-signal"><td>Signal</td><td>One yes/no item on the checklist: a single action you can see the adviser do, for example "Restates the customer's concern in their own words".</td></tr>
+    <tr id="g-theme"><td>Theme (category)</td><td>A group of related signals, such as "Active Listening". A run makes 3–7 of them.</td></tr>
+    <tr id="g-importance"><td>Importance score</td><td>The AI's rating of how much a signal matters, from 1 (low) to 5 (high). Signals at 4.5 or above are always included.</td></tr>
+    <tr id="g-checklist"><td>Rubric (checklist)</td><td>The list of signals facilitators tick for a recording. Made in Signal Discovery and named like <code>rubric_1a2b3c4d_2026-12-18</code>.</td></tr>
+    <tr id="g-run"><td>Run</td><td>One use of <strong>Find signals</strong> on a set of notes, with its results. Saved in your browser.</td></tr>
+    <tr id="g-benchmark"><td>Benchmark</td><td>The expert checklists, at least two, chosen as the "right answers" for one recording and one checklist.</td></tr>
+    <tr id="g-agreement"><td>Agreement %</td><td>For each signal, the share of benchmark experts who gave the same answer as the new facilitator, averaged over all signals.</td></tr>
+    <tr id="g-credibility"><td>Credibility</td><td>The researcher's decision on whether a new facilitator scores reliably: Pending review, Credible or Not credible.</td></tr>
+    <tr id="g-model-1"><td>Model 1 (Signal Discovery)</td><td>The step that uses AI to turn experts' notes into a checklist.</td></tr>
+    <tr id="g-model-2"><td>Model 2 (Facilitator Assessment)</td><td>The step that compares new facilitators' checklists with the experts' and records credibility.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<footer>
+  <p>ARTiculate user guide. Screenshots show invented sample data; no real people or recordings appear.</p>
+</footer>
+
+</div>
+</main>
+</div>
+
+<a class="to-top" href="#top" aria-label="Back to top">↑ Back to top</a>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot, full size" hidden>
+  <button type="button" id="lightbox-close">Close ✕</button>
+  <img id="lightbox-img" alt="">
+  <p id="lightbox-caption"></p>
+</div>
+
+<script>
+(function () {
+  // Numbered markers: positions are percentages of the 1440x900 screenshot.
+  var MARKERS = {
+    'rs-review': [[4.3, 0.3, 5.4, 12.8], [11.2, 0, 34.2, 13.4], [83.2, 4.4, 12.5, 4.7], [77.8, 24.4, 17.9, 8.1], [4.4, 37, 67.6, 13], [4.4, 50, 67.6, 40], [73.5, 36.8, 22.2, 45.5]],
+    'ex-workspace': [[59.6, 10.7, 36.1, 4.2], [4.3, 17.1, 91.4, 4.9], [4.3, 26.1, 51.7, 46.5], [41.9, 74, 14.1, 4.7], [57.5, 26.2, 38.2, 6.1], [77.4, 51.6, 17.1, 4.2]],
+    'admin-people': [[5.2, 23, 74.4, 4], [80.2, 23, 10.8, 4], [81.2, 29.9, 13.2, 4], [4.4, 62.3, 91.3, 6.8]]
+  };
+  document.querySelectorAll('[data-markers]').forEach(function (link) {
+    (MARKERS[link.getAttribute('data-markers')] || []).forEach(function (box, i) {
+      var m = document.createElement('span');
+      m.className = 'marker';
+      m.setAttribute('aria-hidden', 'true');
+      m.style.left = box[0] + '%'; m.style.top = box[1] + '%';
+      m.style.width = box[2] + '%'; m.style.height = box[3] + '%';
+      var b = document.createElement('b'); b.textContent = String(i + 1);
+      m.appendChild(b); link.appendChild(m);
+    });
+  });
+
+  // Lightbox
+  var box = document.getElementById('lightbox');
+  var img = document.getElementById('lightbox-img');
+  var cap = document.getElementById('lightbox-caption');
+  var closeBtn = document.getElementById('lightbox-close');
+  var lastFocus = null;
+  function open(link) {
+    var thumb = link.querySelector('img');
+    img.src = link.getAttribute('href');
+    img.alt = thumb ? thumb.alt : '';
+    var fc = link.closest('figure') && link.closest('figure').querySelector('figcaption');
+    cap.textContent = fc ? fc.textContent : '';
+    lastFocus = document.activeElement;
+    box.hidden = false; box.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    closeBtn.focus();
+  }
+  function close() {
+    box.classList.remove('open'); box.hidden = true;
+    document.body.style.overflow = '';
+    img.removeAttribute('src');
+    if (lastFocus) lastFocus.focus();
+  }
+  document.querySelectorAll('figure .shot').forEach(function (link) {
+    link.setAttribute('aria-label', 'Open full-size screenshot: ' + (link.querySelector('img') || {}).alt);
+    link.addEventListener('click', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault(); open(link);
+    });
+  });
+  closeBtn.addEventListener('click', close);
+  box.addEventListener('click', function (e) { if (e.target === box) close(); });
+  document.addEventListener('keydown', function (e) {
+    if (box.hidden) return;
+    if (e.key === 'Escape') close();
+    if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+  });
+
+  // Mobile menu
+  var sidebar = document.getElementById('sidebar');
+  var menu = document.querySelector('.menu-button');
+  menu.addEventListener('click', function () {
+    var openNow = sidebar.classList.toggle('open');
+    menu.setAttribute('aria-expanded', String(openNow));
+  });
+  document.querySelectorAll('.toc a').forEach(function (a) {
+    a.addEventListener('click', function () { sidebar.classList.remove('open'); menu.setAttribute('aria-expanded', 'false'); });
+  });
+
+  // Highlight the current section in the contents
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+  var targets = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); }).filter(Boolean);
+  function update() {
+    var y = window.scrollY + 120, current = targets[0];
+    targets.forEach(function (t) { if (t.getBoundingClientRect().top + window.scrollY <= y) current = t; });
+    if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) current = targets[targets.length - 1];
+    links.forEach(function (a) {
+      var on = current && a.getAttribute('href') === '#' + current.id;
+      a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    });
+    document.querySelector('.to-top').classList.toggle('show', window.scrollY > 600);
+  }
+  var ticking = false;
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; requestAnimationFrame(function () { update(); ticking = false; }); }
+  }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+})();
+</script>
+</body>
+</html>
