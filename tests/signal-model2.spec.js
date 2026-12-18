@@ -16,9 +16,10 @@ test('signal categories show live subtotals and preserve binary scores in Model 
       { id: 'Q2', label: 'Questioning signal 2', category: 'Questioning', max: 1 },
     ],
   }
-  await page.addInitScript((r) => localStorage.setItem('articulate-rubric-scoring-v17', JSON.stringify({ rubrics: [r], assessments: [], usage: [] })), rubric)
-  await page.goto('/tests/fixtures/researcher.html')
-  await page.getByRole('button', { name: 'Recordings', exact: true }).click()
+  // Seed once, so moving between pages keeps the submitted scores.
+  await page.addInitScript((r) => { if (!localStorage.getItem('articulate-rubric-scoring-v17')) localStorage.setItem('articulate-rubric-scoring-v17', JSON.stringify({ rubrics: [r], assessments: [], usage: [] })) }, rubric)
+  // Researchers have no recording workspace; an expert facilitator scores in the preview.
+  await page.goto('/')
   await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption('demo-recording-001')
   await page.getByRole('button', { name: 'Complete session', exact: true }).click()
   await page.getByRole('button', { name: 'Scoring', exact: true }).click()
@@ -48,6 +49,7 @@ test('signal categories show live subtotals and preserve binary scores in Model 
   expect(stored.scores).toEqual({ L1: 1, L2: 0, L3: 0, L4: 0, L5: 0, L6: 0, Q1: 1, Q2: 0 })
   await expect(listening.getByLabel('Listening score')).toHaveText('1 / 6')
 
+  await page.goto('/tests/fixtures/researcher.html')
   await page.getByRole('button', { name: 'Facilitator Assessment', exact: true }).click()
   await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption({ label: 'TA-DEMO-001' })
   await page.getByRole('button', { name: 'Search', exact: true }).click()
@@ -99,7 +101,8 @@ test('confirmed edited signals become a shared preview rubric and checkbox asses
   await expect(page.getByRole('combobox', { name: 'Rubric' })).toHaveValue(rubric.id)
   await expect(page.getByText('No submitted scores')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Recordings', exact: true }).click()
+  // Researchers have no recording workspace; an expert facilitator scores in the preview.
+  await page.goto('/')
   await page.getByRole('combobox', { name: 'Recording', exact: true }).selectOption('demo-recording-001')
   await page.getByRole('button', { name: 'Complete session', exact: true }).click()
   await page.getByRole('button', { name: 'Scoring', exact: true }).click()
