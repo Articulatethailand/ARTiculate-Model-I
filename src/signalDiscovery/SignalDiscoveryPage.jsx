@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as XLSX from 'xlsx'
-import { createSoclaasClient } from '../../model1/src/soclaas.js'
+import { isHosted } from './mode.js'
+import { signalClient } from './signalClient.js'
 import { notesFromExportBook, notesFromJson, notesFromSample, notesFromSessions, prepareNotes } from '../../model1/src/notes.js'
 import { evaluateRun, goldByNote } from '../../model1/src/evaluate.js'
 import sampleAnnotations from '../../model1/sample-data/fake_annotations.json'
@@ -112,7 +113,7 @@ function ComputerCheck({ api, onCheck }) {
       <div><div className="section-kicker">STEP 1</div><h2>Check the AI connection</h2></div>
       <span className={`sd-light ${api.status === 'ready' ? 'sd-light-ok' : api.status === 'checking' ? 'sd-light-wait' : 'sd-light-bad'}`}>{api.status === 'ready' ? 'Configured' : api.status === 'checking' ? 'Checking...' : 'Not ready'}</span>
     </div>
-    <p className="sd-help">Signal Discovery sends facilitator notes and the feature list to SOCLAAS for analysis. The API key stays on this computer. Check that the notes are approved for this use.</p>
+    <p className="sd-help">Signal Discovery sends facilitator notes and the feature list to SOCLAAS for analysis. {isHosted() ? 'The API key stays on the server and is never sent to your browser.' : 'The API key stays on this computer.'} Check that the notes are approved for this use.</p>
     {api.status === 'ready' && <p className="sd-help">Configured model: <strong>{api.model}</strong>. API access is checked when the run starts.</p>}
     {api.status === 'error' && <div className="sd-fix">{api.error}</div>}
     <button className="button button-secondary" type="button" onClick={onCheck}>Check again</button>
@@ -187,7 +188,7 @@ function RunCard({ canRun, blockers, prepared, live, running, onRun, onStop }) {
         <div className="sd-progress-top"><strong>{stageLabels[live.stage] || 'Working'}</strong><span>{counting ? `${live.done} of ${live.total} notes` : live.message}</span></div>
         <div className="sd-bar"><span style={{ width: `${counting ? percent : 100}%` }} className={counting ? '' : 'sd-bar-pulse'} /></div>
         {live.lastTag && <p className="sd-muted">Last note: {live.lastTag.recording_id} at {formatTime(live.lastTag.timestamp_seconds)} {'->'} {live.lastTag.features?.map((f) => f.feature_id).join(', ') || (live.lastTag.relevant === false ? 'off-topic' : 'nothing found')}</p>}
-        <p className="sd-help">You can close this tab or use another app. Keep the local server running and this computer awake; return here to check progress.</p>
+        <p className="sd-help">{isHosted() ? 'Keep this tab open until the run finishes. If the tab closes, open the run and resume it; notes already analysed are kept.' : 'You can close this tab or use another app. Keep the local server running and this computer awake; return here to check progress.'}</p>
         <button className="button button-secondary" type="button" onClick={onStop}>Stop</button>
       </div>
       : <>
@@ -661,7 +662,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   const checkApi = useCallback(async () => {
     setApi((current) => ({ ...current, status: 'checking', error: '' }))
     try {
-      const { model } = await createSoclaasClient().status()
+      const { model } = await signalClient().status()
       setApi({ status: 'ready', model, error: '' })
     } catch (error) {
       setApi({ status: 'error', model: '', error: error.message })
