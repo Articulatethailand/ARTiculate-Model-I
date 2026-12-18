@@ -9,6 +9,10 @@ test('the bundled synthetic result can be viewed and downloaded without an API k
   })
   await page.goto('/tests/fixtures/researcher.html')
   await page.getByRole('button', { name: 'Signal Discovery' }).click()
+  // step 1 describes the ai service in general terms, so it stays right if the provider changes
+  const step1 = page.locator('.sd-card').filter({ hasText: 'Check the AI connection' })
+  await expect(step1).toContainText('to an external AI service for analysis')
+  await expect(step1).not.toContainText('SOCLAAS')
   await expect(page.getByRole('button', { name: /Example result.*52 synthetic notes/ })).toBeVisible()
   await expect(page.getByText('No API key is needed to view or download it.')).toBeVisible()
   await expect(page.getByText('It was generated before the second pass was removed.', { exact: false })).toBeVisible()
