@@ -1,0 +1,19 @@
+sequenceDiagram
+  actor R as Researcher
+  participant UI as Review page (ResearcherRecordingManager)
+  participant DB as Supabase (recordings + RLS)
+  R->>UI: Recording ID, display name, YouTube link
+  UI->>UI: all three filled? getYouTubeVideoId(link) valid?
+  alt invalid
+    UI-->>R: error message, nothing saved
+  else valid
+    UI->>DB: insert recordings (video_status = 'ready')
+    DB->>DB: recordings_insert_researcher: is_researcher()?
+    alt duplicate recording_code (23505)
+      DB-->>UI: error
+      UI-->>R: "That Recording ID already exists"
+    else saved
+      DB-->>UI: ok
+      UI-->>R: recording listed, facilitators can now open it
+    end
+  end

@@ -1,0 +1,12 @@
+flowchart TD
+  App["App<br/>auth state, preview mode"] -->|no Supabase vars| Setup["SetupScreen / preview"]
+  App -->|signed out| Auth["AuthScreen<br/>sign in, create account"]
+  App -->|no profile row| NotSet["Account not set up"]
+  App -->|signed in| Shell["AppShell<br/>top bar, page state"]
+  Shell -->|admin| People["PeoplePage"]
+  Shell -->|new / expert facilitator| Fac["FacilitatorPage<br/>Recording workspace"]
+  Fac --> Work["AnnotationWorkspace<br/>Annotation + Scoring tabs"]
+  Work --> Score["RubricScoringPanel"]
+  Shell -->|researcher: Review| Review["ResearcherDashboard<br/>+ ResearcherRecordingManager"]
+  Shell -->|researcher: Signal Discovery| SD["SignalDiscoveryPage (lazy)"]
+  Shell -->|researcher: Facilitator Assessment| FA["FacilitatorAssessmentPage (lazy)"]

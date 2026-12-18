@@ -12,17 +12,17 @@
 // in the browser tab). That needs the hosted relay code from PR #25 in the app.
 
 import { chromium } from '@playwright/test'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { FAKE_SUPABASE_MODULE, FAKE_YOUTUBE_API, fakeRelayReply } from './fake-backend.mjs'
 import { IDS, PEOPLE, RECORDINGS, RUBRIC, database } from './fake-data.mjs'
+import { annotate } from './annotate.mjs'
 
 const APP = process.env.APP_URL || 'http://localhost:5173'
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'images')
 const VIEWPORT = { width: 1440, height: 900 }
 const REVIEW_HEIGHT = 470 // the Review page is short, so its screenshot is cropped
-const boxes = {}
 const done = []
 
 const browser = await chromium.launch()
@@ -71,14 +71,12 @@ async function shot(target, name, options = {}) {
   console.log('  saved', name)
 }
 
-// Records where an element sits on a full-viewport screenshot, as percentages, for numbered markers.
-// height: the height of the saved image when it is cropped from the top of the viewport.
-async function mark(page, image, key, locator, height = VIEWPORT.height) {
-  const box = await locator.boundingBox()
-  if (!box) throw new Error(`No box for ${image}/${key}`)
-  const pct = (value, total) => Math.round((value / total) * 1000) / 10
-  boxes[image] = boxes[image] || {}
-  boxes[image][key] = { left: pct(box.x, VIEWPORT.width), top: pct(box.y, height), width: pct(box.width, VIEWPORT.width), height: pct(box.height, height) }
+// Saves `${name}-annotated.png`: the screenshot with numbered boxes drawn in (see annotate.mjs).
+// items are in the order of the numbered list under the figure in the guide.
+async function shotAnnotated(page, name, items, height = VIEWPORT.height) {
+  const size = await annotate(page, { items, height, file: join(OUT, `${name}-annotated.png`) })
+  done.push(`${name}-annotated`)
+  console.log('  saved', `${name}-annotated`, `${size.width}x${size.height}`, size.spots.map((s, i) => `${i + 1}${s.leader ? ' (margin)' : ''}`).join(' '))
 }
 
 const recordingLabel = (code) => {
@@ -155,13 +153,11 @@ console.log('Expert facilitator')
   await capture.waitFor()
   await page.waitForFunction(() => !document.querySelector('.ws-capture')?.disabled)
   await page.waitForTimeout(400)
-  await mark(page, 'ex-workspace', 'picker', page.locator('.ws-picker'))
-  await mark(page, 'ex-workspace', 'tabs', page.locator('.rw-workspace-tabs'))
-  await mark(page, 'ex-workspace', 'video', page.locator('.ws-player .video-frame'))
-  await mark(page, 'ex-workspace', 'capture', capture)
-  await mark(page, 'ex-workspace', 'notes', page.locator('.ws-notes-head'))
-  await mark(page, 'ex-workspace', 'save', page.locator('.ws-foot-actions'))
   await shot(page, 'ex-workspace')
+  await shotAnnotated(page, 'ex-workspace', [
+    page.locator('.ws-picker'), page.locator('.rw-workspace-tabs'), page.locator('.ws-player .video-frame'),
+    capture, page.locator('.ws-notes-head'), page.locator('.ws-foot-actions'),
+  ])
   await capture.click()
   await page.getByPlaceholder('What did you notice at this moment?').fill('Asked what the customer wants from the new mortgage before showing any rates.')
   await shot(page.locator('.ws-notes'), 'ex-note-composer')
@@ -196,14 +192,11 @@ console.log('Researcher')
   await page.goto(APP)
   await page.getByRole('heading', { name: 'Review', exact: true }).waitFor()
   await page.getByText('4 sessions').waitFor()
-  await mark(page, 'rs-review', 'logo', page.locator('.topbar .brand-lockup'), REVIEW_HEIGHT)
-  await mark(page, 'rs-review', 'nav', page.locator('.topnav'), REVIEW_HEIGHT)
-  await mark(page, 'rs-review', 'account', page.locator('.topbar-account'), REVIEW_HEIGHT)
-  await mark(page, 'rs-review', 'actions', page.locator('.page-head-actions'), REVIEW_HEIGHT)
-  await mark(page, 'rs-review', 'filters', page.locator('.rv-sessions .rv-toolbar'), REVIEW_HEIGHT)
-  await mark(page, 'rs-review', 'sessions', page.locator('.rv-table'), REVIEW_HEIGHT)
-  await mark(page, 'rs-review', 'recordings', page.locator('.rv-recordings'), REVIEW_HEIGHT)
   await shot(page, 'rs-review', { clip: { x: 0, y: 0, width: VIEWPORT.width, height: REVIEW_HEIGHT } })
+  await shotAnnotated(page, 'rs-review', [
+    page.locator('.topbar .brand-lockup'), page.locator('.topnav'), page.locator('.topbar-account'),
+    page.locator('.page-head-actions'), page.locator('.rv-sessions .rv-toolbar'), page.locator('.rv-table'), page.locator('.rv-recordings'),
+  ], REVIEW_HEIGHT)
   await page.locator('.rv-item summary', { hasText: 'Aisha Rahman' }).first().click()
   await page.waitForTimeout(200)
   await shot(page.locator('.rv-sessions'), 'rs-review-expanded')
@@ -328,17 +321,16 @@ console.log('Admin')
   await page.goto(APP)
   await page.getByRole('heading', { name: 'People' }).waitFor()
   await page.getByText('7 people').waitFor()
-  await mark(page, 'admin-people', 'search', page.locator('.rv-search'))
-  await mark(page, 'admin-people', 'filter', page.locator('.rv-filter'))
-  await mark(page, 'admin-people', 'role', page.getByRole('combobox', { name: 'Role for Lina Park' }))
-  await mark(page, 'admin-people', 'self', page.locator('.pp-row', { hasText: 'Daniel Ortiz' }))
   await shot(page, 'admin-people')
+  await shotAnnotated(page, 'admin-people', [
+    page.locator('.rv-search'), page.locator('.rv-filter'),
+    page.getByRole('combobox', { name: 'Role for Lina Park' }), page.locator('.pp-row', { hasText: 'Daniel Ortiz' }),
+  ])
   await page.getByRole('combobox', { name: 'Role for Lina Park' }).selectOption({ label: 'Expert facilitator' })
   await page.getByText('Lina Park is now expert facilitator.').waitFor()
   await shot(page, 'admin-role-changed')
   await context.close()
 }
 
-await writeFile(join(OUT, 'markers.json'), `${JSON.stringify(boxes, null, 2)}\n`)
 await browser.close()
 console.log(`\nDone: ${done.length} screenshots in ${OUT}`)

@@ -1,0 +1,15 @@
+stateDiagram-v2
+  [*] --> running: Find signals
+  running --> done: all steps finished
+  running --> stopped: Stop pressed (AbortError)
+  running --> failed: AI or validation error
+  running --> interrupted: tab closed (hosted) / server stopped (local)
+  stopped --> running: Resume (tagged notes reused)
+  failed --> running: Resume
+  interrupted --> running: Resume
+  done --> [*]
+  note right of running
+    Resume reuses saved tags.
+    Grouping and signal writing
+    always run again.
+  end note

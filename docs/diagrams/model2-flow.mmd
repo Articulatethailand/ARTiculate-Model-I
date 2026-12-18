@@ -1,0 +1,17 @@
+sequenceDiagram
+  actor F as Facilitator (new or expert)
+  actor R as Researcher
+  participant UI as App
+  participant DB as Supabase RPC
+  F->>UI: tick signals, confirm "every signal assessed", Submit
+  UI->>DB: submit_rubric_assessment(recording, rubric, scores)
+  DB->>DB: trigger capture_assessment_type (role at submission)
+  DB-->>UI: assessment id (immutable, one per recording + rubric + person)
+  R->>UI: select 2+ expert assessments, Add to benchmark
+  UI->>DB: record_model2_usage(ids, 'benchmark')
+  R->>UI: select new-facilitator assessments, Evaluate selected
+  UI->>DB: record_model2_usage(ids, 'evaluation')
+  DB->>DB: needs >= 2 benchmark experts, stores their ids (expert_ids)
+  UI->>UI: compareAssessment: agreement %, score, expert score
+  R->>UI: Researcher decision = Credible / Not credible
+  UI->>DB: record_model2_review(assessment, version, decision, expected)

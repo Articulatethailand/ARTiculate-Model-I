@@ -5,220 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>User Guide: communication assessment tool</title>
 <meta name="description" content="How to use this tool, an internship project built for ARTiculate: writing notes on role-play recordings, scoring them with a checklist, finding signals (Model 1) and checking new facilitators (Model 2).">
-<style>
-:root {
-  --ink: #16233f;
-  --ink-soft: #46546f;
-  --muted: #5d6a82;
-  --line: #dfe4ee;
-  --bg: #ffffff;
-  --bg-soft: #f5f7fb;
-  --brand: #2f4f99;
-  --brand-soft: #e8eefa;
-  --note: #2f5fb3; --note-bg: #edf3fd;
-  --tip: #1f7a4d; --tip-bg: #eaf6ef;
-  --warn: #9a5b00; --warn-bg: #fff5e3;
-  --danger: #a3261f; --danger-bg: #fdeceb;
-  --r-new: #0e6e74; --r-new-bg: #e3f4f4;
-  --r-expert: #6b3fa0; --r-expert-bg: #f1ebf9;
-  --r-res: #2f4f99; --r-res-bg: #e8eefa;
-  --r-admin: #8a4b0f; --r-admin-bg: #fbefe2;
-  --sidebar: 280px;
-  --content: 800px;
-  --radius: 10px;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 24px; }
-body {
-  margin: 0; background: var(--bg); color: var(--ink);
-  font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
-a { color: var(--brand); text-underline-offset: 2px; }
-a:hover { text-decoration-thickness: 2px; }
-:focus-visible { outline: 3px solid #8fb0ef; outline-offset: 2px; border-radius: 4px; }
-.skip { position: absolute; left: -999px; top: 8px; background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 6px; z-index: 100; }
-.skip:focus { left: 8px; }
-
-/* Layout */
-.layout { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); min-height: 100vh; }
-.sidebar {
-  position: sticky; top: 0; height: 100vh; overflow-y: auto;
-  border-right: 1px solid var(--line); background: var(--bg-soft); padding: 28px 18px 40px;
-}
-.brand { display: flex; align-items: center; gap: 10px; margin: 0 6px 22px; color: var(--ink); text-decoration: none; }
-.brand-mark { width: 34px; height: 34px; border-radius: 9px; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 18px; }
-.brand strong { display: block; font-size: 17px; line-height: 1.2; }
-.brand span { font-size: 13px; color: var(--muted); }
-.toc ol { list-style: none; margin: 0; padding: 0; }
-.toc > ol > li { margin: 1px 0; }
-.toc a { display: flex; gap: 8px; padding: 6px 10px; border-radius: 7px; color: var(--ink-soft); text-decoration: none; font-size: 14.5px; line-height: 1.4; }
-.toc a:hover { background: #e9edf5; color: var(--ink); }
-.toc a .n { color: var(--muted); min-width: 1.9em; font-variant-numeric: tabular-nums; }
-.toc ol ol a { padding-left: 38px; font-size: 13.5px; }
-.toc a.active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
-.toc a.active .n { color: var(--brand); }
-.menu-button { display: none; }
-
-main { padding: 48px 40px 96px; }
-.content { max-width: var(--content); margin: 0 auto; }
-
-/* Type */
-h1 { font-size: 40px; line-height: 1.15; margin: 0 0 12px; letter-spacing: -0.01em; }
-h2 { font-size: 28px; line-height: 1.25; margin: 72px 0 14px; padding-top: 8px; border-top: 1px solid var(--line); padding-top: 28px; letter-spacing: -0.005em; }
-h3 { font-size: 21px; line-height: 1.3; margin: 44px 0 10px; }
-h4 { font-size: 17px; margin: 28px 0 8px; }
-h2 .num, h3 .num { color: var(--brand); margin-right: 8px; font-variant-numeric: tabular-nums; }
-p, ul, ol, table, figure, .callout, dl { margin: 0 0 16px; }
-li { margin: 4px 0; }
-li > ul, li > ol { margin: 6px 0; }
-.lede { font-size: 19px; color: var(--ink-soft); margin-bottom: 20px; }
-.subtle { color: var(--muted); font-size: 14.5px; }
-kbd { font-family: var(--mono); font-size: 13px; background: var(--bg-soft); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; }
-.ui { font-weight: 650; color: var(--ink); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; font-size: 0.95em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.msg { font-style: italic; color: var(--ink); }
-abbr[title], a.term { text-decoration: underline dotted; text-decoration-color: #8a97b0; }
-a.term { color: inherit; }
-a.term:hover { color: var(--brand); text-decoration-style: solid; }
-
-/* Role badges */
-.roles { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 16px; }
-.role { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
-.role::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.role-new { color: var(--r-new); background: var(--r-new-bg); border-color: #bfe2e3; }
-.role-expert { color: var(--r-expert); background: var(--r-expert-bg); border-color: #dccdf0; }
-.role-res { color: var(--r-res); background: var(--r-res-bg); border-color: #cbd8f2; }
-.role-admin { color: var(--r-admin); background: var(--r-admin-bg); border-color: #f0d5b8; }
-.roles.inline { display: inline-flex; margin: 0; vertical-align: middle; }
-
-/* Feature meta block */
-.meta { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; }
-.meta dt { font-weight: 700; }
-.meta dd { margin: 0; }
-.label { font-weight: 700; margin: 20px 0 8px; }
-
-/* Callouts */
-.callout { border: 1px solid; border-left-width: 5px; border-radius: var(--radius); padding: 12px 16px 12px 16px; }
-.callout > :last-child { margin-bottom: 0; }
-.callout-title { display: flex; align-items: center; gap: 8px; font-weight: 750; margin-bottom: 4px; }
-.callout-title svg { flex: none; }
-.callout.note { background: var(--note-bg); border-color: #c7d7f3; border-left-color: var(--note); }
-.callout.note .callout-title { color: var(--note); }
-.callout.tip { background: var(--tip-bg); border-color: #c5e5d2; border-left-color: var(--tip); }
-.callout.tip .callout-title { color: var(--tip); }
-.callout.warning { background: var(--warn-bg); border-color: #f2d9a8; border-left-color: var(--warn); }
-.callout.warning .callout-title { color: var(--warn); }
-
-/* Figures */
-figure { margin: 8px 0 24px; }
-figure .shot { display: block; position: relative; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--bg-soft); cursor: zoom-in; }
-figure .shot img { display: block; width: 100%; height: auto; }
-figure .shot.narrow { max-width: 420px; }
-figure .shot.medium { max-width: 600px; }
-figcaption { font-style: italic; color: var(--muted); font-size: 14.5px; margin-top: 8px; }
-.placeholder { border: 2px dashed #c9a24d; background: var(--warn-bg); color: var(--warn); border-radius: var(--radius); padding: 28px; text-align: center; font-weight: 700; }
-
-/* Numbered markers on screenshots */
-.marker { position: absolute; border: 2.5px solid #e4572e; border-radius: 6px; pointer-events: none; }
-.marker b {
-  position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; border-radius: 50%;
-  background: #e4572e; color: #fff; font: 700 13px/24px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff;
-}
-ol.legend { counter-reset: m; list-style: none; padding: 0; }
-ol.legend > li { counter-increment: m; position: relative; padding-left: 36px; margin: 8px 0; }
-ol.legend > li::before { content: counter(m); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%; background: #e4572e; color: #fff; font: 700 13px/24px system-ui, sans-serif; text-align: center; }
-
-/* Steps */
-ol.steps { padding-left: 0; list-style: none; counter-reset: s; }
-ol.steps > li { counter-increment: s; position: relative; padding-left: 40px; margin: 12px 0; }
-ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-weight: 750; display: grid; place-items: center; font-size: 14px; }
-
-/* Tables */
-.table-wrap { overflow-x: auto; margin: 0 0 20px; border: 1px solid var(--line); border-radius: var(--radius); }
-table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 0; }
-th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
-thead th { background: var(--bg-soft); font-weight: 700; white-space: nowrap; }
-tbody tr:last-child td { border-bottom: 0; }
-td:first-child { font-weight: 600; }
-table.plain td:first-child { font-weight: 400; }
-
-/* Workflow diagram */
-.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 24px; counter-reset: f; list-style: none; padding: 0; }
-.flow li { position: relative; margin: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 16px 14px 14px; counter-increment: f; }
-.flow li::before { content: "Step " counter(f); display: block; font-size: 12px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
-.flow li:not(:last-child)::after { content: ""; position: absolute; right: -12px; top: 50%; width: 10px; height: 10px; border-top: 2.5px solid #9aa6bd; border-right: 2.5px solid #9aa6bd; transform: translateY(-50%) rotate(45deg); }
-.flow h3, .flow .t { font-size: 17px; margin: 0 0 6px; font-weight: 750; }
-.flow p { font-size: 14px; color: var(--ink-soft); margin: 8px 0 0; line-height: 1.5; }
-.flow .roles { margin: 0; }
-.flow .out { display: block; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--muted); }
-
-.cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px; }
-.card { display: block; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; text-decoration: none; color: var(--ink); }
-.card:hover { border-color: #b8c5e0; background: var(--bg-soft); }
-.card strong { display: block; margin: 6px 0 2px; }
-.card span.go { font-size: 14px; color: var(--brand); }
-
-.example { background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
-.example table { background: #fff; }
-.tick { color: var(--tip); font-weight: 800; }
-.cross { color: var(--danger); font-weight: 800; }
-
-.to-top { position: fixed; right: 20px; bottom: 20px; background: var(--ink); color: #fff; text-decoration: none; padding: 9px 14px; border-radius: 999px; font-size: 14px; font-weight: 650; box-shadow: 0 6px 18px rgba(22,35,63,.2); opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; }
-.to-top.show { opacity: 1; transform: none; pointer-events: auto; }
-.to-top:hover { background: var(--brand); }
-.section-top { font-size: 14px; margin-top: 18px; }
-
-footer { margin-top: 80px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
-
-/* Lightbox */
-.lightbox { position: fixed; inset: 0; background: rgba(10, 16, 30, .88); display: none; align-items: center; justify-content: center; padding: 56px 24px 24px; z-index: 200; flex-direction: column; gap: 12px; }
-.lightbox.open { display: flex; }
-.lightbox img { max-width: 100%; max-height: calc(100vh - 140px); background: #fff; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
-.lightbox p { color: #e6ebf5; font-style: italic; max-width: 900px; text-align: center; margin: 0; }
-.lightbox button { position: absolute; top: 14px; right: 16px; background: #fff; color: var(--ink); border: 0; border-radius: 999px; padding: 8px 14px; font: 650 14px system-ui, sans-serif; cursor: pointer; }
-
-/* Mobile */
-@media (max-width: 960px) {
-  .layout { display: block; }
-  .sidebar { position: sticky; top: 0; z-index: 50; height: auto; max-height: 100vh; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
-  .sidebar .brand { margin: 0; }
-  .sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .menu-button { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 8px 12px; font: 650 14px system-ui, sans-serif; cursor: pointer; }
-  .toc { display: none; padding: 12px 0 8px; max-height: calc(100vh - 70px); overflow-y: auto; }
-  .sidebar.open .toc { display: block; }
-  main { padding: 28px 16px 80px; }
-  h1 { font-size: 31px; }
-  h2 { font-size: 24px; margin-top: 56px; }
-  html { scroll-padding-top: 76px; }
-  .flow { grid-template-columns: 1fr; }
-  .flow li:not(:last-child)::after { right: auto; left: 50%; top: auto; bottom: -13px; transform: translateX(-50%) rotate(135deg); }
-  .cards { grid-template-columns: 1fr; }
-  .meta { grid-template-columns: 1fr; gap: 2px; }
-  .meta dd { margin-bottom: 8px; }
-  .marker b { width: 20px; height: 20px; line-height: 20px; font-size: 11px; left: -10px; top: -10px; }
-}
-
-/* Print */
-@media print {
-  @page { margin: 16mm 14mm; }
-  body { font-size: 11pt; line-height: 1.5; color: #000; }
-  .sidebar, .to-top, .lightbox, .skip, .section-top { display: none !important; }
-  .layout { display: block; }
-  main { padding: 0; }
-  .content { max-width: none; }
-  h2 { break-before: page; border-top: 0; margin-top: 0; padding-top: 0; }
-  h2#intro { break-before: auto; }
-  h2, h3, h4 { break-after: avoid; }
-  figure, .callout, .meta, .table-wrap, tr, .flow li { break-inside: avoid; }
-  figure .shot { border-color: #999; }
-  a { color: #000; text-decoration: none; }
-  .content a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 9pt; color: #444; }
-  .callout, .meta, .example, .flow li, thead th, .ui { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .table-wrap { overflow: visible; }
-}
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .to-top { transition: none; } }
-</style>
+<link rel="icon" type="image/png" href="../assets/articulate-logo.png">
+<link rel="stylesheet" href="../assets/guide.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -226,13 +14,14 @@ footer { margin-top: 80px; padding-top: 20px; border-top: 1px solid var(--line);
 
 <aside class="sidebar" id="sidebar" aria-label="Guide contents">
   <div class="sidebar-head">
-    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">✓</span><span><strong>User guide</strong><span>Built for ARTiculate</span></span></a>
+    <a class="brand" href="#top"><img class="brand-logo" src="../assets/articulate-logo.png" width="56" height="56" alt="ARTiculate logo"><span><strong>User guide</strong><span>Built for ARTiculate</span></span></a>
     <button class="menu-button" type="button" aria-expanded="false" aria-controls="toc">
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       Contents
     </button>
   </div>
   <nav class="toc" id="toc" aria-label="Table of contents">
+    <p class="guide-switch"><a href="../developer-guide/index.html">Developer guide →</a></p>
     <ol>
       <li><a href="#intro"><span class="n">1</span>Introduction</a></li>
       <li><a href="#how-it-works"><span class="n">2</span>How it works</a></li>
@@ -262,6 +51,7 @@ footer { margin-top: 80px; padding-top: 20px; border-top: 1px solid var(--line);
 <div class="content">
 
 <header id="top">
+  <p class="print-brand"><img src="../assets/articulate-logo.png" width="44" height="44" alt="ARTiculate logo"><span>User guide · Built for ARTiculate</span></p>
   <h1>User Guide</h1>
   <p class="lede">How to use this tool to watch role-play recordings, write notes, tick a checklist, and compare new facilitators' ticks with the experts'.</p>
   <p>This tool is an internship project built for ARTiculate to explore how communication skills can be assessed reliably. It is a work in progress, not an official ARTiculate product.</p>
@@ -409,7 +199,7 @@ footer { margin-top: 80px; padding-top: 20px; border-top: 1px solid var(--line);
 <h3 id="tour-researcher">5.1 Researcher layout</h3>
 <div class="roles"><span class="role role-res">Researcher</span></div>
 <figure>
-  <a class="shot" href="images/rs-review.png" data-markers="rs-review"><img src="images/rs-review.png" width="1440" height="470" alt="The researcher's Review page with numbered markers on the logo, the navigation tabs, the account area, the page actions, the filters, the sessions table and the Recordings panel." loading="lazy"></a>
+  <a class="shot" href="images/rs-review-annotated.png"><img src="images/rs-review-annotated.png" width="1552" height="582" alt="The researcher's Review page with numbered markers on the logo, the navigation tabs, the account area, the page actions, the filters, the sessions table and the Recordings panel." loading="lazy"></a>
   <figcaption>The Review page, signed in as a researcher, with numbered areas explained below (sample data).</figcaption>
 </figure>
 <ol class="legend">
@@ -426,7 +216,7 @@ footer { margin-top: 80px; padding-top: 20px; border-top: 1px solid var(--line);
 <div class="roles"><span class="role role-expert">Expert facilitator</span></div>
 <p>Facilitators have no tabs in the top bar. They work on one page, the <strong>Recording workspace</strong>. Researchers don't have this workspace.</p>
 <figure>
-  <a class="shot" href="images/ex-workspace.png" data-markers="ex-workspace"><img src="images/ex-workspace.png" width="1440" height="900" alt="The expert facilitator's Recording workspace with numbered markers on the recording picker, the Annotation and Scoring tabs, the video, the Add note at current time button, the Notes panel and the save buttons." loading="lazy"></a>
+  <a class="shot" href="images/ex-workspace-annotated.png"><img src="images/ex-workspace-annotated.png" width="1552" height="1012" alt="The expert facilitator's Recording workspace with numbered markers on the recording picker, the Annotation and Scoring tabs, the video, the Add note at current time button, the Notes panel and the save buttons." loading="lazy"></a>
   <figcaption>The Recording workspace, signed in as an expert facilitator, before any notes are written (sample data).</figcaption>
 </figure>
 <ol class="legend">
@@ -932,7 +722,7 @@ footer { margin-top: 80px; padding-top: 20px; border-top: 1px solid var(--line);
 </figure>
 <p class="label">What you'll see</p>
 <figure>
-  <a class="shot" href="images/admin-people.png" data-markers="admin-people"><img src="images/admin-people.png" width="1440" height="900" alt="The People page listing seven sample accounts with their join dates and role drop-downs. Markers point at the search box, the role filter, one person's role drop-down and the admin's own row." loading="lazy"></a>
+  <a class="shot" href="images/admin-people-annotated.png"><img src="images/admin-people-annotated.png" width="1552" height="1012" alt="The People page listing seven sample accounts with their join dates and role drop-downs. Markers point at the search box, the role filter, one person's role drop-down and the admin's own row." loading="lazy"></a>
   <figcaption>The People page, signed in as an admin (sample data).</figcaption>
 </figure>
 <ol class="legend">
@@ -1101,96 +891,6 @@ footer { margin-top: 80px; padding-top: 20px; border-top: 1px solid var(--line);
   <p id="lightbox-caption"></p>
 </div>
 
-<script>
-(function () {
-  // Numbered markers: positions are percentages of the 1440x900 screenshot.
-  var MARKERS = {
-    'rs-review': [[4.3, 0.3, 5.4, 12.8], [11.2, 0, 26.8, 13.4], [83, 4.3, 12.7, 4.9], [77.9, 24.4, 17.8, 8.1], [4.4, 37, 67.6, 13], [4.4, 50, 67.6, 42.1], [73.5, 36.8, 22.2, 48.1]],
-    'ex-workspace': [[59.6, 10.7, 36.1, 4.2], [4.3, 17.1, 91.4, 4.9], [4.3, 26.1, 51.7, 46.5], [41.9, 74, 14.1, 4.7], [57.5, 26.2, 38.2, 6.1], [77.4, 51.6, 17.1, 4.2]],
-    'admin-people': [[5.2, 23, 74.4, 4], [80.2, 23, 10.8, 4], [81.2, 29.9, 13.2, 4], [4.4, 62.3, 91.3, 6.8]]
-  };
-  document.querySelectorAll('[data-markers]').forEach(function (link) {
-    (MARKERS[link.getAttribute('data-markers')] || []).forEach(function (box, i) {
-      var m = document.createElement('span');
-      m.className = 'marker';
-      m.setAttribute('aria-hidden', 'true');
-      m.style.left = box[0] + '%'; m.style.top = box[1] + '%';
-      m.style.width = box[2] + '%'; m.style.height = box[3] + '%';
-      var b = document.createElement('b'); b.textContent = String(i + 1);
-      m.appendChild(b); link.appendChild(m);
-    });
-  });
-
-  // Lightbox
-  var box = document.getElementById('lightbox');
-  var img = document.getElementById('lightbox-img');
-  var cap = document.getElementById('lightbox-caption');
-  var closeBtn = document.getElementById('lightbox-close');
-  var lastFocus = null;
-  function open(link) {
-    var thumb = link.querySelector('img');
-    img.src = link.getAttribute('href');
-    img.alt = thumb ? thumb.alt : '';
-    var fc = link.closest('figure') && link.closest('figure').querySelector('figcaption');
-    cap.textContent = fc ? fc.textContent : '';
-    lastFocus = document.activeElement;
-    box.hidden = false; box.classList.add('open');
-    document.body.style.overflow = 'hidden';
-    closeBtn.focus();
-  }
-  function close() {
-    box.classList.remove('open'); box.hidden = true;
-    document.body.style.overflow = '';
-    img.removeAttribute('src');
-    if (lastFocus) lastFocus.focus();
-  }
-  document.querySelectorAll('figure .shot').forEach(function (link) {
-    link.setAttribute('aria-label', 'Open full-size screenshot: ' + (link.querySelector('img') || {}).alt);
-    link.addEventListener('click', function (e) {
-      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-      e.preventDefault(); open(link);
-    });
-  });
-  closeBtn.addEventListener('click', close);
-  box.addEventListener('click', function (e) { if (e.target === box) close(); });
-  document.addEventListener('keydown', function (e) {
-    if (box.hidden) return;
-    if (e.key === 'Escape') close();
-    if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
-  });
-
-  // Mobile menu
-  var sidebar = document.getElementById('sidebar');
-  var menu = document.querySelector('.menu-button');
-  menu.addEventListener('click', function () {
-    var openNow = sidebar.classList.toggle('open');
-    menu.setAttribute('aria-expanded', String(openNow));
-  });
-  document.querySelectorAll('.toc a').forEach(function (a) {
-    a.addEventListener('click', function () { sidebar.classList.remove('open'); menu.setAttribute('aria-expanded', 'false'); });
-  });
-
-  // Highlight the current section in the contents
-  var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
-  var targets = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); }).filter(Boolean);
-  function update() {
-    var y = window.scrollY + 120, current = targets[0];
-    targets.forEach(function (t) { if (t.getBoundingClientRect().top + window.scrollY <= y) current = t; });
-    if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) current = targets[targets.length - 1];
-    links.forEach(function (a) {
-      var on = current && a.getAttribute('href') === '#' + current.id;
-      a.classList.toggle('active', on);
-      if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
-    });
-    document.querySelector('.to-top').classList.toggle('show', window.scrollY > 600);
-  }
-  var ticking = false;
-  window.addEventListener('scroll', function () {
-    if (!ticking) { ticking = true; requestAnimationFrame(function () { update(); ticking = false; }); }
-  }, { passive: true });
-  window.addEventListener('resize', update);
-  update();
-})();
-</script>
+<script src="../assets/guide.js"></script>
 </body>
 </html>
