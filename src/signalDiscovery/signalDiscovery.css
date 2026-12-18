@@ -1,6 +1,7 @@
 /* signal discovery page, built on the app's colours and type */
 
-.sd-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; margin-bottom: 36px; }
+.sd-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; margin-bottom: 36px; }
+.sd-steps > * { min-width: 0; }
 .sd-card { padding: 22px 24px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-soft); }
 .sd-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 12px; }
 .sd-card h2 { margin: 7px 0 0; color: var(--ink-deep); font: 700 20px/1.2 Manrope, sans-serif; letter-spacing: -0.01em; }
@@ -170,7 +171,6 @@
 .sd-observation-summary .sd-label { display: block; }
 
 @media (max-width: 1100px) {
-  .sd-steps { grid-template-columns: 1fr; }
   .sd-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sd-signal summary { grid-template-columns: 28px minmax(0, 1fr) 110px; row-gap: 4px; }
   .sd-counts { grid-column: 2 / -1; text-align: left; }
@@ -180,3 +180,17 @@
   .sd-signal summary { grid-template-columns: 28px minmax(0, 1fr); }
   .sd-score, .sd-counts { grid-column: 2; text-align: left; }
 }
+/* Context controls */
+.sd-context-master-details { margin: 12px 0 0; padding: 14px 16px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-warm); }
+.sd-context-master-details .sd-subhead { margin: 0 0 9px; }
+.sd-context-toolbar { display: grid; gap: 14px; margin-top: 18px; }
+.sd-context-select, .sd-context-name { display: grid; gap: 6px; min-width: 0; color: var(--ink-deep); font: 600 12px/1.4 'DM Sans', sans-serif; }
+.sd-context-select { max-width: 600px; }
+.sd-context-select select, .sd-context-name input { width: 100%; min-width: 0; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--paper); color: var(--ink); font: 400 13px/1.4 'DM Sans', sans-serif; }
+.sd-context-select select { min-height: 42px; }
+.sd-context-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.sd-context-actions .button { white-space: normal; }
+.sd-context-selected { margin-top: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-warm); color: var(--ink-soft); font-size: 12px; }
+.sd-context-import { display: grid; gap: 12px; max-width: 600px; margin-top: 18px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-warm); }
+.sd-context-import strong { color: var(--ink-deep); font: 700 13px/1.3 Manrope, sans-serif; }
+.sd-context-import p { margin: 4px 0 0; color: var(--ink-soft); font-size: 12px; line-height: 1.5; }

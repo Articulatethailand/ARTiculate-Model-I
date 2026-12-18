@@ -17,12 +17,14 @@ import { withExampleInterpretations, withObservationEvidence } from '../../model
 import { openScoreSheetPrint, scoreSheetData } from './scoreSheet.js'
 import { formatTime } from '../lib/annotationData'
 import { loadAppSessions } from './appData.js'
-import { builtInCatalogue, catalogueFromFile, forgetCatalogue, readSavedCatalogue, saveCatalogue, sha256Hex } from './catalogueSource.js'
+import { builtInCatalogue, readSavedCatalogue, sha256Hex } from './catalogueSource.js'
 // the feature list ships with the app, read as text so its hash matches the file
 import builtInCatalogueText from '../../model1/catalogue/feature_catalogue.json?raw'
 import { deleteRun, listRuns, newRunId, readRun, saveRun, summariseRun } from './runStore.js'
 import { activeRunId, deleteServerRun, startRun, stopRun, subscribe } from './runner.js'
 import { importRunFiles } from './importRun.js'
+import ContextStep from './ContextStep.jsx'
+import { combineContext } from './optionalContext.js'
 import './signalDiscovery.css'
 
 // fake facilitator notes for trying things out, with expected answers to score sample runs against
@@ -118,12 +120,11 @@ function ComputerCheck({ api, onCheck }) {
   </section>
 }
 
-// 2. which notes and which feature list
-function InputsCard({ previewMode, sessionsState, refreshSessions, versionDraft, cancelVersion, source, setSource, fileNotes, onNotesFile, includeDrafts, setIncludeDrafts, recordingCodes, selectedCodes, toggleCode, prepared, catalogue, onCatalogueFile, onForgetCatalogue, inputError }) {
+// 3. choose the notes to analyse
+function InputsCard({ previewMode, sessionsState, refreshSessions, versionDraft, cancelVersion, source, setSource, fileNotes, onNotesFile, includeDrafts, setIncludeDrafts, recordingCodes, selectedCodes, toggleCode, prepared, inputError }) {
   const notesInput = useRef(null)
-  const catalogueInput = useRef(null)
   return <section className="sd-card">
-    <div className="sd-card-head"><div><div className="section-kicker">STEP 2</div><h2>Choose the notes and the feature list</h2></div></div>
+    <div className="sd-card-head"><div><div className="section-kicker">STEP 3</div><h2>Choose the notes</h2></div></div>
     {versionDraft && <div className="sd-info"><span className="sd-info-icon">i</span><span>Preparing an updated version of “{versionDraft.label}”. The confirmed version stays unchanged in this browser. This run analyses the selected notes again; earlier review decisions are not carried forward. Review the notes and feature list, then press Find signals. {prepared && !sessionsState.loading && `${prepared.notes.filter((note) => !versionDraft.noteIds.includes(note.note_id)).length} selected note(s) were not in the previous run.`} <button type="button" className="text-button" onClick={cancelVersion}>Cancel update</button></span></div>}
 
     <h3 className="sd-subhead">Facilitator notes</h3>
@@ -171,15 +172,6 @@ function InputsCard({ previewMode, sessionsState, refreshSessions, versionDraft,
         : <span className="sd-muted">No notes chosen yet.</span>}
     </div>
 
-    <h3 className="sd-subhead">Feature list</h3>
-    <div className="sd-source-body">
-      {catalogue
-        ? <div className="sd-catalogue"><strong>{catalogue.label}</strong><span>{catalogue.features.length} features{catalogue.source === 'file' ? `, loaded ${new Date(catalogue.loaded_at).toLocaleDateString()}` : ''}</span>{catalogue.source === 'file' && <button className="text-button" type="button" onClick={onForgetCatalogue}>Use the built-in list</button>}</div>
-        : <p className="sd-muted">Loading the feature list...</p>}
-      <input ref={catalogueInput} className="visually-hidden" type="file" accept=".xlsx,.json" onChange={onCatalogueFile} />
-      <button className="button button-secondary" type="button" onClick={() => catalogueInput.current?.click()}>{catalogue ? 'Load a newer version' : 'Load feature list'}</button>
-      <p className="sd-help">If the workbook has changed, load the new workbook (.xlsx) or a re-extracted feature_catalogue.json.</p>
-    </div>
     {inputError && <div className="upload-error" role="alert">{inputError}</div>}
   </section>
 }
@@ -190,7 +182,7 @@ function RunCard({ canRun, blockers, prepared, live, running, onRun, onStop }) {
   const counting = live.stage === 'tagging'
   const stageLabels = { tagging: 'Reading notes', counting: 'Counting', grouping: 'Grouping into categories', writing: 'Writing signals' }
   return <section className="sd-card">
-    <div className="sd-card-head"><div><div className="section-kicker">STEP 3</div><h2>Run</h2></div></div>
+    <div className="sd-card-head"><div><div className="section-kicker">STEP 4</div><h2>Run</h2></div></div>
     {running
       ? <div className="sd-progress">
         <div className="sd-progress-top"><strong>{stageLabels[live.stage] || 'Working'}</strong><span>{counting ? `${live.done} of ${live.total} notes` : live.message}</span></div>
@@ -564,11 +556,12 @@ function Results({ run, previewMode, interrupted, notesById, facilitatorLabels, 
       </div>
       <div className="dashboard-actions">
         {(status === 'stopped' || status === 'failed' || status === 'interrupted') && <button className="button button-primary" type="button" disabled={!canResume || locked} onClick={onResume}>Resume</button>}
-        {output && <button className="button button-secondary" type="button" onClick={() => download(`signal_discovery_run_${run.id}.json`, { signal_catalogue: output, model_signal_catalogue: modelOutput, signal_edits: run.signal_edits || {}, for_model_2: confirmed, tags: Object.values(run.tags || {}), totals: run.totals || null, run_log: run.runLog || null, evaluation: run.evaluation || null, reviewed_from: run.config?.reviewedFrom || null, review_changes: run.review_changes || null })}>Download everything</button>}
+        {output && <button className="button button-secondary" type="button" onClick={() => download(`signal_discovery_run_${run.id}.json`, { signal_catalogue: output, feature_catalogue: run.catalogue_snapshot || null, model_signal_catalogue: modelOutput, signal_edits: run.signal_edits || {}, for_model_2: confirmed, tags: Object.values(run.tags || {}), totals: run.totals || null, run_log: run.runLog || null, evaluation: run.evaluation || null, reviewed_from: run.config?.reviewedFrom || null, review_changes: run.review_changes || null })}>Download everything</button>}
         {onDelete && <button className="button button-secondary" type="button" disabled={locked} onClick={onDelete}>Delete</button>}
       </div>
     </div>
 
+    {run.catalogue_snapshot && <p className="sd-help">Context used: {run.catalogue_snapshot.includes_master === false ? run.catalogue_snapshot.optional_context?.name : run.catalogue_snapshot.optional_context ? `Master context + ${run.catalogue_snapshot.optional_context.name}` : 'Master context only'}.</p>}
     {run.error && <div className="upload-error" role="alert">{run.error}</div>}
     {!output && !run.error && <p className="sd-muted">{status === 'running' ? 'Results appear here when the run finishes.' : `${Object.keys(run.tags || {}).length} of ${run.note_ids?.length || 0} notes were read before this run stopped.`}</p>}
 
@@ -639,22 +632,24 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   const [fileNotes, setFileNotes] = useState(null)
   const [includeDrafts, setIncludeDrafts] = useState(false)
   const [selectedCodes, setSelectedCodes] = useState(() => new Set())
-  const [catalogue, setCatalogue] = useState(() => readSavedCatalogue())
+  const [catalogue, setCatalogue] = useState(null)
   const [versionDraft, setVersionDraft] = useState(null)
+  const [optionalContext, setOptionalContext] = useState(null)
+  const [includeMaster, setIncludeMaster] = useState(true)
+  const [contextPending, setContextPending] = useState(false)
+  const [catalogueError, setCatalogueError] = useState('')
 
-  // use the list built into the app, unless the researcher loaded a newer file themselves
+  // New runs always use the built-in master; prior runs keep their own snapshots.
   useEffect(() => {
-    if (catalogue?.source === 'file') return
     let active = true
     builtInCatalogue(builtInCatalogueText)
       .then((loaded) => {
         if (!active) return
-        saveCatalogue(loaded)
         setCatalogue(loaded)
       })
-      .catch(() => {})
+      .catch(() => { if (active) setCatalogueError('Could not load the master feature list. Refresh the page and try again.') })
     return () => { active = false }
-  }, [catalogue?.source])
+  }, [])
   const [inputError, setInputError] = useState('')
   const [runs, setRuns] = useState(() => listRuns())
   const [examplePreferences, setExamplePreferences] = useState(readExamplePreferences)
@@ -732,14 +727,16 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
     for (const tag of Object.values(selectedRun?.tags || {})) if (tag.text) map.set(tag.note_id, tag)
     return map
   }, [appNotes, fileNotes, selectedRun])
-  const catalogueById = useMemo(() => new Map((catalogue?.features || []).map((feature) => [feature.id, feature])), [catalogue])
+  const catalogueById = useMemo(() => new Map((selectedRun?.catalogue_snapshot?.features || catalogue?.features || []).map((feature) => [feature.id, feature])), [selectedRun, catalogue])
 
   const blockers = [
     api.status !== 'ready' && 'Configure the SOCLAAS connection (step 1).',
-    !catalogue && 'Load the feature list (step 2).',
+    includeMaster && !catalogue && 'Load the master feature list (step 2).',
+    !includeMaster && !optionalContext && 'Include the master context or select an imported context (step 2).',
+    contextPending && 'Save or cancel the imported context (step 2).',
     source === 'app' && sessionsState.loading && 'Wait for saved notes to finish loading.',
     source === 'app' && sessionsState.error && 'Could not load the saved notes. Refresh them before running.',
-    (!prepared || !prepared.notes.length) && 'Choose notes to analyse (step 2).',
+    (!prepared || !prepared.notes.length) && 'Choose notes to analyse (step 3).',
     prepared?.error,
   ].filter(Boolean)
   const canRun = !running && !blockers.length
@@ -798,23 +795,9 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
     }
   }
 
-  async function onCatalogueFile(event) {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
-    setInputError('')
-    try {
-      const loaded = await catalogueFromFile(file)
-      saveCatalogue(loaded)
-      setCatalogue(loaded)
-    } catch (error) {
-      setInputError(`Could not read the feature list from ${file.name}: ${error.message}`)
-    }
-  }
-
-  function launch(run, notes) {
+  function launch(run, notes, runCatalogue = run.catalogue_snapshot || catalogue) {
     setSelectedRunId(run.id)
-    startRun({ run, notes, catalogue }).then(() => { setRuns(listRuns()); setRunVersion((n) => n + 1) })
+    startRun({ run, notes, catalogue: runCatalogue }).then(() => { setRuns(listRuns()); setRunVersion((n) => n + 1) })
   }
 
   async function onRun() {
@@ -827,6 +810,11 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
         return
       }
     }
+    let runCatalogue
+    try {
+      runCatalogue = combineContext(catalogue, optionalContext, { includeMaster })
+      if (optionalContext) runCatalogue = { ...runCatalogue, sha256: await sha256Hex(new TextEncoder().encode(JSON.stringify({ master: includeMaster ? catalogue.sha256 : null, context: optionalContext }))) }
+    } catch (error) { setInputError(error.message); return }
     const annotationsHash = source === 'file' ? fileNotes.sha256 : await sha256Hex(new TextEncoder().encode(JSON.stringify(notes)))
     const fromFile = source === 'file'
     const fromSample = source === 'sample'
@@ -843,10 +831,11 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
         includeDrafts,
         recordingCodes: [...selectedCodes],
         dataStatus: fromSample ? 'Synthetic sample notes invented for testing. Not research findings.' : previewMode && !fromFile ? 'Local preview notes saved in this browser. Not research findings.' : DEFAULT_DATA_STATUS,
-        catalogue: { label: catalogue.label, sha256: catalogue.sha256 },
+        catalogue: { label: runCatalogue.label, sha256: runCatalogue.sha256 },
         annotations: { source: fromFile ? fileNotes.label : fromSample ? 'sample notes (fake)' : previewMode ? 'local preview' : 'app database', sha256: annotationsHash, skipped: prepared.skipped },
         ...(versionDraft ? { versionFrom: { run_id: versionDraft.run_id, label: versionDraft.label, confirmed_at: versionDraft.confirmed_at, new_notes: notes.filter((note) => !versionDraft.noteIds.includes(note.note_id)).length } } : {}),
       },
+      catalogue_snapshot: runCatalogue,
       note_ids: notes.map((note) => note.note_id),
       // notes from a file are kept with the run so it can be resumed after the file is gone
       file_notes: fromFile ? notes : undefined,
@@ -864,15 +853,18 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
       setInputError('This run used a different model. Start a new run with the configured SOCLAAS model.')
       return
     }
-    if (catalogue?.sha256 !== run.config.catalogue.sha256) {
-      setInputError(`To resume, load the same feature list this run started with (${run.config.catalogue.label}).`)
+    // Older browser runs may have used a locally uploaded master before snapshots were added.
+    const previousMaster = readSavedCatalogue()
+    const resumeCatalogue = run.catalogue_snapshot || (catalogue?.sha256 === run.config.catalogue.sha256 ? catalogue : previousMaster?.sha256 === run.config.catalogue.sha256 ? previousMaster : null)
+    if (!resumeCatalogue) {
+      setInputError('The original feature list for this older run is no longer available, so it cannot be resumed.')
       return
     }
     const pool = run.file_notes || (run.source === 'sample' ? SAMPLE_NOTES : appNotes)
     const wanted = new Set(run.note_ids)
     const notes = pool.filter((note) => wanted.has(note.note_id))
     if (!notes.length) { setInputError('The notes for this run are no longer available.'); return }
-    launch(run, notes)
+    launch(run, notes, resumeCatalogue)
   }
 
   // the choice of signals for model 2 is saved with the run, so it is still there after a reload
@@ -908,13 +900,14 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   const rebuildBlocker = [
     api.status !== 'ready' && 'Configure the SOCLAAS connection (step 1) to rebuild.',
     running && 'Wait for the current run to finish before rebuilding.',
-    !catalogue && 'Load the feature list (step 2) to rebuild.',
+    !(selectedRun?.catalogue_snapshot || catalogue) && 'Load the feature list (step 2) to rebuild.',
   ].filter(Boolean)[0] || ''
 
   // makes a new run from the reviewed tags. every note counts as already read, so the server goes
   // straight to counting, grouping, writing and scoring
   async function onRebuild() {
     const from = selectedRun
+    const rebuildCatalogue = from.catalogue_snapshot || catalogue
     setInputError('')
     const tagged = Object.values(from.tags || {})
     const wanted = new Set(from.note_ids || tagged.map((tag) => tag.note_id))
@@ -942,12 +935,13 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
         includeDrafts: from.config?.includeDrafts || false,
         recordingCodes: from.config?.recordingCodes || [],
         dataStatus: from.config?.dataStatus || from.output?.data_status || DEFAULT_DATA_STATUS,
-        catalogue: { label: catalogue.label, sha256: catalogue.sha256 },
+        catalogue: { label: rebuildCatalogue.label, sha256: rebuildCatalogue.sha256 },
         annotations: from.config?.annotations || { source: `notes from ${from.label}`, sha256: await sha256Hex(new TextEncoder().encode(JSON.stringify(notes))) },
         reviewedFrom: { run_id: from.id, label: from.label, notes_reviewed: (from.reviewed_note_ids || []).length, changes: changes.length },
       },
       note_ids: notes.map((note) => note.note_id),
       file_notes: notes,
+      catalogue_snapshot: rebuildCatalogue,
       review_changes: changes,
       tags: withoutText,
     }
@@ -1084,7 +1078,8 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
 
     <div className="sd-steps" id="signal-version-inputs">
       <ComputerCheck api={api} onCheck={checkApi} />
-      <InputsCard previewMode={previewMode} sessionsState={sessionsState} refreshSessions={refreshSessions} versionDraft={versionDraft} cancelVersion={() => setVersionDraft(null)} source={source} setSource={chooseSource} fileNotes={fileNotes} onNotesFile={onNotesFile} includeDrafts={includeDrafts} setIncludeDrafts={setIncludeDrafts} recordingCodes={recordingCodes} selectedCodes={selectedCodes} toggleCode={toggleCode} prepared={prepared} catalogue={catalogue} onCatalogueFile={onCatalogueFile} onForgetCatalogue={() => { forgetCatalogue(); setCatalogue(null) }} inputError={inputError} />
+      <ContextStep previewMode={previewMode} selected={optionalContext} onSelect={setOptionalContext} includeMaster={includeMaster} onIncludeMasterChange={setIncludeMaster} onPendingChange={setContextPending} catalogue={catalogue} catalogueError={catalogueError} disabled={running} />
+      <InputsCard previewMode={previewMode} sessionsState={sessionsState} refreshSessions={refreshSessions} versionDraft={versionDraft} cancelVersion={() => setVersionDraft(null)} source={source} setSource={chooseSource} fileNotes={fileNotes} onNotesFile={onNotesFile} includeDrafts={includeDrafts} setIncludeDrafts={setIncludeDrafts} recordingCodes={recordingCodes} selectedCodes={selectedCodes} toggleCode={toggleCode} prepared={prepared} inputError={inputError} />
       <RunCard canRun={canRun} blockers={blockers} prepared={prepared} live={live} running={running} onRun={onRun} onStop={stopRun} />
     </div>
 

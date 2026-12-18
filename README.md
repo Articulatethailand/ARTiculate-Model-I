@@ -110,7 +110,9 @@ Row Level Security policies are included in the migrations. Expert facilitators 
 
 ## Signal Discovery API
 
-Signal Discovery sends notes and the feature catalogue to the SOCLAAS API. The API key always stays on a server and is never sent to the browser. It runs in one of two ways, chosen automatically by the address the app is opened at:
+Signal Discovery can use the master feature catalogue, an imported researcher context, or both; researchers can download an Excel template for imported features. Saved contexts are shared through Supabase after applying [`supabase/migrations/20261217000000_signal_discovery_contexts.sql`](supabase/migrations/20261217000000_signal_discovery_contexts.sql); local preview stores them in the browser.
+
+Signal Discovery sends notes and the selected feature context to the SOCLAAS API. The API key always stays on a server and is never sent to the browser. It runs in one of two ways, chosen automatically by the address the app is opened at:
 
 - **Local** (`localhost` / `127.0.0.1`, via `npm run dev` or `npm run preview`): a local server bridge runs each analysis in the background. It reads the API configuration from `~/Documents/ChatGPT/articulate/communication_signal_research/.env` by default, or from `SOCLAAS_ENV_FILE` or server environment variables. Runs continue if the browser is closed while the local server and computer stay on. Checkpoints and original notes are stored in the git-ignored `model1/output/signal-discovery-jobs/` folder until deleted.
 - **Hosted** (any other address, e.g. Vercel): the researcher's browser tab runs the analysis step by step, and each AI call goes through the Vercel Functions in `api/signal-discovery/`. The relay accepts only signed-in accounts whose role is researcher (checked with Supabase on every call) and reads the key from the host's server-side environment. Keep the tab open during a run; if it closes, open the run and press **Resume**: notes already analysed are kept in the browser and not sent again. Each AI step must finish within the function time limit (`vercel.json` requests 300 seconds); a step that takes longer fails with a message to resume.
