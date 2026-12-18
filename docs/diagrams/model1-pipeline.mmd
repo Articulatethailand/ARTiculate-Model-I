@@ -1,0 +1,27 @@
+sequenceDiagram
+  actor R as Researcher
+  participant P as SignalDiscoveryPage
+  participant J as executeRun (model1/src/jobRun.js)
+  participant AI as SOCLAAS (via relay or local bridge)
+  participant S as Run store (browser / disk)
+  R->>P: Find signals (steps 1-4 ready)
+  P->>J: beginRun + executeRun(run, notes, catalogue)
+  loop each note not tagged yet
+    J->>AI: tag note against feature catalogue
+    AI-->>J: features + quoted evidence (JSON)
+    J->>J: check schema + IDs, retry up to 2 times, check quote is in note
+    J->>S: save tag (checkpoint)
+  end
+  J->>J: count features (same feature + recording within 20 s = 1 moment)
+  J->>AI: group items into categories (2-7)
+  AI-->>J: categories
+  loop each category
+    J->>AI: write yes/no signals, importance 1-5
+    AI-->>J: signals + evidence note IDs
+  end
+  J->>J: assemble signal catalogue, review items, ranks, counts
+  J->>S: save run (status done)
+  P-->>R: results, Needs review
+  R->>P: review flagged notes, Mark as reviewed, Rebuild signals (optional)
+  R->>P: tick signals, Confirm & send to Model 2
+  P->>P: publish_signal_rubric RPC (see 5.4)

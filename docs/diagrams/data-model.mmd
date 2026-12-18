@@ -1,0 +1,70 @@
+erDiagram
+  AUTH_USERS ||--|| PROFILES : "id (trigger creates)"
+  PROFILES ||--o{ ANNOTATION_SESSIONS : "facilitator_id"
+  RECORDINGS ||--o{ ANNOTATION_SESSIONS : "recording_id"
+  ANNOTATION_SESSIONS ||--o{ NOTES : "session_id"
+  RECORDINGS ||--o{ RECORDING_ASSIGNMENTS : "legacy"
+  PROFILES ||--o{ RECORDING_ASSIGNMENTS : "legacy"
+  PROFILES ||--o{ SCORING_RUBRICS : "created_by"
+  SCORING_RUBRICS ||--o{ RUBRIC_ASSESSMENTS : "rubric_id"
+  RECORDINGS ||--o{ RUBRIC_ASSESSMENTS : "recording_id"
+  PROFILES ||--o{ RUBRIC_ASSESSMENTS : "facilitator_id"
+  RUBRIC_ASSESSMENTS ||--o| MODEL2_USAGE : "assessment_id"
+  RUBRIC_ASSESSMENTS ||--o{ MODEL2_REVIEW_DECISIONS : "assessment_id"
+  AUTH_USERS ||--o{ SIGNAL_DISCOVERY_CONTEXTS : "created_by"
+
+  PROFILES {
+    uuid id PK
+    text email
+    text display_name
+    app_role role
+  }
+  RECORDINGS {
+    uuid id PK
+    text recording_code UK
+    text display_name
+    text external_video_url
+    text video_status
+  }
+  ANNOTATION_SESSIONS {
+    uuid id PK
+    uuid recording_id FK
+    uuid facilitator_id FK
+    session_status status
+    timestamptz updated_at
+  }
+  NOTES {
+    uuid id PK
+    uuid session_id FK
+    numeric timestamp_seconds
+    text note_text
+  }
+  SCORING_RUBRICS {
+    uuid id PK
+    text name
+    text version
+    jsonb components
+  }
+  RUBRIC_ASSESSMENTS {
+    uuid id PK
+    jsonb scores
+    text assessment_type
+    text type_source
+  }
+  MODEL2_USAGE {
+    uuid assessment_id PK
+    text kind
+    uuid_array expert_ids
+    timestamptz created_at
+  }
+  MODEL2_REVIEW_DECISIONS {
+    uuid id PK
+    timestamptz evaluation_created_at
+    text decision
+    uuid reviewed_by
+  }
+  SIGNAL_DISCOVERY_CONTEXTS {
+    uuid id PK
+    text name
+    jsonb features
+  }

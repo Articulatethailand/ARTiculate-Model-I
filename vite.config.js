@@ -3,14 +3,21 @@ import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import { soclaasMiddleware } from './server/soclaas.js'
 
+// Publishes the guides with the site: /user-guide/ and /developer-guide/.
+// Both load their shared styles, script and logo from ../assets/ (docs/assets),
+// which is copied next to Vite's own hashed files in dist/assets.
+const guideFolders = [
+  ['docs/user-guide', 'dist/user-guide'],
+  ['docs/developer-guide', 'dist/developer-guide'],
+  ['docs/assets', 'dist/assets'],
+]
+
 const userGuidePlugin = {
   name: 'copy-user-guide',
   closeBundle() {
-    const source = resolve(process.cwd(), 'docs/user-guide')
-    const destination = resolve(process.cwd(), 'dist/user-guide')
-
-    if (existsSync(source)) {
-      cpSync(source, destination, { recursive: true })
+    for (const [from, to] of guideFolders) {
+      const source = resolve(process.cwd(), from)
+      if (existsSync(source)) cpSync(source, resolve(process.cwd(), to), { recursive: true })
     }
   },
 }
