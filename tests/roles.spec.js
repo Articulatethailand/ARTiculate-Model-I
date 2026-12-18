@@ -30,7 +30,7 @@ async function mockBackend(page, { configured = false } = {}) {
         auth: {
           async getSession() { return { data: { session: null } } },
           onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } } },
-          async signInWithPassword() { return { error: { message: 'Synthetic sign-in disabled' } } },
+          async signInWithPassword() { await new Promise(r => setTimeout(r, 200)); return { error: { message: 'Synthetic sign-in disabled' } } },
           async signUp(request) { window.syntheticSignUps.push(request); return { data: { user: { id: 'u' }, session: null }, error: null } },
           async signOut() {},
         },
@@ -150,4 +150,24 @@ test('sign-up sends the name and asks the person to confirm their email', async 
   expect(JSON.stringify(request)).not.toContain('role')
   await page.getByRole('button', { name: 'Back to sign in' }).click()
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+})
+
+test('a failed sign-in keeps the email and clears only the password', async ({ page }) => {
+  await mockBackend(page, { configured: true })
+  await page.goto('/')
+  const email = page.getByRole('textbox', { name: 'Email' })
+  const password = page.getByLabel('Password')
+  await email.fill('someone@example.test')
+  await password.fill('wrong-password')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  // The form stays on screen while signing in.
+  await expect(page.getByRole('button', { name: 'Signing in…' })).toBeDisabled()
+  await expect(email).toHaveValue('someone@example.test')
+  await expect(page.getByRole('alert')).toHaveText('Synthetic sign-in disabled')
+  await expect(email).toHaveValue('someone@example.test')
+  await expect(password).toHaveValue('')
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled()
+  // No show-password control is offered.
+  await expect(page.getByRole('button', { name: /show password/i })).toHaveCount(0)
+  await expect(password).toHaveAttribute('type', 'password')
 })

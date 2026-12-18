@@ -30,6 +30,7 @@ async function openSharedSession(page, { empty = false } = {}) {
         async rpc(name, params) {
           if (name !== 'save_annotation_session') throw new Error('Unexpected RPC');
           window.syntheticSaveCalls.push(params);
+          if (window.syntheticSaveDelay) await new Promise(r => setTimeout(r, window.syntheticSaveDelay));
           if (window.syntheticSaveError) return { data: null, error: window.syntheticSaveError };
           window.syntheticSession = {
             id: params.p_session_id, recording_id: params.p_recording_id, facilitator_id: 'synthetic-facilitator',
@@ -111,3 +112,17 @@ for (const failure of [
     expect(await page.evaluate(() => window.syntheticNotes[0].note_text)).toBe('Original observation.')
   })
 }
+
+test('edits typed while an autosave is running are saved afterwards', async ({ page }) => {
+  await page.addInitScript(() => { window.__ARTICULATE_AUTOSAVE_MS__ = 150; window.syntheticSaveDelay = 600 })
+  const workspace = await openSharedSession(page)
+  const note = workspace.getByRole('textbox', { name: 'Observation at 00:12', exact: true })
+  await note.fill('First change.')
+  await expect(workspace.locator('.save-state')).toHaveText('Saving…')
+  await note.fill('Typed during the save.')
+  await expect(workspace.locator('.save-state')).toHaveText('Saved', { timeout: 5000 })
+  const calls = await page.evaluate(() => window.syntheticSaveCalls)
+  expect(calls.length).toBe(2)
+  expect(calls[1].p_notes.find(n => n.id === 'keep-note').note_text).toBe('Typed during the save.')
+  expect(calls[1].p_expected_updated_at).toBe('2026-01-03T00:00:00.123456Z')
+})

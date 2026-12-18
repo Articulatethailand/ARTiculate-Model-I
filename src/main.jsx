@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import * as XLSX from 'xlsx'
-import { buildWorkbook, formatTime, sortNotes, SESSION_STATUS_LABELS } from './lib/annotationData'
+import { buildWorkbook, formatTime, sortNotes, sortNotesNewestFirst, SESSION_STATUS_LABELS } from './lib/annotationData'
 import { supabase, supabaseAnonKey, supabaseConfigured, supabaseUrl, VIDEO_BUCKET } from './lib/supabaseClient'
 import { previewStorageKey, readPreviewSession } from './lib/previewSession'
 import { fetchAllRows } from './lib/fetchAllRows'
@@ -282,6 +282,9 @@ const ROLES = [
 const ROLE_LABELS = Object.fromEntries(ROLES.map((role) => [role.value, role.label]))
 const homePageFor = (role) => ({ researcher: 'research', admin: 'people' })[role] || 'annotate'
 const MIN_PASSWORD_LENGTH = 8
+const AUTOSAVE_DELAY_MS = 1000
+// Tests can lengthen or shorten the delay.
+const autosaveDelay = () => Number(window.__ARTICULATE_AUTOSAVE_MS__) || AUTOSAVE_DELAY_MS
 
 function AuthScreen({ onSignIn, onSignUp, error, loading }) {
   const [mode, setMode] = useState('signin')
@@ -299,7 +302,7 @@ function AuthScreen({ onSignIn, onSignUp, error, loading }) {
 
   async function submit(event) {
     event.preventDefault()
-    if (!signingUp) { onSignIn(email, password); return }
+    if (!signingUp) { if (!(await onSignIn(email, password))) setPassword(''); return }
     setSignUpState({ busy: true, error: '', sent: false })
     const result = await onSignUp(name.trim(), email, password)
     setSignUpState({ busy: false, error: result.error || '', sent: Boolean(result.needsConfirmation) })
@@ -403,6 +406,8 @@ function App() {
   const [previewMode, setPreviewMode] = useState(!supabaseConfigured)
   const [previewRole, setPreviewRole] = useState('expert_facilitator')
   const [auth, setAuth] = useState({ loading: supabaseConfigured, user: null, profile: null, error: '' })
+  // Kept apart from auth.loading so the sign-in form (and the typed email) stays on screen.
+  const [signingIn, setSigningIn] = useState(false)
 
   useEffect(() => {
     if (!supabaseConfigured) {
@@ -412,11 +417,11 @@ function App() {
     let mounted = true
     async function resolveUser(user) {
       if (!user) {
-        if (mounted) setAuth({ loading: false, user: null, profile: null, error: '' })
+        if (mounted) { setAuth((current) => ({ loading: false, user: null, profile: null, error: current.error })); setSigningIn(false) }
         return
       }
       const { data: profile, error } = await supabase.from('profiles').select('id,email,display_name,role').eq('id', user.id).single()
-      if (mounted) setAuth({ loading: false, user, profile: error ? null : profile, error: error ? 'Your account is authenticated but has no approved profile or role.' : '' })
+      if (mounted) { setAuth({ loading: false, user, profile: error ? null : profile, error: error ? 'Your account is authenticated but has no approved profile or role.' : '' }); setSigningIn(false) }
     }
     supabase.auth.getSession().then(({ data }) => resolveUser(data.session?.user || null))
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => resolveUser(session?.user || null))
@@ -424,9 +429,13 @@ function App() {
   }, [])
 
   async function signIn(email, password) {
-    setAuth((current) => ({ ...current, loading: true, error: '' }))
+    setSigningIn(true)
+    setAuth((current) => ({ ...current, error: '' }))
     const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) setAuth((current) => ({ ...current, loading: false, error: error.message }))
+    if (!error) return true
+    setAuth((current) => ({ ...current, error: error.message }))
+    setSigningIn(false)
+    return false
   }
 
   // The new account's profile and new-facilitator role are created by the database.
@@ -443,7 +452,7 @@ function App() {
 
   if (!supabaseConfigured && !previewMode) return <SetupScreen onPreview={() => setPreviewMode(true)} />
   if (auth.loading && !previewMode) return <div className="auth-shell"><div className="auth-card auth-loading">Checking access…</div></div>
-  if (!previewMode && !auth.user) return <AuthScreen onSignIn={signIn} onSignUp={signUp} error={auth.error} loading={auth.loading} />
+  if (!previewMode && !auth.user) return <AuthScreen onSignIn={signIn} onSignUp={signUp} error={auth.error} loading={signingIn} />
   if (!previewMode && !auth.profile) return <div className="auth-shell"><div className="auth-card"><h1>Account not set up.</h1><p className="auth-copy">{auth.error || 'Ask an admin to check your account.'}</p><button className="button button-secondary" type="button" onClick={signOut}>Sign out</button></div></div>
 
   const user = previewMode ? { id: 'preview-facilitator', email: 'preview.facilitator@example.test' } : auth.user
@@ -493,6 +502,8 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard, canAn
   const [loadingSession, setLoadingSession] = useState(false)
   const [loadingVideo, setLoadingVideo] = useState(false)
   const [saveState, setSaveState] = useState('idle')
+  // Counts note edits so a save that finishes after newer edits leaves them marked unsaved.
+  const editRevisionRef = useRef(0)
   const [saveError, setSaveError] = useState('')
   const [toast, setToast] = useState(null)
   const [pendingRecordingId, setPendingRecordingId] = useState('')
@@ -674,6 +685,7 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard, canAn
   }
 
   function updateSession(updater) {
+    editRevisionRef.current += 1
     setSession((current) => current ? updater(current) : current)
     setSaveState((current) => current === 'saving' ? current : 'unsaved')
     setSaveError('')
@@ -697,14 +709,24 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard, canAn
   function deleteNote(noteId) { updateSession((current) => ({ ...current, notes: current.notes.filter((note) => note.id !== noteId) })); notify('Observation deleted.') }
   function cancelDraft() { setDraft(null); setSaveError('') }
 
-  async function saveSession(sessionToSave = session) {
+  // Autosave: notes save on their own shortly after each change. An open
+  // unfinished note is not part of the session, so it does not block this.
+  useEffect(() => {
+    if (!session || !canAnnotate || saveState !== 'unsaved') return undefined
+    const timer = window.setTimeout(() => saveSession(session, { auto: true }), autosaveDelay())
+    return () => window.clearTimeout(timer)
+  }, [session, saveState, canAnnotate])
+
+  async function saveSession(sessionToSave = session, { auto = false } = {}) {
     if (!sessionToSave || saveState === 'saving') return false
-    if (draft) {
+    if (draft && !auto) {
       const message = 'Add or cancel the unfinished observation before saving the session.'
       setSaveError(message)
       notify(message, 'error')
       return false
     }
+    const revision = editRevisionRef.current
+    const settle = () => setSaveState(editRevisionRef.current === revision ? 'saved' : 'unsaved')
     setSaveState('saving')
     setSaveError('')
     if (previewMode) {
@@ -712,8 +734,8 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard, canAn
         const savedSession = normalisePreviewSessionDates(sessionToSave, true)
         window.localStorage.setItem(previewStorageKey(sessionToSave.recordingId), JSON.stringify(savedSession))
         setSession(savedSession)
-        setSaveState('saved')
-        notify('Saved in local preview mode. This is not shared.')
+        settle()
+        if (!auto) notify('Saved in local preview mode. This is not shared.')
         return true
       } catch (error) {
         setSaveState('error')
@@ -733,8 +755,8 @@ function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard, canAn
       })
       if (error) throw error
       setSession((current) => ({ ...current, id: saved.id, createdAt: saved.created_at, serverUpdatedAt: saved.updated_at }))
-      setSaveState('saved')
-      notify('Saved to the shared database.')
+      settle()
+      if (!auto) notify('Saved to the shared database.')
       return true
     } catch (error) {
       if (error.code === '40001') {
@@ -814,7 +836,7 @@ function AnnotationWorkspace({ canAnnotate = true, onScoreDirty, facilitatorId, 
   const [duration, setDuration] = useState(0)
   const [readyVideoUrl, setReadyVideoUrl] = useState(null)
   const youtubeVideoId = getYouTubeVideoId(videoUrl)
-  const notes = sortNotes(session.notes)
+  const notes = sortNotesNewestFirst(session.notes)
 
   useEffect(() => {
     youtubePlayerRef.current = null
@@ -847,9 +869,9 @@ function AnnotationWorkspace({ canAnnotate = true, onScoreDirty, facilitatorId, 
   }
   function saveDraft() {
     if (!draft?.text.trim()) { notify('Add an observation before saving the note.', 'error'); composerRef.current?.focus(); return }
-    addNote({ ...draft })
+    addNote({ ...draft, createdAt: new Date().toISOString() })
     setDraft(null)
-    notify(`Observation added at ${formatTime(draft.timestampSeconds)}. Save the session when ready.`)
+    notify(`Observation added at ${formatTime(draft.timestampSeconds)}. It saves automatically.`)
   }
   function seekTo(seconds) {
     if (youtubeVideoId && youtubePlayerRef.current) {
@@ -862,7 +884,7 @@ function AnnotationWorkspace({ canAnnotate = true, onScoreDirty, facilitatorId, 
 
   return <><nav className="rw-tabs rw-workspace-tabs" aria-label="Recording workspace">{tabs.map(([id,label])=><button type="button" key={id} className={workspaceTab===id?'active':''} aria-pressed={workspaceTab===id} disabled={id==='scoring'&&!canScore} onClick={()=>{if(id==='scoring'&&!canScore)return;setWorkspaceTab(id);if(id==='scoring')setScoringOpened(true)}}>{label}</button>)}</nav>
   {canAnnotate&&!canScore&&<p className="rw-muted">Complete and save your annotation session before opening Scoring.</p>}
-  <fieldset className="annotation-fields" disabled={saveState === 'saving'}><div className="ws-layout">
+  <fieldset className="annotation-fields"><div className="ws-layout">
     <VideoPanel session={session} videoUrl={videoUrl} videoFileName={videoFileName} videoIsRemote={videoIsRemote} playbackError={playbackError} loadingVideo={loadingVideo} onRetryPlayback={onRetryPlayback} handleVideoFile={handleVideoFile} videoRef={videoRef} youtubePlayerRef={youtubePlayerRef} youtubeVideoId={youtubeVideoId} currentTime={currentTime} duration={duration} onTimeUpdate={setCurrentTime} onDuration={setDuration} onPlaybackReady={playbackReady} onYouTubeReady={youtubePlaybackReady} onPlaybackUnavailable={() => setReadyVideoUrl(null)} previewMode={previewMode}>
       {workspaceTab==='annotation'&&<button className="button button-primary ws-capture" type="button" onClick={captureNote} disabled={!canCapture || Boolean(draft)}>Add note at current time</button>}
     </VideoPanel>

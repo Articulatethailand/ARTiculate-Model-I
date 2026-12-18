@@ -47,19 +47,19 @@
     "nav": {
       "left": 11.2,
       "top": 0,
-      "width": 34.2,
+      "width": 26.8,
       "height": 13.4
     },
     "account": {
-      "left": 83.2,
-      "top": 4.4,
-      "width": 12.5,
-      "height": 4.7
+      "left": 83,
+      "top": 4.3,
+      "width": 12.7,
+      "height": 4.9
     },
     "actions": {
-      "left": 77.8,
+      "left": 77.9,
       "top": 24.4,
-      "width": 17.9,
+      "width": 17.8,
       "height": 8.1
     },
     "filters": {
@@ -72,13 +72,13 @@
       "left": 4.4,
       "top": 50,
       "width": 67.6,
-      "height": 40
+      "height": 42.1
     },
     "recordings": {
       "left": 73.5,
       "top": 36.8,
       "width": 22.2,
-      "height": 45.5
+      "height": 48.1
     }
   },
   "admin-people": {
