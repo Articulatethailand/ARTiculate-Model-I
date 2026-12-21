@@ -72,11 +72,12 @@ test('two matches changed to the same feature become one', () => {
 })
 
 test('reviewed notes are not flagged again and their decisions are what gets counted', () => {
+  const lowConfidence = (id, doubt) => ({ ...unsure(id, doubt), confidence: 'low' })
   const quoteOff = { ...unsure('G010', ''), confidence: 'high', evidence: 'not in the note', evidence_verified: false }
   const tags = {
-    n1: tag('n1', [unsure('G040', 'Could be I032.')]),
+    n1: tag('n1', [lowConfidence('G040', 'Could be I032.')]),
     n2: tag('n2', [quoteOff]),
-    n3: tag('n3', [unsure('G005', 'Unclear.')]),
+    n3: tag('n3', [lowConfidence('G005', 'Unclear.')]),
   }
   const before = findReviewItems(Object.values(tags), {}, features)
   assert.deepEqual(before.map((item) => item.note_id), ['n1', 'n2', 'n3'])

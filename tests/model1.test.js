@@ -150,13 +150,34 @@ test('possible extra matches stay visible but do not count or flag an otherwise 
   assert.match(checkTagReply({ features: [feature], possible_features: [{ ...possible, feature_id: 'G010' }] }, new Set(['G010', 'G020']))[0], /both/)
 })
 
+test('medium confidence keeps doubts for reference without masking other review reasons', () => {
+  const medium = { feature_id: 'G010', confidence: 'medium', doubt: 'Possibly a summary.', evidence_verified: true }
+  const low = { feature_id: 'G012', confidence: 'low', doubt: '', evidence_verified: true }
+  const items = findReviewItems([
+    { note_id: 'accepted', features: [medium] },
+    { note_id: 'no-doubt', features: [{ ...medium, doubt: '' }] },
+    { note_id: 'bad-quote', features: [{ ...medium, evidence_verified: false }] },
+    { note_id: 'mixed', features: [medium, low] },
+    { note_id: 'new', features: [medium], new_behaviour: 'Nods while listening.' },
+  ])
+  assert.deepEqual(items.map(item => [item.note_id, item.reasons.map(r => r.kind)]), [
+    ['bad-quote', ['quote']],
+    ['mixed', ['doubt']],
+    ['new', ['new']],
+  ])
+  assert.equal(items[1].reasons[0].feature_id, 'G012')
+  assert.equal(medium.doubt, 'Possibly a summary.')
+  assert.equal(medium.confidence, 'medium')
+  assert.equal(medium.reviewed, undefined)
+})
+
 test('important or only possible matches still trigger review', () => {
   const main = { feature_id: 'G010', confidence: 'high', doubt: '', evidence_verified: true }
   const maybe = { feature_id: 'G054', evidence: 'dismissed', doubt: 'Unclear whether dismissed.', requires_review: true }
   const results = [
-    { note_id: 'critical', features: [main], possible_features: [maybe] },
+    { note_id: 'critical', features: [{ ...main, confidence: 'medium', doubt: 'Not clear.' }], possible_features: [maybe] },
     { note_id: 'only', features: [], possible_features: [{ ...maybe, requires_review: false }] },
-    { note_id: 'uncertain-main', features: [{ ...main, confidence: 'medium', doubt: 'Not clear.' }], possible_features: [] },
+    { note_id: 'uncertain-main', features: [{ ...main, confidence: 'low', doubt: 'Not clear.' }], possible_features: [] },
   ]
   const items = findReviewItems(results)
   assert.deepEqual(items.map((item) => item.note_id), ['critical', 'only', 'uncertain-main'])

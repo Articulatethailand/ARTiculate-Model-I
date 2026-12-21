@@ -294,6 +294,11 @@ function SignalRow({ signal, originalSignal, run, notesById, facilitatorLabels, 
               ? <><div className="sd-note-meta"><strong>{note.recording_id}</strong><span>{formatTime(note.timestamp_seconds)}</span><span>{facilitatorLabels.get(note.facilitator_id) || `Facilitator ${shortId(note.facilitator_id)}`}</span></div><p><Highlighted text={note.text} quotes={quotesByNote[id] || []} /></p></>
               : <p className="sd-muted">Note {shortId(id)} is not available here (it may have been deleted or came from another dataset).</p>}
             <NoteMatches featureIds={(run.tags?.[id]?.features || []).map((found) => found.feature_id)} newBehaviour={run.tags?.[id]?.new_behaviour} catalogueById={catalogueById} />
+            {(run.tags?.[id]?.features || []).filter((match) =>
+              match.confidence === 'medium' && match.doubt && !match.reviewed &&
+              signal.source_feature_ids?.includes(match.feature_id) &&
+              !doubts.get(id)?.some((reason) => reason.kind === 'doubt' && reason.feature_id === match.feature_id)
+            ).map((match) => <p key={match.feature_id} className="sd-muted">{match.feature_id} (medium confidence) — {match.doubt}</p>)}
             {doubts.has(id) && <ul className="sd-doubts">{doubts.get(id).map((reason) => <li key={reason.text}>{reason.text}</li>)}</ul>}
           </div>
         })}
