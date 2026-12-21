@@ -1,0 +1,12 @@
+sequenceDiagram
+  actor A as Admin
+  participant UI as PeoplePage
+  participant DB as set_user_role (security definer)
+  A->>UI: choose a new role for a person
+  UI->>DB: rpc set_user_role(p_user_id, p_role)
+  DB->>DB: advisory lock (serialise all role changes)
+  DB->>DB: caller still admin? (row lock on own profile)
+  DB->>DB: not changing own role? target exists?
+  DB-->>UI: {id, role} or error
+  UI-->>A: "NAME is now ROLE." or an error message
+  Note over UI,DB: The person sees the new role next time they open or reload the app.

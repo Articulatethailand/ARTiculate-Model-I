@@ -54,7 +54,7 @@ export default function ContextStep({ previewMode, selected, onSelect, includeMa
     {includeMaster && <div className="sd-context-master-details">
       <h3 className="sd-subhead">Master feature list</h3>
       {catalogue
-        ? <div className="sd-catalogue"><strong>Master feature list available</strong></div>
+        ? <div className="sd-catalogue"><strong className="sd-light sd-light-ok">Master feature list available</strong></div>
         : <p className="sd-muted">Loading the feature list...</p>}
       {catalogueError && <div className="upload-error" role="alert">{catalogueError}</div>}
     </div>}

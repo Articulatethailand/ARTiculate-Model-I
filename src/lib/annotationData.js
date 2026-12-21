@@ -18,6 +18,11 @@ function sortNotes(notes = []) {
   return [...notes].sort((a, b) => Number(a.timestampSeconds) - Number(b.timestampSeconds) || String(a.id).localeCompare(String(b.id)))
 }
 
+// Newest note first: by when it was written, then by video time.
+function sortNotesNewestFirst(notes = []) {
+  return [...notes].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || Number(b.timestampSeconds) - Number(a.timestampSeconds) || String(a.id).localeCompare(String(b.id)))
+}
+
 function buildWorkbook(sourceSessions) {
   const sessions = sourceSessions.map((session) => ({
     'Recording ID': session.recordingCode,
@@ -78,4 +83,4 @@ function buildWorkbook(sourceSessions) {
   return workbook
 }
 
-export { buildWorkbook, formatTime, sortNotes, SESSION_STATUS_LABELS }
+export { buildWorkbook, formatTime, sortNotes, sortNotesNewestFirst, SESSION_STATUS_LABELS }

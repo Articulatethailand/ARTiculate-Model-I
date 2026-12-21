@@ -1,0 +1,14 @@
+stateDiagram-v2
+  [*] --> NotSaved: open recording (no session yet)
+  NotSaved --> Unsaved: add / edit / delete a note
+  Unsaved --> Saving: autosave after 1 s, or Save notes
+  Saving --> Saved: save_annotation_session ok
+  Saving --> Unsaved: edited during save
+  Saving --> SaveFailed: network / RLS error
+  Saving --> Conflict: 40001 (changed in another browser)
+  SaveFailed --> Saving: next edit or Save notes
+  Saved --> Unsaved: any change
+  Saved --> Completed: Complete session (status = completed, saved)
+  Completed --> ScoringOpen: badge Saved and no half-written note
+  ScoringOpen --> Completed: change pending (Scoring locks until Saved)
+  ScoringOpen --> [*]

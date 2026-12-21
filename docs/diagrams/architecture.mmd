@@ -1,0 +1,16 @@
+flowchart TB
+  B["<b>Browser</b><br/>React app (src/)<br/>runs stored in localStorage"]
+  subgraph SB["Supabase"]
+    AUTH["Auth<br/>accounts, sessions"]
+    DB[("Postgres<br/>tables, RLS, RPC functions")]
+  end
+  L["<b>Local AI bridge</b><br/>npm run dev (server/)<br/>key in server env or private file"]
+  V["<b>Vercel relay</b><br/>api/signal-discovery/<br/>key in Vercel env"]
+  AI["<b>SOCLAAS</b><br/>AI chat API"]
+
+  B -- "sign in, read/write data<br/>(anon key + user token)" --> SB
+  B -- "local mode:<br/>start and poll a background run" --> L
+  B -- "hosted mode:<br/>one AI step per request" --> V
+  V -- "is this user a researcher?" --> SB
+  L -- "API key" --> AI
+  V -- "API key" --> AI

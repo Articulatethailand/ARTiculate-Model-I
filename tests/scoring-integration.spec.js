@@ -168,3 +168,37 @@ test('saved benchmark action blocks duplicate retries until a failed refresh rec
   await expect(workspace.getByRole('alert')).toHaveCount(0)
   expect(await page.evaluate(() => window.scoringBackend.writes.length)).toBe(1)
 })
+
+test('researchers see facilitator and reviewer names instead of account IDs', async ({ page }) => {
+  const row = (id, facilitator_id, assessment_type, C1) => ({ id, facilitator_id, assessment_type, type_source: 'at_submission', recording_id: 'synthetic-recording', rubric_id: scoringRubric.id, scores: { C1 }, created_at: '2026-01-01' })
+  const rows = [row('e1', 'expert-a', 'expert', 4), row('e2', 'expert-b', 'expert', 5), row('n1', 'newcomer', 'new', 4), row('n2', 'no-profile', 'new', 3)]
+  const usage = [
+    { assessment_id: 'e1', kind: 'benchmark', expert_ids: [] },
+    { assessment_id: 'e2', kind: 'benchmark', expert_ids: [] },
+    { assessment_id: 'n1', kind: 'evaluation', expert_ids: ['e1', 'e2'], created_at: '2026-01-02T00:00:00Z' },
+  ]
+  const reviews = [{ id: 'rv1', assessment_id: 'n1', evaluation_created_at: '2026-01-02T00:00:00Z', decision: 'credible', reviewed_by: 'researcher-1', reviewed_at: '2026-01-03T00:00:00Z' }]
+  const people = [
+    { id: 'expert-a', display_name: 'Aisha Rahman', email: 'aisha@example.test' },
+    { id: 'expert-b', display_name: null, email: 'tom@example.test' },
+    { id: 'newcomer', display_name: 'Sam Lee', email: 'sam@example.test' },
+    { id: 'researcher-1', display_name: 'Maya Chen', email: 'maya@example.test' },
+  ]
+  await mockScoringBackend(page, { rows, usage, reviews, people })
+  await page.goto('/tests/fixtures/shared-researcher.html')
+  const researcher = page.locator('#shared-researcher')
+  await researcher.getByRole('button', { name: 'Facilitator Assessment', exact: true }).click()
+  await researcher.getByRole('combobox', { name: 'Recording', exact: true }).selectOption('SYN-001')
+  await researcher.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(researcher.getByRole('columnheader', { name: 'Facilitator', exact: true }).first()).toBeVisible()
+  await expect(researcher.getByRole('columnheader', { name: 'Facilitator ID' })).toHaveCount(0)
+  await expect(researcher.getByLabel('Type for Aisha Rahman', { exact: true })).toHaveText('Expert')
+  // No display name: the email is shown. No readable profile: the account ID is shown.
+  await expect(researcher.getByLabel('Type for tom@example.test', { exact: true })).toHaveText('Expert')
+  await expect(researcher.getByLabel('Select no-profile', { exact: true })).toBeEnabled()
+  await expect(researcher.locator('td.rw-name', { hasText: 'Aisha Rahman' })).toHaveAttribute('title', 'expert-a')
+  await researcher.getByRole('button', { name: 'Sam Lee', exact: true }).click()
+  await expect(researcher.locator('.rw-section .rw-name').filter({ hasText: 'Sam Lee' }).last()).toBeVisible()
+  await expect(researcher.getByText(/^Reviewed by Maya Chen · /)).toBeVisible()
+  expect(await page.evaluate(() => window.scoringBackend.calls.filter(c => c.table === 'profiles' && c.ids).every(c => c.ids.length <= 100 && c.orders.at(-1) === 'id'))).toBe(true)
+})

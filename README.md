@@ -110,13 +110,36 @@ Row Level Security policies are included in the migrations. Expert facilitators 
 
 ## Signal Discovery API
 
-Signal Discovery can use the master feature catalogue, an imported researcher context, or both; researchers can download an Excel template for the imported features. Saved contexts are shared through Supabase after applying [`supabase/migrations/20261217000000_signal_discovery_contexts.sql`](supabase/migrations/20261217000000_signal_discovery_contexts.sql); local preview stores them in the browser. Signal Discovery uses the SOCLAAS API through a local server bridge. It reads the API configuration from `~/Documents/ChatGPT/articulate/communication_signal_research/.env` by default, or from `SOCLAAS_ENV_FILE` or server environment variables. Notes and the feature catalogue are sent to SOCLAAS; the API key stays on the server. Runs continue if the browser is closed while the local server and computer stay on. Checkpoints and original notes are stored locally in the git-ignored `model1/output/signal-discovery-jobs/` folder until deleted. See [Model 1 setup](model1/README.md) for details.
+Signal Discovery can use the master feature catalogue, an imported researcher context, or both; researchers can download an Excel template for imported features. Saved contexts are shared through Supabase after applying [`supabase/migrations/20261217000000_signal_discovery_contexts.sql`](supabase/migrations/20261217000000_signal_discovery_contexts.sql); local preview stores them in the browser.
 
-Signal Discovery includes a completed synthetic example result that collaborators can view and download without an API key. Running a new analysis still requires the local SOCLAAS configuration.
+Before deploying the new app, apply [the analysis migration](supabase/migrations/20261221000000_signal_discovery_runs.sql) after the context migration. Signed-in researchers save their own Model 1 runs, original inputs, model responses, reviews, edits and selections in `signal_discovery_runs`. The policies require both the researcher role and ownership. Local preview still uses browser storage. A database error shows a retry action and never silently saves the analysis to the browser.
+
+To bring older results into an account, choose **Runs → Import older runs from this browser** on the original computer, or use **Open results from files** with a **Download everything** JSON export. Import only your own work. Existing browser copies are preserved. Supabase keeps the private run until deletion, independent of published Model 2 rubrics.
+
+Signal Discovery sends notes and the selected feature context to the SOCLAAS API. The API key always stays on a server and is never sent to the browser. It runs in one of two ways, chosen automatically by the address the app is opened at:
+
+- **Local** (`localhost` / `127.0.0.1`, via `npm run dev` or `npm run preview`): a local server bridge runs each analysis in the background. It reads the API configuration from `~/Documents/ChatGPT/articulate/communication_signal_research/.env` by default, or from `SOCLAAS_ENV_FILE` or server environment variables. Runs continue if the browser is closed while the local server and computer stay on. Checkpoints and original notes are stored in the git-ignored `model1/output/signal-discovery-jobs/` folder until deleted.
+- **Hosted** (any other address, e.g. Vercel): the researcher's browser tab runs the analysis step by step, and each AI call goes through the Vercel Functions in `api/signal-discovery/`. The relay accepts only signed-in accounts whose role is researcher (checked with Supabase on every call) and reads the key from the host's server-side environment. Keep the tab open during a run; if it closes, open the run and press **Resume**: successfully saved tags are reused from Supabase. Each AI step must finish within the function time limit (`vercel.json` requests 300 seconds); a step that takes longer fails with a message to resume.
+
+Set `VITE_SIGNAL_DISCOVERY_MODE=local` or `hosted` to override the automatic choice. See [Model 1 setup](model1/README.md) for details.
+
+Signal Discovery includes a completed synthetic example result that collaborators can view and download without an API key. Running a new analysis requires the SOCLAAS configuration.
 
 ## Deployment
 
-Build the frontend with `npm run build` and deploy the generated `dist/` directory to a static host. Signal Discovery requires a separately secured server integration in a shared deployment; the local-only bridge is available through `npm run dev` or `npm run preview`. Add the same `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` values to the host’s build environment, and add the deployed URL to Supabase Authentication > URL Configuration if email links are enabled.
+The app deploys to Vercel from GitHub; every push to `main` redeploys automatically. Vercel detects Vite (`npm run build`, output `dist/`) and builds `api/signal-discovery/*.js` as functions.
+
+In Vercel → Project → Settings → Environment Variables, add:
+
+| Name | Value | Notes |
+|---|---|---|
+| `VITE_SUPABASE_URL` | Supabase project URL | Also used by the relay to check the caller |
+| `VITE_SUPABASE_ANON_KEY` | Supabase publishable (anon) key | Public by design |
+| `SOCLAAS_BASE_URL` | SOCLAAS HTTPS API root | Server only: never prefix with `VITE_` |
+| `SOCLAAS_API_KEY` | SOCLAAS API key | Server only: never prefix with `VITE_` |
+| `SOCLAAS_MODEL` | Optional model name | Defaults to `deepseek-v4.1-flash` |
+
+Redeploy after changing variables. Add the deployed URL to Supabase Authentication > URL Configuration if email links are enabled. Database migrations are not deployed by Vercel: apply new files in `supabase/migrations` before merging the code that needs them.
 
 ## Tested versus requiring external setup
 

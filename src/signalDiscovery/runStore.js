@@ -1,5 +1,4 @@
-// saved signal discovery runs, kept in this browser so results survive a reload
-// and an interrupted run can carry on where it stopped
+// Browser persistence is only for local preview and explicit import of pre-Supabase runs.
 import { selectedIdsFor } from '../../model1/src/selection.js'
 
 const INDEX_KEY = 'signal-discovery-runs'
@@ -16,6 +15,12 @@ function readJson(storage, key, fallback) {
 
 export function newRunId(date = new Date()) {
   return `${date.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)}-${Math.random().toString(36).slice(2, 6)}`
+}
+
+// a run has a tagging model and a signal-writing model. they are usually the same, so the name shows once
+export function modelLabel({ tagging_model: tagging, synthesis_model: synthesis }) {
+  if (!synthesis || synthesis === tagging) return tagging
+  return `${tagging} (tagging) + ${synthesis} (signals)`
 }
 
 export function summariseRun(run) {

@@ -374,6 +374,8 @@ h1 em { color: var(--orange); font-style: normal; }
 .auth-card h1 { margin: 0 0 10px; font-size: 26px; }
 .auth-copy { margin-bottom: 22px; color: var(--ink-soft); font-size: 13px; line-height: 1.65; }
 .auth-field { display: block; margin-top: 14px; color: var(--muted); font: 500 10px/1.4 'DM Sans', sans-serif; }
+/* The form has its own show-password button, so hide the browser's (Edge) to avoid two. */
+.auth-field input::-ms-reveal, .auth-field input::-ms-clear { display: none; }
 .auth-field input { display: block; width: 100%; margin-top: 7px; padding: 12px 13px; color: var(--ink); background: var(--paper-warm); border: 1px solid var(--line); border-radius: 8px; font: 600 13px 'DM Sans', sans-serif; text-transform: none; }
 .auth-submit { width: 100%; margin-top: 20px; }
 .auth-footnote { margin: 18px 0 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
@@ -745,6 +747,11 @@ button.ws-time-chip:hover { background: #dfe7fb; text-decoration: underline; }
 }
 
 /* Sign-up and People (admin) */
+.auth-password { position: relative; margin-top: 7px; }
+.auth-field .auth-password input { margin-top: 0; padding-right: 46px; }
+.auth-reveal { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: grid; place-items: center; width: 34px; height: 34px; padding: 0; color: var(--muted); background: transparent; border: 0; border-radius: 6px; cursor: pointer; }
+.auth-reveal:hover { color: var(--ink); }
+.auth-reveal:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .auth-hint { display: block; margin-top: 6px; color: var(--muted); font-size: 11px; font-weight: 500; text-transform: none; letter-spacing: 0; }
 .auth-switch { margin: 18px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
 .auth-switch .text-button { font-size: 12px; }

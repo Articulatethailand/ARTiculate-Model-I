@@ -1,0 +1,1148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Developer Guide: communication assessment tool</title>
+<meta name="description" content="How this tool, an internship project built for ARTiculate, is set up, designed, implemented, tested and deployed.">
+<link rel="icon" type="image/png" href="../assets/articulate-logo.png">
+<link rel="stylesheet" href="../assets/guide.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Guide contents">
+  <div class="sidebar-head">
+    <a class="brand" href="#top"><img class="brand-logo" src="../assets/articulate-logo.png" width="56" height="56" alt="ARTiculate logo"><span><strong>Developer guide</strong><span>Built for ARTiculate</span></span></a>
+    <button class="menu-button" type="button" aria-expanded="false" aria-controls="toc">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      Contents
+    </button>
+  </div>
+  <nav class="toc" id="toc" aria-label="Table of contents">
+    <p class="guide-switch"><a href="../user-guide/index.html">← User guide</a></p>
+    <ol>
+      <li><a href="#intro"><span class="n">1</span>Introduction</a></li>
+      <li><a href="#acknowledgements"><span class="n">2</span>Acknowledgements</a></li>
+      <li><a href="#setup"><span class="n">3</span>Setting up</a>
+        <ol>
+          <li><a href="#setup-prereq"><span class="n">3.1</span>Prerequisites</a></li>
+          <li><a href="#setup-install"><span class="n">3.2</span>Clone and install</a></li>
+          <li><a href="#setup-env"><span class="n">3.3</span>Environment variables</a></li>
+          <li><a href="#setup-db"><span class="n">3.4</span>Database migrations</a></li>
+          <li><a href="#setup-run"><span class="n">3.5</span>Running locally</a></li>
+          <li><a href="#setup-accounts"><span class="n">3.6</span>Test accounts</a></li>
+        </ol>
+      </li>
+      <li><a href="#design"><span class="n">4</span>Design</a>
+        <ol>
+          <li><a href="#architecture"><span class="n">4.1</span>Architecture</a></li>
+          <li><a href="#frontend"><span class="n">4.2</span>Frontend</a></li>
+          <li><a href="#auth"><span class="n">4.3</span>Auth and roles</a></li>
+          <li><a href="#data-model"><span class="n">4.4</span>Data model</a></li>
+          <li><a href="#rls"><span class="n">4.5</span>Row-level security</a></li>
+          <li><a href="#server"><span class="n">4.6</span>Server side</a></li>
+        </ol>
+      </li>
+      <li><a href="#implementation"><span class="n">5</span>Implementation</a>
+        <ol>
+          <li><a href="#impl-recordings"><span class="n">5.1</span>Adding recordings</a></li>
+          <li><a href="#impl-notes"><span class="n">5.2</span>Notes and scoring unlock</a></li>
+          <li><a href="#impl-model1"><span class="n">5.3</span>Model 1 pipeline</a></li>
+          <li><a href="#impl-publish"><span class="n">5.4</span>Sending the rubric</a></li>
+          <li><a href="#impl-model2"><span class="n">5.5</span>Model 2 and agreement</a></li>
+          <li><a href="#impl-credibility"><span class="n">5.6</span>Credibility decisions</a></li>
+          <li><a href="#impl-roles"><span class="n">5.7</span>Admin role management</a></li>
+          <li><a href="#impl-export"><span class="n">5.8</span>Exports</a></li>
+        </ol>
+      </li>
+      <li><a href="#deployment"><span class="n">6</span>Deployment</a></li>
+      <li><a href="#limitations"><span class="n">7</span>Known limitations</a></li>
+      <li><a href="#workflow"><span class="n">8</span>Development workflow</a></li>
+      <li><a href="#requirements"><span class="n">A</span>Appendix: Requirements</a>
+        <ol>
+          <li><a href="#scope"><span class="n">A.1</span>Product scope</a></li>
+          <li><a href="#stories"><span class="n">A.2</span>User stories</a></li>
+          <li><a href="#use-cases"><span class="n">A.3</span>Use cases</a></li>
+          <li><a href="#nfr"><span class="n">A.4</span>Non-functional requirements</a></li>
+          <li><a href="#glossary"><span class="n">A.5</span>Glossary</a></li>
+        </ol>
+      </li>
+      <li><a href="#manual-testing"><span class="n">B</span>Appendix: Manual testing</a></li>
+    </ol>
+  </nav>
+</aside>
+
+<main id="main">
+<div class="content">
+
+<header id="top">
+  <p class="print-brand"><img src="../assets/articulate-logo.png" width="44" height="44" alt="ARTiculate logo"><span>Developer guide · Built for ARTiculate</span></p>
+  <h1>Developer Guide</h1>
+  <p class="lede">How this tool is built, how to run and change it safely, and how to deploy it.</p>
+  <p>This tool is an internship project built for ARTiculate to explore how communication skills can be assessed reliably. It is a work in progress, not an official ARTiculate product. In this guide it is called <strong>this tool</strong>; ARTiculate is the company it was built for.</p>
+</header>
+
+<!-- ============================================================ 1 -->
+<h2 id="intro"><span class="num">1</span>Introduction</h2>
+<p>The research question behind this tool is: <em>how can we reliably measure and assess communication skills?</em> The approach is based on VEO (Video Enhanced Observation): trained people watch a filmed role-play, mark moments in the video and describe what they saw. The method comes from an IELTS research report on VEO.</p>
+<p>The tool has two stages:</p>
+<ul>
+  <li><strong>Model 1 (Signal Discovery).</strong> Expert facilitators write timestamped notes on role-play recordings. An AI service reads those notes (not the videos), links each one to behaviours in a research workbook, and suggests a short yes/no checklist of <a href="#glossary">signals</a>. A researcher reviews the suggestions and chooses which signals to keep.</li>
+  <li><strong>Model 2 (Facilitator Assessment).</strong> Facilitators tick that checklist for a recording. A researcher picks at least two expert checklists as the <a href="#glossary">benchmark</a>, compares each new facilitator's ticks with it (the <a href="#glossary">agreement %</a>), and records whether that new facilitator's scoring is credible.</li>
+</ul>
+<p><strong>Who uses it:</strong> four roles, one per account: new facilitator, expert facilitator, researcher and admin (see <a href="#auth">4.3</a>). The <a href="../user-guide/index.html">User guide</a> explains the screens for each role.</p>
+
+<p class="label">How to use this guide</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">If you want to…</th><th scope="col">Read</th></tr></thead>
+  <tbody>
+    <tr><td>Run the tool on your computer</td><td><a href="#setup">3. Setting up</a></td></tr>
+    <tr><td>Understand how the parts fit together</td><td><a href="#architecture">4.1 Architecture</a>, then the rest of <a href="#design">4</a></td></tr>
+    <tr><td>Change a feature</td><td>Its section in <a href="#implementation">5</a>, then <a href="#workflow">8. Development workflow</a></td></tr>
+    <tr><td>Change who can do what</td><td><a href="#auth">4.3</a> and <a href="#rls">4.5</a>; roles are enforced in the database, not only in the screens</td></tr>
+    <tr><td>Deploy</td><td><a href="#deployment">6. Deployment</a></td></tr>
+    <tr><td>Know what is unfinished</td><td><a href="#limitations">7. Known limitations</a></td></tr>
+  </tbody>
+</table></div>
+
+<!-- ============================================================ 2 -->
+<h2 id="acknowledgements"><span class="num">2</span>Acknowledgements</h2>
+<ul>
+  <li><strong>Libraries:</strong> <a href="https://react.dev/">React 18</a> and <a href="https://vitejs.dev/">Vite 5</a> (frontend and dev server), <a href="https://supabase.com/docs/reference/javascript">supabase-js</a> (auth and database), <a href="https://sheetjs.com/">SheetJS xlsx</a> (Excel import and export), <a href="https://docx.js.org/">docx</a> (Word checklists), <a href="https://playwright.dev/">Playwright</a> (browser tests), <a href="https://node-postgres.com/">pg</a> (database tests), and <a href="https://mermaid.js.org/">Mermaid</a> (diagrams in this guide). Versions are in <code>package.json</code>.</li>
+  <li><strong>Research method:</strong> the VEO (Video Enhanced Observation) approach described in an IELTS research report.</li>
+  <li><strong>Research workbook:</strong> the feature catalogue is extracted from <code>Trusted_Advisor_Combined_With_Labelling_Guide.xlsx</code> (not in the repository).</li>
+  <li><strong>AI service:</strong> SOCLAAS, a free OpenAI-compatible chat API provided by NUS (National University of Singapore), provides the language model used by Model 1. Access for this project expires on 28 January 2027 (see <a href="#limitations">7</a>).</li>
+  <li><strong>Guide structure:</strong> this guide follows the conventions of the <a href="https://ay2627s1-cs2103t-w12-1.github.io/tp/DeveloperGuide.html">TrackCall Developer Guide</a> (CS2103T), adapted to a web app.</li>
+  <li><strong>AI-assisted development:</strong> parts of the code, tests and documentation were written with the help of an AI coding assistant. Its output was reviewed and checked with the automated tests in <a href="#workflow">8</a>; the people working on the project remain responsible for it.</li>
+</ul>
+
+<!-- ============================================================ 3 -->
+<h2 id="setup"><span class="num">3</span>Setting up</h2>
+
+<h3 id="setup-prereq"><span class="num">3.1</span>Prerequisites</h3>
+<ul>
+  <li><strong>Node.js 22 or newer</strong> and npm (the README requires 22).</li>
+  <li><strong>Git</strong> and access to the GitHub repository.</li>
+  <li>For shared mode: a <strong>Supabase project</strong> (free tier is enough for testing) with access to its SQL editor.</li>
+  <li>For running Model 1: a <strong>SOCLAAS API key</strong> and base URL. SOCLAAS is a free API provided by NUS (National University of Singapore); this project's access expires on <strong>28 January 2027</strong>. Ask the project owner for access.</li>
+  <li>Optional: a local PostgreSQL 16 database for the SQL tests in <code>tests/database/</code>.</li>
+</ul>
+
+<h3 id="setup-install"><span class="num">3.2</span>Clone and install</h3>
+<pre><code>git clone &lt;repository URL&gt;
+cd ARTiculate-Model-I        # or the folder name you cloned into
+npm ci                        # installs the exact versions in package-lock.json
+npx playwright install chromium   # only needed for browser tests</code></pre>
+
+<h3 id="setup-env"><span class="num">3.3</span>Environment variables</h3>
+<p>Copy <code>.env.example</code> to <code>.env.local</code> for local shared mode. <code>.env</code> and <code>.env.*</code> are git-ignored (except <code>.env.example</code>). Never put real values in a file that is committed, and never give a server-only variable a <code>VITE_</code> prefix: Vite copies every <code>VITE_</code> variable into the JavaScript sent to the browser.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Variable</th><th scope="col">Purpose</th><th scope="col">Where to get it</th><th scope="col">Local</th><th scope="col">Vercel</th></tr></thead>
+  <tbody>
+    <tr><td><code>VITE_SUPABASE_URL</code></td><td>Supabase project URL, used by the browser and (as a fallback) by the relay</td><td>Supabase → Project Settings → API</td><td>Required for shared mode; leave blank for preview mode</td><td>Required</td></tr>
+    <tr><td><code>VITE_SUPABASE_ANON_KEY</code></td><td>Supabase publishable (anon) key. Public by design; RLS protects the data</td><td>Supabase → Project Settings → API</td><td>Same as above</td><td>Required</td></tr>
+    <tr><td><code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code></td><td>Optional server-only overrides the relay reads before the <code>VITE_</code> ones</td><td>Same values</td><td>Not used</td><td>Optional</td></tr>
+    <tr><td><code>SOCLAAS_BASE_URL</code></td><td>HTTPS root of the SOCLAAS API (must be <code>https://</code>, no credentials or query)</td><td>AI service administrator</td><td>Required to run Model 1</td><td>Required to run Model 1</td></tr>
+    <tr><td><code>SOCLAAS_API_KEY</code></td><td>SOCLAAS key. Server only</td><td>AI service administrator</td><td>Required to run Model 1</td><td>Required to run Model 1</td></tr>
+    <tr><td><code>SOCLAAS_MODEL</code></td><td>Model name. Missing or <code>default</code> means <code>deepseek-v4.1-flash</code></td><td>AI service administrator</td><td>Optional</td><td>Optional</td></tr>
+    <tr><td><code>SOCLAAS_ENV_FILE</code></td><td>Path to a private file holding the three <code>SOCLAAS_*</code> lines. Default: <code>~/Documents/ChatGPT/articulate/communication_signal_research/.env</code></td><td>You create it</td><td>Optional</td><td>Not used</td></tr>
+    <tr><td><code>VITE_SIGNAL_DISCOVERY_MODE</code></td><td>Forces Model 1 to <code>local</code> or <code>hosted</code> mode instead of choosing by hostname</td><td>—</td><td>Optional</td><td>Optional</td></tr>
+    <tr><td><code>MODEL2_LOCAL_TOKEN</code>, <code>MODEL2_LOCAL_PORT</code></td><td>Enable a dev-server proxy from <code>/model2-api</code> to the older Python Model 2 prototype on port 8765</td><td>—</td><td>Optional (legacy)</td><td>Not used</td></tr>
+    <tr><td><code>LOCAL_TEST_DATABASE_URL</code></td><td>Connection string of a disposable Postgres database for <code>npm run test:database</code></td><td>Your local Postgres</td><td>Tests only</td><td>Not used</td></tr>
+    <tr><td><code>PLAYWRIGHT_CHANNEL</code></td><td>Run browser tests in an installed browser, e.g. <code>chrome</code></td><td>—</td><td>Tests only</td><td>Not used</td></tr>
+  </tbody>
+</table></div>
+<div class="callout warning">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 1 18h18L10 2z" fill="currentColor"/><path d="M10 8v4M10 14.5v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Keys stay on the server</div>
+<p>The SOCLAAS key is read only by <code>server/soclaas.js</code> (local) and <code>server/cloudRelay.js</code> (Vercel). It is never sent to the browser. Never use the Supabase <em>service-role</em> key anywhere in this project: the app is designed to work with the anon key plus row-level security.</p></div>
+
+<h3 id="setup-db"><span class="num">3.4</span>Applying the database migrations</h3>
+<p>The schema lives in 16 SQL files in <code>supabase/migrations/</code>. They are not applied automatically by Vercel or by merging a pull request. Apply them in filename order in the Supabase SQL editor (or with the Supabase CLI), one file at a time.</p>
+<ol class="steps">
+  <li>Create a Supabase project. In <strong>Authentication → Sign In / Providers</strong>, enable Email with sign-up allowed and keep <strong>Confirm email</strong> on.</li>
+  <li>Run each migration in order, starting with <code>20261211000000_trusted_advisor_annotations.sql</code> and ending with <code>20261217000000_signal_discovery_contexts.sql</code>.</li>
+  <li>Run <code>20261216000000_four_roles.sql</code> <strong>on its own</strong>, then <code>…000001</code>, <code>…000002</code> and <code>…000003</code>: Postgres can't use a new enum value in the same transaction that adds it.</li>
+  <li>Add your deployed URL (and <code>http://localhost:5173</code>) under <strong>Authentication → URL Configuration</strong> so confirmation emails link back correctly.</li>
+</ol>
+<div class="callout note">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 9v5M10 6v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>All 16 are live</div>
+<p>As of 18 December 2026, all 16 migrations, up to <code>20261217000000_signal_discovery_contexts.sql</code>, are applied to the live Supabase project. When you add a migration, apply it there before merging the code that needs it, and note it in your pull request.</p></div>
+<p class="label">Migration list</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">File</th><th scope="col">What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>20261211000000_trusted_advisor_annotations</code></td><td>Roles enum, <code>profiles</code>, <code>recordings</code>, <code>recording_assignments</code>, <code>annotation_sessions</code>, <code>notes</code>, sign-up trigger, first RLS policies</td></tr>
+    <tr><td><code>20261212000000_private_recording_videos</code></td><td>Video columns on <code>recordings</code>, private storage bucket <code>trusted-advisor-videos</code>, researcher insert/update</td></tr>
+    <tr><td><code>20261214000000_external_video_links</code></td><td><code>recordings.external_video_url</code> (videos hosted outside Supabase)</td></tr>
+    <tr><td><code>20261214100000_assign_recordings_to_facilitators</code></td><td>Triggers that fill <code>recording_assignments</code> (now legacy)</td></tr>
+    <tr><td><code>20261215110000_all_facilitators_can_annotate_ready_recordings</code></td><td>Every facilitator sees every <em>ready</em> recording</td></tr>
+    <tr><td><code>20261215110001_atomic_annotation_saves</code></td><td><code>save_annotation_session</code>: saves a session and all its notes in one transaction with conflict detection</td></tr>
+    <tr><td><code>20261215120000_rubric_scoring_model2</code></td><td><code>scoring_rubrics</code>, <code>rubric_assessments</code>, <code>model2_usage</code> and their functions</td></tr>
+    <tr><td><code>20261216000000_four_roles</code></td><td>Renames <code>facilitator</code> → <code>expert_facilitator</code>; adds <code>new_facilitator</code> and <code>admin</code></td></tr>
+    <tr><td><code>20261216000001_admin_role_management</code></td><td>Default role <code>new_facilitator</code>, <code>is_admin()</code>, <code>set_user_role</code></td></tr>
+    <tr><td><code>20261216000002_facilitators_score_experts_annotate</code></td><td>Only experts (and researchers) annotate; new facilitators score</td></tr>
+    <tr><td><code>20261216000003_serialize_admin_role_changes</code></td><td>Serialises role changes so the last admin can't be removed by two admins at once</td></tr>
+    <tr><td><code>20261216120000_publish_signal_rubric</code></td><td><code>publish_signal_rubric</code> (researcher only) and a guard on generated rubric names</td></tr>
+    <tr><td><code>20261216130000_clean_signal_rubric_names</code></td><td>Readable rubric names like <code>rubric_1a2b3c4d_2026-12-18</code></td></tr>
+    <tr><td><code>20261216140000_assessment_role_at_submission</code></td><td>Stores the scorer's role with each assessment</td></tr>
+    <tr><td><code>20261216150000_model2_review_decisions</code></td><td>Credibility decisions and <code>record_model2_review</code></td></tr>
+    <tr><td><code>20261217000000_signal_discovery_contexts</code></td><td>Saved imported feature lists for Model 1</td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="setup-run"><span class="num">3.5</span>Running locally</h3>
+<p>There are two local modes. The app picks <strong>preview mode</strong> automatically when <code>VITE_SUPABASE_URL</code> or <code>VITE_SUPABASE_ANON_KEY</code> is empty.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Mode</th><th scope="col">Command</th><th scope="col">What you get</th></tr></thead>
+  <tbody>
+    <tr><td>Preview (no backend)</td><td><code>VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= npm run dev</code></td><td>No sign-in. A <strong>Preview as</strong> drop-down switches role. Data is stored in this browser only (<code>localStorage</code>). Good for UI work.</td></tr>
+    <tr><td>Shared</td><td><code>npm run dev</code> with <code>.env.local</code> filled in</td><td>Real sign-in and data in your Supabase project.</td></tr>
+  </tbody>
+</table></div>
+<p>Open the URL Vite prints (normally <code>http://localhost:5173</code>). The dev server also hosts the <strong>local AI bridge</strong> (<code>server/soclaas.js</code>), so Model 1 works locally if the <code>SOCLAAS_*</code> settings are available. Without them, Signal Discovery shows <em>Not ready</em> in step 1 but the bundled <strong>Example result</strong> still opens.</p>
+
+<h3 id="setup-accounts"><span class="num">3.6</span>Creating a test account for each role</h3>
+<ol class="steps">
+  <li>Open the app and choose <strong>Create an account</strong> four times with four email addresses you control. Confirm each email. Every new account starts as <strong>new facilitator</strong>.</li>
+  <li>Make the first admin in the SQL editor (replace the email):
+    <pre><code>update public.profiles set role = 'admin' where email = 'admin@example.test';</code></pre></li>
+  <li>Sign in as that admin, open <strong>People</strong>, and set the other accounts to expert facilitator and researcher. Keep one as new facilitator.</li>
+  <li>Each person sees their new role the next time they open or reload the app.</li>
+</ol>
+<div class="callout tip">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a6 6 0 0 0-3.5 10.9V15h7v-2.1A6 6 0 0 0 10 2zM7.5 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Use invented data</div><p>Use fake names, fake notes and public sample videos when testing. Model 1 sends note text to the external AI service.</p></div>
+
+<!-- ============================================================ 4 -->
+<h2 id="design"><span class="num">4</span>Design</h2>
+
+<h3 id="architecture"><span class="num">4.1</span>Architecture</h3>
+<p>The diagram shows the main parts and how they talk to each other.</p>
+<figure class="diagram">
+<pre class="mermaid" data-diagram="architecture">
+flowchart TB
+  B["&lt;b&gt;Browser&lt;/b&gt;&lt;br/&gt;React app (src/)&lt;br/&gt;private runs saved to Supabase"]
+  subgraph SB["Supabase"]
+    AUTH["Auth&lt;br/&gt;accounts, sessions"]
+    DB[("Postgres&lt;br/&gt;tables, RLS, RPC functions")]
+  end
+  L["&lt;b&gt;Local AI bridge&lt;/b&gt;&lt;br/&gt;npm run dev (server/)&lt;br/&gt;key in server env or private file"]
+  V["&lt;b&gt;Vercel relay&lt;/b&gt;&lt;br/&gt;api/signal-discovery/&lt;br/&gt;key in Vercel env"]
+  AI["&lt;b&gt;SOCLAAS&lt;/b&gt;&lt;br/&gt;AI chat API"]
+
+  B -- "sign in, read/write data&lt;br/&gt;(anon key + user token)" --&gt; SB
+  B -- "local mode:&lt;br/&gt;start and poll a background run" --&gt; L
+  B -- "hosted mode:&lt;br/&gt;one AI step per request" --&gt; V
+  V -- "is this user a researcher?" --&gt; SB
+  L -- "API key" --&gt; AI
+  V -- "API key" --&gt; AI
+</pre>
+<figcaption>Architecture. Source: <code>docs/diagrams/architecture.mmd</code>.</figcaption>
+</figure>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Component</th><th scope="col">Responsibility</th></tr></thead>
+  <tbody>
+    <tr><td>Browser app (<code>src/</code>)</td><td>All screens. Talks to Supabase directly with the anon key and the signed-in user's token. In hosted mode, also runs Model 1 step by step.</td></tr>
+    <tr><td>Supabase Auth</td><td>Email and password accounts, email confirmation, session tokens.</td></tr>
+    <tr><td>Supabase Postgres</td><td>All shared data. Row-level security (RLS) and database functions decide what each role may read and write.</td></tr>
+    <tr><td>Local AI bridge (<code>server/</code>)</td><td>Vite middleware used by <code>npm run dev</code> / <code>npm run preview</code>. Holds the SOCLAAS key and runs Model 1 as a background job, saving checkpoints to disk.</td></tr>
+    <tr><td>Vercel relay (<code>api/signal-discovery/</code>)</td><td>Two serverless functions. Hold the SOCLAAS key, check the caller is a signed-in researcher, and forward one AI request per call.</td></tr>
+    <tr><td>SOCLAAS</td><td>External AI chat API (OpenAI-style <code>/chat/completions</code>), provided free by NUS until 28 January 2027. Receives note text and the feature list; returns JSON.</td></tr>
+  </tbody>
+</table></div>
+<p class="label">Where the AI key lives, and why</p>
+<ul>
+  <li><strong>Locally:</strong> in the environment of the <code>npm run dev</code> process, or in the private file named by <code>SOCLAAS_ENV_FILE</code>. The bridge only accepts requests from <code>127.0.0.1</code>/<code>localhost</code>.</li>
+  <li><strong>On Vercel:</strong> in the project's server-side environment variables, read by the relay functions.</li>
+  <li><strong>Never in the browser:</strong> anything in the browser can be read by its user, and the key gives direct, billable access to the AI service. The relay also lets the tool restrict AI use to researchers.</li>
+</ul>
+<p class="label">Two ways Model 1 runs</p>
+<p><code>src/signalDiscovery/mode.js</code> picks the mode from the address bar: <code>localhost</code>, <code>127.0.0.1</code> or <code>[::1]</code> means <strong>local</strong>; anything else means <strong>hosted</strong>. <code>VITE_SIGNAL_DISCOVERY_MODE</code> overrides this.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col"></th><th scope="col">Local</th><th scope="col">Hosted (Vercel)</th></tr></thead>
+  <tbody>
+    <tr><td>Who runs the steps</td><td>The dev server (background job)</td><td>The researcher's browser tab</td></tr>
+    <tr><td>Can the tab close?</td><td>Yes; the job continues while the server runs</td><td>No; closing it pauses the run (the page warns before leaving)</td></tr>
+    <tr><td>Where progress is saved</td><td><code>model1/output/signal-discovery-jobs/&lt;run&gt;.json</code> (git-ignored) and Supabase when signed in</td><td>Supabase under the signed-in researcher’s account</td></tr>
+    <tr><td>Time limit per AI call</td><td>10 minutes (client timeout)</td><td>285 seconds (function limit is 300)</td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="frontend"><span class="num">4.2</span>Frontend</h3>
+<p><strong>Code:</strong> <code>src/main.jsx</code> (app shell, auth, facilitator and researcher pages), <code>src/signalDiscovery/</code> (Model 1 page), <code>src/facilitatorAssessment/</code> (Model 2 page and scoring panel), <code>src/lib/</code> (data and scoring helpers), <code>model1/src/</code> (Model 1 logic shared by the browser, the local server and the CLI).</p>
+<figure class="diagram">
+<pre class="mermaid" data-diagram="frontend">
+flowchart TD
+  App["App&lt;br/&gt;auth state, preview mode"] --&gt;|no Supabase vars| Setup["SetupScreen / preview"]
+  App --&gt;|signed out| Auth["AuthScreen&lt;br/&gt;sign in, create account"]
+  App --&gt;|no profile row| NotSet["Account not set up"]
+  App --&gt;|signed in| Shell["AppShell&lt;br/&gt;top bar, page state"]
+  Shell --&gt;|admin| People["PeoplePage"]
+  Shell --&gt;|new / expert facilitator| Fac["FacilitatorPage&lt;br/&gt;Recording workspace"]
+  Fac --&gt; Work["AnnotationWorkspace&lt;br/&gt;Annotation + Scoring tabs"]
+  Work --&gt; Score["RubricScoringPanel"]
+  Shell --&gt;|researcher: Review| Review["ResearcherDashboard&lt;br/&gt;+ ResearcherRecordingManager"]
+  Shell --&gt;|researcher: Signal Discovery| SD["SignalDiscoveryPage (lazy)"]
+  Shell --&gt;|researcher: Facilitator Assessment| FA["FacilitatorAssessmentPage (lazy)"]
+</pre>
+<figcaption>Which component renders for each state and role. Source: <code>docs/diagrams/frontend.mmd</code>.</figcaption>
+</figure>
+<p class="label">Folder structure</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Path</th><th scope="col">Contents</th></tr></thead>
+  <tbody>
+    <tr><td><code>src/main.jsx</code></td><td>Entry point. <code>App</code>, <code>AuthScreen</code>, <code>AppShell</code>, <code>PeoplePage</code>, <code>FacilitatorPage</code>, <code>AnnotationWorkspace</code>, <code>ResearcherDashboard</code>, <code>ResearcherRecordingManager</code>, dialogs, YouTube player.</td></tr>
+    <tr><td><code>src/styles.css</code></td><td>App styles.</td></tr>
+    <tr><td><code>src/lib/</code></td><td><code>supabaseClient.js</code> (client; <code>supabaseConfigured</code> decides preview mode), <code>annotationData.js</code> (note sorting, Excel export), <code>rubricScoring.js</code> (Model 2 maths), <code>scoringStore.js</code> (Model 2 data access), <code>reviewDecisions.js</code>, <code>signalRubric.js</code>, <code>fetchAllRows.js</code> (pages past Supabase's row cap), preview helpers.</td></tr>
+    <tr><td><code>src/signalDiscovery/</code></td><td><code>SignalDiscoveryPage.jsx</code> (steps 1–4, runs, results, review), <code>runner.js</code> (starts/resumes runs in either mode), <code>cloudRuns.js</code> (signed-in runs), <code>runStore.js</code> (preview and legacy imports), <code>mode.js</code>, <code>signalClient.js</code>, <code>ContextStep.jsx</code>, checklist exports (<code>scoreSheet*.js</code>).</td></tr>
+    <tr><td><code>src/facilitatorAssessment/</code></td><td><code>FacilitatorAssessmentPage.jsx</code> (benchmark, evaluation, decisions), <code>RubricScoringPanel.jsx</code> (the facilitator's Scoring tab).</td></tr>
+    <tr><td><code>model1/</code></td><td>Model 1 engine (<code>src/</code>), the feature catalogue (<code>catalogue/</code>), CLI (<code>cli.js</code>), sample data.</td></tr>
+    <tr><td><code>server/</code>, <code>api/</code></td><td>Local AI bridge and Vercel relay (<a href="#server">4.6</a>).</td></tr>
+    <tr><td><code>model2/</code></td><td>Older Python research prototype for Model 2. Not used by the web app.</td></tr>
+  </tbody>
+</table></div>
+<p class="label">Responsibilities</p>
+<ul>
+  <li><strong>Routing:</strong> there is no router library. <code>AppShell</code> keeps a <code>page</code> state (<code>annotate</code>, <code>research</code>, <code>discovery</code>, <code>assessment</code>, <code>people</code>). <code>homePageFor(role)</code> picks the first page: researchers → Review, admins → People, everyone else → Recording workspace. Only researchers see top-bar tabs.</li>
+  <li><strong>Data fetching:</strong> components call <code>supabase.from(…)</code> and <code>supabase.rpc(…)</code> directly or through the helpers in <code>src/lib/</code>. There is no global store; state lives in React components. Large tables are read page by page with <code>fetchAllRows</code>.</li>
+  <li><strong>Lazy loading:</strong> <code>SignalDiscoveryPage</code> and <code>FacilitatorAssessmentPage</code> load with <code>React.lazy</code>, so facilitators never download them.</li>
+  <li><strong>Unsaved work:</strong> <code>AppShell</code> registers a leave guard, and the page warns before closing while notes are unsaved.</li>
+</ul>
+<p class="label">Interactions</p>
+<ul>
+  <li>Call Supabase with the signed-in user's token; never with elevated keys.</li>
+  <li>In preview mode, read and write <code>localStorage</code> instead of Supabase (same screens, same validation).</li>
+  <li>Call <code>/api/signal-discovery/*</code> for Model 1 AI steps (local bridge or Vercel relay).</li>
+</ul>
+
+<h3 id="auth"><span class="num">4.3</span>Auth and roles</h3>
+<p><strong>Code:</strong> <code>App</code> and <code>AuthScreen</code> in <code>src/main.jsx</code>; <code>handle_new_user</code>, <code>is_*</code> helper functions and <code>set_user_role</code> in the migrations; <code>requireResearcher</code> in <code>server/cloudRelay.js</code>.</p>
+<p class="label">Responsibilities</p>
+<ul>
+  <li><strong>Sign-up:</strong> <code>supabase.auth.signUp</code> with the name in <code>display_name</code> metadata. The <code>on_auth_user_created</code> trigger creates the <code>profiles</code> row with role <code>new_facilitator</code>. The role is never read from sign-up data, so nobody can choose their own role.</li>
+  <li><strong>Storage of roles:</strong> one value per account in <code>profiles.role</code> (enum <code>app_role</code>: <code>new_facilitator</code>, <code>expert_facilitator</code>, <code>researcher</code>, <code>admin</code>). There is no update policy on <code>profiles</code>; only <code>set_user_role</code> can change it.</li>
+  <li><strong>Sign-in:</strong> <code>signInWithPassword</code>. After sign-in the app reads the user's profile; if there is none, it shows <em>Account not set up</em>.</li>
+</ul>
+<p class="label">Where roles are checked</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Layer</th><th scope="col">How</th><th scope="col">Trust</th></tr></thead>
+  <tbody>
+    <tr><td>UI</td><td><code>AppShell</code> shows pages and tabs by <code>profile.role</code>.</td><td>Convenience only. A user can change their own browser.</td></tr>
+    <tr><td>Database</td><td>RLS policies call <code>is_researcher()</code>, <code>is_admin()</code>, <code>is_facilitator()</code> (new or expert) and <code>is_expert_facilitator()</code>. Write functions repeat the check.</td><td>The real enforcement.</td></tr>
+    <tr><td>Relay</td><td><code>requireResearcher</code> checks the bearer token with Supabase Auth, then reads the caller's own profile and requires <code>researcher</code>.</td><td>Protects the AI key on Vercel.</td></tr>
+  </tbody>
+</table></div>
+<p class="label">Role × capability</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Capability</th><th scope="col">New facilitator</th><th scope="col">Expert facilitator</th><th scope="col">Researcher</th><th scope="col">Admin</th></tr></thead>
+  <tbody>
+    <tr><td>See ready recordings</td><td>✓</td><td>✓</td><td>✓ (all)</td><td>—</td></tr>
+    <tr><td>Write timestamped notes</td><td>—</td><td>✓</td><td>DB allows own; no screen</td><td>—</td></tr>
+    <tr><td>Submit a checklist (score)</td><td>✓</td><td>✓ after completing notes</td><td>DB allows; no screen</td><td>—</td></tr>
+    <tr><td>Add recordings</td><td>—</td><td>—</td><td>✓</td><td>—</td></tr>
+    <tr><td>Read everyone's notes and sessions</td><td>—</td><td>—</td><td>✓</td><td>—</td></tr>
+    <tr><td>Run Model 1, send a rubric</td><td>—</td><td>—</td><td>✓</td><td>—</td></tr>
+    <tr><td>Benchmark, evaluate, record credibility</td><td>—</td><td>—</td><td>✓</td><td>—</td></tr>
+    <tr><td>See all accounts</td><td>Own only</td><td>Own only</td><td>✓</td><td>✓</td></tr>
+    <tr><td>Change roles</td><td>—</td><td>—</td><td>—</td><td>✓ (not their own)</td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="data-model"><span class="num">4.4</span>Data model</h3>
+<p><strong>Code:</strong> <code>supabase/migrations/</code>.</p>
+<figure class="diagram">
+<pre class="mermaid" data-diagram="data-model">
+erDiagram
+  AUTH_USERS ||--|| PROFILES : "id (trigger creates)"
+  PROFILES ||--o{ ANNOTATION_SESSIONS : "facilitator_id"
+  RECORDINGS ||--o{ ANNOTATION_SESSIONS : "recording_id"
+  ANNOTATION_SESSIONS ||--o{ NOTES : "session_id"
+  RECORDINGS ||--o{ RECORDING_ASSIGNMENTS : "legacy"
+  PROFILES ||--o{ RECORDING_ASSIGNMENTS : "legacy"
+  PROFILES ||--o{ SCORING_RUBRICS : "created_by"
+  SCORING_RUBRICS ||--o{ RUBRIC_ASSESSMENTS : "rubric_id"
+  RECORDINGS ||--o{ RUBRIC_ASSESSMENTS : "recording_id"
+  PROFILES ||--o{ RUBRIC_ASSESSMENTS : "facilitator_id"
+  RUBRIC_ASSESSMENTS ||--o| MODEL2_USAGE : "assessment_id"
+  RUBRIC_ASSESSMENTS ||--o{ MODEL2_REVIEW_DECISIONS : "assessment_id"
+  AUTH_USERS ||--o{ SIGNAL_DISCOVERY_CONTEXTS : "created_by"
+
+  PROFILES {
+    uuid id PK
+    text email
+    text display_name
+    app_role role
+  }
+  RECORDINGS {
+    uuid id PK
+    text recording_code UK
+    text display_name
+    text external_video_url
+    text video_status
+  }
+  ANNOTATION_SESSIONS {
+    uuid id PK
+    uuid recording_id FK
+    uuid facilitator_id FK
+    session_status status
+    timestamptz updated_at
+  }
+  NOTES {
+    uuid id PK
+    uuid session_id FK
+    numeric timestamp_seconds
+    text note_text
+  }
+  SCORING_RUBRICS {
+    uuid id PK
+    text name
+    text version
+    jsonb components
+  }
+  RUBRIC_ASSESSMENTS {
+    uuid id PK
+    jsonb scores
+    text assessment_type
+    text type_source
+  }
+  MODEL2_USAGE {
+    uuid assessment_id PK
+    text kind
+    uuid_array expert_ids
+    timestamptz created_at
+  }
+  MODEL2_REVIEW_DECISIONS {
+    uuid id PK
+    timestamptz evaluation_created_at
+    text decision
+    uuid reviewed_by
+  }
+  SIGNAL_DISCOVERY_CONTEXTS {
+    uuid id PK
+    text name
+    jsonb features
+  }
+</pre>
+<figcaption>Tables and relationships after all 16 migrations (main columns only). Source: <code>docs/diagrams/data-model.mmd</code>.</figcaption>
+</figure>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Table</th><th scope="col">Purpose</th><th scope="col">Key columns</th><th scope="col">Relationships and rules</th></tr></thead>
+  <tbody>
+    <tr><td><code>profiles</code></td><td>One row per account</td><td><code>id</code>, <code>email</code>, <code>display_name</code>, <code>role</code></td><td><code>id</code> = <code>auth.users.id</code> (cascade delete). Created by trigger.</td></tr>
+    <tr><td><code>recordings</code></td><td>A role-play video</td><td><code>recording_code</code> (unique), <code>display_name</code>, <code>external_video_url</code>, <code>video_status</code> (<code>pending</code>/<code>ready</code>/<code>failed</code>)</td><td>Older storage columns (<code>storage_path</code>, <code>original_filename</code>, …) remain from the upload design.</td></tr>
+    <tr><td><code>annotation_sessions</code></td><td>One facilitator's notes on one recording</td><td><code>status</code> (<code>draft</code>/<code>completed</code>), <code>updated_at</code></td><td>Unique per (recording, facilitator). <code>updated_at</code> is the revision used for conflict detection.</td></tr>
+    <tr><td><code>notes</code></td><td>One timestamped observation</td><td><code>timestamp_seconds</code> (≥ 0), <code>note_text</code>, <code>created_at</code></td><td>Belongs to a session (cascade delete).</td></tr>
+    <tr><td><code>recording_assignments</code></td><td>Legacy per-facilitator access list</td><td>(recording, facilitator)</td><td>Still filled by triggers, but no longer the access rule.</td></tr>
+    <tr><td><code>scoring_rubrics</code></td><td>A checklist (rubric) version</td><td><code>name</code>, <code>version</code>, <code>components</code> (JSON: id, label, max, category)</td><td>Unique (name, version). Immutable: no update or delete path.</td></tr>
+    <tr><td><code>rubric_assessments</code></td><td>One submitted checklist</td><td><code>scores</code> (JSON), <code>total_score</code>, <code>max_score</code>, <code>assessment_type</code> (<code>expert</code>/<code>new</code>/<code>researcher</code>/<code>unknown</code>), <code>type_source</code></td><td>Unique (recording, facilitator, rubric). Immutable.</td></tr>
+    <tr><td><code>model2_usage</code></td><td>Marks an assessment as benchmark or evaluation</td><td><code>kind</code>, <code>expert_ids</code> (benchmark used), <code>created_at</code> (evaluation version)</td><td>At most one row per assessment.</td></tr>
+    <tr><td><code>model2_review_decisions</code></td><td>Credibility decision history</td><td><code>evaluation_created_at</code>, <code>decision</code> (<code>pending</code>/<code>credible</code>/<code>not_credible</code>), <code>reviewed_by</code>, <code>reviewed_at</code></td><td>Append-only; the newest row for an evaluation is the current decision.</td></tr>
+    <tr><td><code>signal_discovery_contexts</code></td><td>An imported feature list for Model 1</td><td><code>name</code>, <code>features</code> (JSON, ids <code>F001</code>…)</td><td>Immutable versions.</td></tr>
+    <tr><td><code>signal_discovery_runs</code></td><td>Private Model 1 runs and decisions</td><td><code>owner_id</code>, <code>id</code>, <code>revision</code>, <code>summary</code>, <code>payload</code></td><td>Apply <code>20261221000000_signal_discovery_runs.sql</code> before deploying.</td></tr>
+  </tbody>
+</table></div>
+<p>Storage bucket <code>trusted-advisor-videos</code> (private) also exists from the earlier upload design. The current recording form only accepts YouTube links, so the app no longer uses the bucket, but it still holds older uploaded videos. Don't delete it or its policies without first deciding what happens to those videos.</p>
+
+<h3 id="rls"><span class="num">4.5</span>Row-level security</h3>
+<p><strong>Code:</strong> the <code>create policy</code> statements and <code>security definer</code> functions in <code>supabase/migrations/</code>. The table shows the final state after all migrations. "Own" means rows where <code>facilitator_id</code> (or the session's owner) is the signed-in user. "Via RPC" means the table has no direct write grant; writes only happen through the named function, which checks the role itself.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Table</th><th scope="col">New facilitator</th><th scope="col">Expert facilitator</th><th scope="col">Researcher</th><th scope="col">Admin</th></tr></thead>
+  <tbody>
+    <tr><td><code>profiles</code></td><td>R own</td><td>R own</td><td>R all</td><td>R all; role change via <code>set_user_role</code></td></tr>
+    <tr><td><code>recordings</code></td><td>R ready</td><td>R ready</td><td>R all, I, U</td><td>—</td></tr>
+    <tr><td><code>annotation_sessions</code></td><td>R own (from an earlier role)</td><td>R own, I own (ready recording), U own, D own</td><td>R all; I/U/D own</td><td>—</td></tr>
+    <tr><td><code>notes</code></td><td>R own</td><td>R own, I/U/D in own sessions</td><td>R all; I/U/D in own sessions</td><td>—</td></tr>
+    <tr><td><code>scoring_rubrics</code></td><td>R; I via <code>import_scoring_rubric</code></td><td>R; I via <code>import_scoring_rubric</code></td><td>R; I via <code>publish_signal_rubric</code> or <code>import_scoring_rubric</code></td><td>—</td></tr>
+    <tr><td><code>rubric_assessments</code></td><td>R own; I via <code>submit_rubric_assessment</code></td><td>R own; I via <code>submit_rubric_assessment</code></td><td>R all; I via <code>submit_rubric_assessment</code></td><td>—</td></tr>
+    <tr><td><code>model2_usage</code></td><td>—</td><td>—</td><td>R; I via <code>record_model2_usage</code></td><td>—</td></tr>
+    <tr><td><code>model2_review_decisions</code></td><td>—</td><td>—</td><td>R; I via <code>record_model2_review</code></td><td>—</td></tr>
+    <tr><td><code>signal_discovery_contexts</code></td><td>—</td><td>—</td><td>R; I via <code>save_signal_discovery_context</code></td><td>—</td></tr>
+    <tr><td><code>signal_discovery_runs</code></td><td>—</td><td>—</td><td>Read, insert, update and delete own rows only</td><td>—</td></tr>
+    <tr><td><code>recording_assignments</code> (legacy)</td><td>R own</td><td>R own</td><td>R all</td><td>—</td></tr>
+    <tr><td>Storage <code>trusted-advisor-videos</code></td><td>R ready</td><td>R ready</td><td>R, I, U, D</td><td>—</td></tr>
+  </tbody>
+</table></div>
+<p>R = read, I = insert, U = update, D = delete, — = no access. No role can update or delete rubrics, assessments, usage rows, decisions or contexts. <code>save_annotation_session</code> is <code>security invoker</code>, so it runs with the caller's RLS rules.</p>
+
+<h3 id="server"><span class="num">4.6</span>Server side</h3>
+<p><strong>Code:</strong> database functions in <code>supabase/migrations/</code>; <code>api/signal-discovery/chat.js</code> and <code>status.js</code> (Vercel), which call <code>server/cloudRelay.js</code>; <code>server/soclaas.js</code> and <code>server/signalJobs.js</code> (local bridge, mounted by <code>vite.config.js</code>). There are no Supabase Edge Functions; "functions" here means Postgres functions called with <code>supabase.rpc</code>.</p>
+<p class="label">Database functions (RPC)</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Function</th><th scope="col">Who</th><th scope="col">Does</th></tr></thead>
+  <tbody>
+    <tr><td><code>save_annotation_session</code></td><td>Session owner (RLS)</td><td>Creates or updates a session and replaces its notes in one transaction. Raises <code>40001</code> if <code>updated_at</code> no longer matches.</td></tr>
+    <tr><td><code>submit_rubric_assessment</code></td><td>New/expert facilitator, researcher</td><td>Validates every score against the rubric (whole numbers, 0…max, every component) and stores an immutable assessment.</td></tr>
+    <tr><td><code>import_scoring_rubric</code></td><td>Facilitators, researchers</td><td>Validates and stores a rubric; repeating the same name and version returns the same id.</td></tr>
+    <tr><td><code>publish_signal_rubric</code></td><td>Researcher</td><td>Checks the name/version format and that every component is 0/1, then imports it.</td></tr>
+    <tr><td><code>record_model2_usage</code></td><td>Researcher</td><td>Adds up to 200 assessments to the benchmark or evaluates them (<a href="#impl-model2">5.5</a>).</td></tr>
+    <tr><td><code>record_model2_review</code></td><td>Researcher</td><td>Appends a credibility decision (<a href="#impl-credibility">5.6</a>).</td></tr>
+    <tr><td><code>set_user_role</code></td><td>Admin</td><td>Changes another person's role (<a href="#impl-roles">5.7</a>).</td></tr>
+    <tr><td><code>save_signal_discovery_context</code></td><td>Researcher</td><td>Validates and stores an imported feature list.</td></tr>
+  </tbody>
+</table></div>
+<p class="label">Vercel relay endpoints</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Endpoint</th><th scope="col">Request</th><th scope="col">Response</th></tr></thead>
+  <tbody>
+    <tr><td><code>GET /api/signal-discovery/status</code></td><td>Header <code>Authorization: Bearer &lt;Supabase access token&gt;</code></td><td><code>{ "model": "&lt;configured model&gt;" }</code></td></tr>
+    <tr><td><code>POST /api/signal-discovery/chat</code></td><td>Same header, <code>Content-Type: application/json</code>, body <code>{ model, messages, format }</code> (≤ 4 MB)</td><td><code>{ message: { role, content }, prompt_eval_count, eval_count }</code></td></tr>
+  </tbody>
+</table></div>
+<p class="label">Failure cases</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Status</th><th scope="col">When</th><th scope="col">Message shown</th></tr></thead>
+  <tbody>
+    <tr><td>401</td><td>No token, or token rejected by Supabase</td><td>Sign in as a researcher… / Your session has expired. Sign in again.</td></tr>
+    <tr><td>403</td><td>Not a researcher, or the request came from another site (Origin check)</td><td>Signal Discovery is available to researchers only. / Invalid request origin.</td></tr>
+    <tr><td>405 / 400 / 413</td><td>Wrong method or content type, invalid body, body too large</td><td>Method not allowed. / Invalid model request. / Request too large.</td></tr>
+    <tr><td>503</td><td>Supabase or SOCLAAS settings missing on the server</td><td>Supabase is not configured on the server. / SOCLAAS configuration is missing…</td></tr>
+    <tr><td>502</td><td>SOCLAAS unreachable, HTTP error, truncated or empty reply, or wrong model</td><td>The SOCLAAS error text</td></tr>
+    <tr><td>504</td><td>An AI call took longer than 285 seconds</td><td>The AI step took longer than the hosting time limit. Resume the run to try again.</td></tr>
+  </tbody>
+</table></div>
+<p class="label">Local bridge</p>
+<ul>
+  <li>Same <code>status</code> and <code>chat</code> endpoints, plus <code>/api/signal-discovery/jobs</code> (list, start, get, stop, delete background runs).</li>
+  <li>Accepts only loopback connections with a <code>localhost</code>/<code>127.0.0.1</code> host; writes need a same-origin <code>Origin</code> header. No sign-in check: anyone who can reach your dev server locally can use it.</li>
+  <li>One run at a time. A server restart marks a running job <em>interrupted</em> so it can be resumed.</li>
+</ul>
+
+<!-- ============================================================ 5 -->
+<h2 id="implementation"><span class="num">5</span>Implementation</h2>
+<p>Each feature below follows the same pattern: <strong>Purpose</strong>, numbered <strong>Flow</strong>, a diagram where it helps, <strong>Rules</strong>, and a <strong>Design note</strong> recording the alternatives considered.</p>
+
+<h3 id="impl-recordings"><span class="num">5.1</span>Adding recordings</h3>
+<p><strong>Purpose:</strong> let a researcher register a role-play video so facilitators can open it.</p>
+<p class="label">Flow</p>
+<ol>
+  <li>On <strong>Review</strong>, the researcher fills in <em>Recording ID</em>, <em>display name</em> and a YouTube link in <code>ResearcherRecordingManager</code>.</li>
+  <li><code>getYouTubeVideoId</code> accepts <code>youtu.be/…</code>, <code>youtube.com/watch?v=…</code>, <code>/embed/</code>, <code>/shorts/</code> and <code>/live/</code> links.</li>
+  <li>The app inserts into <code>recordings</code> with <code>video_status = 'ready'</code>. RLS policy <code>recordings_insert_researcher</code> allows researchers only.</li>
+  <li>Every facilitator can now see it (<code>recordings_select_facilitator_or_researcher</code> shows ready recordings).</li>
+</ol>
+<figure class="diagram">
+<pre class="mermaid" data-diagram="add-recording">
+sequenceDiagram
+  actor R as Researcher
+  participant UI as Review page (ResearcherRecordingManager)
+  participant DB as Supabase (recordings + RLS)
+  R-&gt;&gt;UI: Recording ID, display name, YouTube link
+  UI-&gt;&gt;UI: all three filled? getYouTubeVideoId(link) valid?
+  alt invalid
+    UI--&gt;&gt;R: error message, nothing saved
+  else valid
+    UI-&gt;&gt;DB: insert recordings (video_status = 'ready')
+    DB-&gt;&gt;DB: recordings_insert_researcher: is_researcher()?
+    alt duplicate recording_code (23505)
+      DB--&gt;&gt;UI: error
+      UI--&gt;&gt;R: "That Recording ID already exists"
+    else saved
+      DB--&gt;&gt;UI: ok
+      UI--&gt;&gt;R: recording listed, facilitators can now open it
+    end
+  end
+</pre>
+<figcaption>Adding a recording. Source: <code>docs/diagrams/add-recording.mmd</code>.</figcaption>
+</figure>
+<p class="label">Rules</p>
+<ul>
+  <li><code>recording_code</code> is unique in the database (case-sensitive); a duplicate returns error <code>23505</code>, shown as "That Recording ID already exists". Preview mode checks case-insensitively.</li>
+  <li>The video stays on YouTube. Only the link is stored. Privacy depends on the YouTube setting (unlisted or private).</li>
+  <li>There is no delete or edit screen for recordings.</li>
+</ul>
+<p><strong>Design note:</strong> videos were first uploaded to a private Supabase Storage bucket. External links replaced uploads to avoid storage limits and signed-URL handling; the bucket and columns remain for older data. Per-facilitator assignment was replaced by "all ready recordings for all facilitators" because the team is small; the assignment table is kept so older data stays valid.</p>
+
+<h3 id="impl-notes"><span class="num">5.2</span>Expert notes and the scoring unlock</h3>
+<p><strong>Purpose:</strong> let an expert facilitator write timestamped notes on a recording, save them safely, and only then score it.</p>
+<p class="label">Flow</p>
+<ol>
+  <li>The expert opens a recording. <code>FacilitatorPage</code> loads their session and notes (if any).</li>
+  <li><strong>Add note at current time</strong> captures the video time; the expert types and clicks <strong>Add note</strong>. The note gets an id and <code>createdAt</code>; the list shows the newest note first.</li>
+  <li>About one second after any add, edit or delete, the page autosaves by calling <code>save_annotation_session</code> with the full note list and the last known <code>updated_at</code>. <strong>Save notes</strong> saves straight away.</li>
+  <li><strong>Complete session</strong> sets <code>status = 'completed'</code> and saves.</li>
+  <li>The Scoring tab unlocks when <code>session.status === 'completed'</code>, the save state is <em>Saved</em>, and no half-written note is open.</li>
+</ol>
+<figure class="diagram">
+<pre class="mermaid" data-diagram="notes-unlock">
+stateDiagram-v2
+  [*] --&gt; NotSaved: open recording (no session yet)
+  NotSaved --&gt; Unsaved: add / edit / delete a note
+  Unsaved --&gt; Saving: autosave after 1 s, or Save notes
+  Saving --&gt; Saved: save_annotation_session ok
+  Saving --&gt; Unsaved: edited during save
+  Saving --&gt; SaveFailed: network / RLS error
+  Saving --&gt; Conflict: 40001 (changed in another browser)
+  SaveFailed --&gt; Saving: next edit or Save notes
+  Saved --&gt; Unsaved: any change
+  Saved --&gt; Completed: Complete session (status = completed, saved)
+  Completed --&gt; ScoringOpen: badge Saved and no half-written note
+  ScoringOpen --&gt; Completed: change pending (Scoring locks until Saved)
+  ScoringOpen --&gt; [*]
+</pre>
+<figcaption>Save states and the scoring unlock. Source: <code>docs/diagrams/notes-unlock.mmd</code>.</figcaption>
+</figure>
+<p class="label">Rules</p>
+<ul>
+  <li>One session per (recording, facilitator). Saving replaces the whole note set in one transaction: notes missing from the request are deleted.</li>
+  <li>If <code>updated_at</code> changed since loading (another tab or browser saved), the function raises <code>40001</code> and the page shows <em>Conflict detected</em> instead of overwriting.</li>
+  <li>An edit made while a save is running is tracked by a revision counter and saved straight after, so nothing is marked <em>Saved</em> too early.</li>
+  <li>Notes stay editable after completing; the Scoring tab locks again until the change is saved. Changing notes does not change a submitted checklist.</li>
+  <li>New facilitators have no Annotation tab; the database also refuses their note writes.</li>
+</ul>
+<p><strong>Design note:</strong> separate inserts per note were replaced by one transactional function, because a partial failure could save some notes and not others. Optimistic concurrency (compare <code>updated_at</code>) was chosen over locking a session while it is open, because locks would be left behind when a tab closes. Autosave replaced manual saving to reduce lost work; the save button stays for people who want to save immediately.</p>
+
+<h3 id="impl-model1"><span class="num">5.3</span>Model 1 pipeline</h3>
+<p><strong>Purpose:</strong> turn expert notes into a ranked list of yes/no signals that a researcher can review and send to Model 2.</p>
+<p><strong>Code:</strong> <code>model1/src/</code> (<code>jobRun.js</code>, <code>core.js</code>, <code>tagging.js</code>, <code>counting.js</code>, <code>synthesis.js</code>, <code>prompts.js</code>, <code>structured.js</code>, <code>review.js</code>), <code>src/signalDiscovery/</code>.</p>
+<p class="label">Inputs</p>
+<ul>
+  <li><strong>Feature catalogue:</strong> <code>model1/catalogue/feature_catalogue.json</code>, extracted from the research workbook: 63 general behaviours (G001–G063) and 39 insurance behaviours (I001–I039), 102 in total. A researcher can add or use instead an imported context (features F001…).</li>
+  <li><strong>Notes:</strong> saved notes from completed sessions (drafts excluded unless chosen), a file (Excel export or JSON), or the built-in sample notes.</li>
+</ul>
+<p class="label">Flow</p>
+<ol>
+  <li><strong>Tag</strong> (AI, one call per note): the note and the whole catalogue are sent; the reply lists matching feature ids, quoted evidence, occurrence (present/absent/unclear), the facilitator's view (positive/negative/neutral/unclear), confidence, possible matches and any new behaviour. <code>chatJson</code> checks the reply against a schema and the known ids and retries up to 2 times with the problems listed.</li>
+  <li><strong>Check evidence</strong> (code): a quote that can't be found in the note is left out of the counts and flagged.</li>
+  <li><strong>Count</strong> (code): per feature, count notes, facilitators and recordings. Tags for the same feature in the same recording within 20 seconds count as one moment.</li>
+  <li><strong>Group</strong> (AI, one call): group the counted items into categories. The allowed range comes from <code>categoryRange</code>: at least 3 when there are 8 or more items (otherwise 2), and at most <code>min(7, ceil(items / 2))</code>.</li>
+  <li><strong>Write signals</strong> (AI, one call per category): one observable yes/no action per signal, the supporting note ids, and an importance score from 1 to 5.</li>
+  <li><strong>Assemble</strong> (code): ranks, ids, counts, review items and the signal catalogue (<code>review_status: pending_facilitator_review</code>).</li>
+  <li><strong>Review</strong> (researcher): <em>Needs review</em> lists notes with doubts (model unsure, quote not found, behaviour not in the catalogue, unreadable). The researcher can keep, change or remove matches, then <strong>Mark as reviewed</strong> and <strong>Rebuild signals</strong>, which creates a new run from the reviewed tags without re-reading notes.</li>
+  <li><strong>Choose and send</strong>: see <a href="#impl-publish">5.4</a>.</li>
+</ol>
+<figure class="diagram">
+<pre class="mermaid" data-diagram="model1-pipeline">
+sequenceDiagram
+  actor R as Researcher
+  participant P as SignalDiscoveryPage
+  participant J as executeRun (model1/src/jobRun.js)
+  participant AI as SOCLAAS (via relay or local bridge)
+  participant S as Run store (browser / disk)
+  R-&gt;&gt;P: Find signals (steps 1-4 ready)
+  P-&gt;&gt;J: beginRun + executeRun(run, notes, catalogue)
+  loop each note not tagged yet
+    J-&gt;&gt;AI: tag note against feature catalogue
+    AI--&gt;&gt;J: features + quoted evidence (JSON)
+    J-&gt;&gt;J: check schema + IDs, retry up to 2 times, check quote is in note
+    J-&gt;&gt;S: save tag (checkpoint)
+  end
+  J-&gt;&gt;J: count features (same feature + recording within 20 s = 1 moment)
+  J-&gt;&gt;AI: group items into categories (2-7)
+  AI--&gt;&gt;J: categories
+  loop each category
+    J-&gt;&gt;AI: write yes/no signals, importance 1-5
+    AI--&gt;&gt;J: signals + evidence note IDs
+  end
+  J-&gt;&gt;J: assemble signal catalogue, review items, ranks, counts
+  J-&gt;&gt;S: save run (status done)
+  P--&gt;&gt;R: results, Needs review
+  R-&gt;&gt;P: review flagged notes, Mark as reviewed, Rebuild signals (optional)
+  R-&gt;&gt;P: tick signals, Confirm &amp; send to Model 2
+  P-&gt;&gt;P: publish_signal_rubric RPC (see 5.4)
+</pre>
+<figcaption>Model 1 sequence. Source: <code>docs/diagrams/model1-pipeline.mmd</code>.</figcaption>
+</figure>
+<p class="label">How runs are tracked and resumed</p>
+<ul>
+  <li>Signed-in researchers save runs in <code>signal_discovery_runs</code>. A revision identifier prevents stale writes across devices. Only unsigned preview saves runs in browser storage.</li>
+  <li>Each tagged note queues a checkpoint. While a write is pending, the latest snapshot includes all subsequent tags. Resume uses the last successful save.</li>
+  <li><strong>Resume</strong> re-tags only notes without a saved tag. Grouping and signal writing always run again, so categories and signal wording can change.</li>
+  <li>A run cannot be resumed with a different model; the page asks for a new run.</li>
+</ul>
+<figure class="diagram">
+<pre class="mermaid" data-diagram="model1-run-states">
+stateDiagram-v2
+  [*] --&gt; running: Find signals
+  running --&gt; done: all steps finished
+  running --&gt; stopped: Stop pressed (AbortError)
+  running --&gt; failed: AI or validation error
+  running --&gt; interrupted: tab closed (hosted) / server stopped (local)
+  stopped --&gt; running: Resume (tagged notes reused)
+  failed --&gt; running: Resume
+  interrupted --&gt; running: Resume
+  done --&gt; [*]
+  note right of running
+    Resume reuses saved tags.
+    Grouping and signal writing
+    always run again.
+  end note
+</pre>
+<figcaption>Run states. Source: <code>docs/diagrams/model1-run-states.mmd</code>.</figcaption>
+</figure>
+<p class="label">Failure handling</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Failure</th><th scope="col">Result</th><th scope="col">Recovery</th></tr></thead>
+  <tbody>
+    <tr><td>Invalid AI reply after 3 attempts</td><td>Run <em>failed</em> with the validation problems</td><td>Resume; finished notes are kept</td></tr>
+    <tr><td>SOCLAAS unreachable or HTTP error</td><td>Run <em>failed</em></td><td>Check network/VPN/key, then Resume</td></tr>
+    <tr><td>Hosted call over 285 s</td><td>504, run <em>failed</em></td><td>Resume; see <a href="#limitations">7</a></td></tr>
+    <tr><td>Tab closed (hosted) / server stopped (local)</td><td>Run <em>interrupted</em></td><td>Open the run, Resume</td></tr>
+    <tr><td>Stop pressed</td><td>Run <em>stopped</em></td><td>Resume</td></tr>
+  </tbody>
+</table></div>
+<figure>
+  <a class="shot" href="../user-guide/images/sd-needs-review.png"><img src="../user-guide/images/sd-needs-review.png" alt="The Needs review panel of a Signal Discovery run with one flagged note." loading="lazy"></a>
+  <figcaption>The Needs review panel (sample data, from the user guide).</figcaption>
+</figure>
+<p><strong>Design note:</strong> the model's own confidence label is not trusted on its own; code checks quotes and ids so mistakes are caught. Counting is done in code, not by the model, so numbers are reproducible. One AI call per note (rather than batching notes) keeps each request small, makes progress saveable after every note, and lets an interrupted run resume. On Vercel the browser drives the run because serverless functions can't run for long; a queue or database-backed worker was not built because the project has no server it controls beyond the relay.</p>
+
+<h3 id="impl-publish"><span class="num">5.4</span>Sending (publishing) the rubric</h3>
+<p><strong>Purpose:</strong> make the chosen signals available to facilitators as a fixed checklist.</p>
+<p class="label">Flow</p>
+<ol>
+  <li>The researcher ticks or unticks signals. Signals with importance ≥ 4.5 are always included (<code>ALWAYS_INCLUDED_SCORE</code>).</li>
+  <li>Optionally, <strong>Edit</strong> changes a signal's wording; the original is kept in <code>manual_edit</code>.</li>
+  <li><strong>Confirm &amp; send to Model 2 (N)</strong> builds a rubric: name <code>rubric_&lt;8 hex&gt;_&lt;run date&gt;</code> (or <code>rubric_sample_…</code>), version <code>m1-&lt;run&gt;-&lt;24 hex&gt;</code>, one 0/1 component per signal with its category.</li>
+  <li><code>publish_signal_rubric</code> stores it. The button changes to <strong>✓ Sent to Model 2</strong>.</li>
+</ol>
+<p class="label">What becomes read-only</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Item</th><th scope="col">After sending</th></tr></thead>
+  <tbody>
+    <tr><td>The stored rubric</td><td>Immutable. Sending the same selection again returns the same rubric; a changed selection creates a new rubric.</td></tr>
+    <tr><td>The selection on the run</td><td>Saved with the private run and remains editable.</td></tr>
+    <tr><td>Assessments already submitted</td><td>Unchanged; they stay tied to their rubric version.</td></tr>
+  </tbody>
+</table></div>
+<p class="label">Rules</p>
+<ul>
+  <li>Only selected ids, wording and categories are published; note text and AI rationales are not.</li>
+  <li>If publishing fails, the selection stays editable and the same button retries.</li>
+  <li>Exports (Print/PDF, Word, Excel) are separate from sending (<a href="#impl-export">5.8</a>).</li>
+</ul>
+<p><strong>Design note:</strong> rubrics are immutable so that every score refers to exactly the checklist that was ticked. Editing a published rubric in place was rejected because it would silently change the meaning of existing scores.</p>
+
+<h3 id="impl-model2"><span class="num">5.5</span>Model 2 scoring, the benchmark and agreement %</h3>
+<p><strong>Purpose:</strong> compare a new facilitator's ticks with those of experts on the same recording and checklist.</p>
+<p><strong>Code:</strong> <code>src/facilitatorAssessment/</code>, <code>src/lib/rubricScoring.js</code>, <code>src/lib/scoringStore.js</code>.</p>
+<p class="label">Flow</p>
+<ol>
+  <li>A facilitator chooses a rubric in the Scoring tab, ticks the signals they saw, confirms every signal was assessable, and clicks <strong>Submit checklist</strong>. Unticked signals are stored as 0.</li>
+  <li><code>submit_rubric_assessment</code> stores it; the <code>capture_assessment_type</code> trigger records the scorer's role at that moment (<code>expert</code> or <code>new</code>).</li>
+  <li>On <strong>Facilitator Assessment</strong>, the researcher picks a recording and rubric, selects expert assessments and clicks <strong>Add to benchmark</strong>.</li>
+  <li>With at least 2 experts in the benchmark, the researcher selects new-facilitator assessments and clicks <strong>Evaluate selected</strong>. The database stores which expert assessments were in the benchmark at that moment (<code>expert_ids</code>).</li>
+  <li>The page computes the results with <code>compareAssessment</code>.</li>
+</ol>
+<figure class="diagram">
+<pre class="mermaid" data-diagram="model2-flow">
+sequenceDiagram
+  actor F as Facilitator (new or expert)
+  actor R as Researcher
+  participant UI as App
+  participant DB as Supabase RPC
+  F-&gt;&gt;UI: tick signals, confirm "every signal assessed", Submit
+  UI-&gt;&gt;DB: submit_rubric_assessment(recording, rubric, scores)
+  DB-&gt;&gt;DB: trigger capture_assessment_type (role at submission)
+  DB--&gt;&gt;UI: assessment id (immutable, one per recording + rubric + person)
+  R-&gt;&gt;UI: select 2+ expert assessments, Add to benchmark
+  UI-&gt;&gt;DB: record_model2_usage(ids, 'benchmark')
+  R-&gt;&gt;UI: select new-facilitator assessments, Evaluate selected
+  UI-&gt;&gt;DB: record_model2_usage(ids, 'evaluation')
+  DB-&gt;&gt;DB: needs &gt;= 2 benchmark experts, stores their ids (expert_ids)
+  UI-&gt;&gt;UI: compareAssessment: agreement %, score, expert score
+  R-&gt;&gt;UI: Researcher decision = Credible / Not credible
+  UI-&gt;&gt;DB: record_model2_review(assessment, version, decision, expected)
+</pre>
+<figcaption>Model 2 sequence. Source: <code>docs/diagrams/model2-flow.mmd</code>.</figcaption>
+</figure>
+<p class="label">Rules</p>
+<ul>
+  <li>One submission per person, recording and rubric; it can't be edited or deleted.</li>
+  <li>Only <code>expert</code> assessments can join the benchmark; only <code>new</code> ones can be evaluated. A person can't be their own reference.</li>
+  <li>Evaluation needs at least 2 benchmark assessments from different experts. Adding to the benchmark is permanent.</li>
+  <li>At most 200 assessments per action (<code>MODEL2_BATCH_LIMIT</code>); larger sets go in several batches.</li>
+</ul>
+<p class="label">Formulas</p>
+<ul>
+  <li><strong>Agreement % for one signal</strong> = share of benchmark experts whose tick (0 or 1) equals the new facilitator's tick.</li>
+  <li><strong>Agreement %</strong> = average of that over all signals.</li>
+  <li><strong>Score</strong> = signals ticked ÷ all signals. <strong>Expert score</strong> = average of the experts' scores.</li>
+  <li>The code also computes an RMS deviation; it isn't shown in the main table.</li>
+</ul>
+<div class="example">
+<p><strong>Worked example:</strong> 4 signals, 2 experts in the benchmark.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Signal</th><th scope="col">Expert A</th><th scope="col">Expert B</th><th scope="col">New facilitator</th><th scope="col">Agreement</th></tr></thead>
+  <tbody>
+    <tr><td>S1</td><td>1</td><td>1</td><td>1</td><td>2 of 2 = 100%</td></tr>
+    <tr><td>S2</td><td>1</td><td>0</td><td>1</td><td>1 of 2 = 50%</td></tr>
+    <tr><td>S3</td><td>0</td><td>0</td><td>1</td><td>0 of 2 = 0%</td></tr>
+    <tr><td>S4</td><td>1</td><td>1</td><td>0</td><td>0 of 2 = 0%</td></tr>
+  </tbody>
+</table></div>
+<p>Agreement = (100 + 50 + 0 + 0) ÷ 4 = <strong>37.5%</strong>. Score = 3 ÷ 4 = 75%. Expert score = (75% + 50%) ÷ 2 = 62.5%.</p>
+</div>
+<p><strong>Design note:</strong> the set of experts used is frozen with each evaluation, so adding a third expert later does not change earlier results. Exact-match agreement was chosen because each signal is a yes/no item; a statistical measure that corrects for chance agreement (for example Cohen's kappa) was not used because the benchmark usually has only a few experts. The older Python prototype in <code>model2/</code> explored bootstrap and calibration methods that the web app does not use.</p>
+
+<h3 id="impl-credibility"><span class="num">5.6</span>Credibility decisions</h3>
+<p><strong>Purpose:</strong> record a researcher's judgement of whether a new facilitator's scoring is credible.</p>
+<p class="label">Flow</p>
+<ol>
+  <li>The researcher opens an evaluated row and chooses <strong>Pending review</strong>, <strong>Credible</strong> or <strong>Not credible</strong>.</li>
+  <li><code>record_model2_review(assessment, version, decision, expected)</code> checks that the evaluation version (<code>model2_usage.created_at</code>) and the latest decision id are still the ones the page showed.</li>
+  <li>If so, it appends a row; the page shows "Credibility decision saved" and "Reviewed by" with the time.</li>
+</ol>
+<p class="label">Rules</p>
+<ul>
+  <li>Every evaluation starts as Pending review. Only researchers can read or write decisions.</li>
+  <li>Decisions are history: earlier choices stay in the table; the newest is current. Choosing the current value again does nothing.</li>
+  <li>If someone else changed it first, the function refuses with "Decision changed. Refresh assessments".</li>
+  <li>The app never sets credibility automatically.</li>
+</ul>
+<p><strong>Design note:</strong> an append-only table keeps an audit trail; updating one row in place was rejected because it would lose who decided what and when.</p>
+
+<h3 id="impl-roles"><span class="num">5.7</span>Admin role management</h3>
+<p><strong>Purpose:</strong> let an admin set each person's role without database access.</p>
+<p class="label">Flow</p>
+<ol>
+  <li>The admin opens <strong>People</strong> (search by name or email, filter by role) and picks a new role.</li>
+  <li>The page calls <code>set_user_role</code>.</li>
+</ol>
+<figure class="diagram">
+<pre class="mermaid" data-diagram="role-change">
+sequenceDiagram
+  actor A as Admin
+  participant UI as PeoplePage
+  participant DB as set_user_role (security definer)
+  A-&gt;&gt;UI: choose a new role for a person
+  UI-&gt;&gt;DB: rpc set_user_role(p_user_id, p_role)
+  DB-&gt;&gt;DB: advisory lock (serialise all role changes)
+  DB-&gt;&gt;DB: caller still admin? (row lock on own profile)
+  DB-&gt;&gt;DB: not changing own role? target exists?
+  DB--&gt;&gt;UI: {id, role} or error
+  UI--&gt;&gt;A: "NAME is now ROLE." or an error message
+  Note over UI,DB: The person sees the new role next time they open or reload the app.
+</pre>
+<figcaption>Changing a role. Source: <code>docs/diagrams/role-change.mmd</code>.</figcaption>
+</figure>
+<p class="label">Rules</p>
+<ul>
+  <li>Admins can't change their own role, so there is always at least one admin.</li>
+  <li>All role changes take the same advisory lock, and the caller's own admin row is locked before the check. Two admins demoting each other at the same time can't both succeed.</li>
+  <li>Admins see every account but no notes or scores.</li>
+  <li>Moving an expert to new facilitator keeps read access to their old notes but stops edits.</li>
+</ul>
+<p><strong>Design note:</strong> one security-definer function instead of an update policy on <code>profiles</code>, so the role column can't be changed any other way.</p>
+
+<h3 id="impl-export"><span class="num">5.8</span>Exports</h3>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Export</th><th scope="col">Where</th><th scope="col">Code</th><th scope="col">Contents</th></tr></thead>
+  <tbody>
+    <tr><td>Excel workbook</td><td>Review → <strong>Export Excel workbook</strong></td><td><code>buildWorkbook</code> in <code>src/lib/annotationData.js</code> (SheetJS)</td><td>Sheets <code>Notes</code>, <code>Sessions</code>, <code>Summary</code> for the filtered sessions. Facilitator ID is the account UUID. Sessions with zero notes are kept.</td></tr>
+    <tr><td>Checklist: Word / Excel / Print</td><td>Signal Discovery results</td><td><code>src/signalDiscovery/scoreSheetWord.js</code>, <code>scoreSheetExcel.js</code>, <code>scoreSheet.js</code></td><td>Selected signals by category with an Observed box and comments field. Not uploaded back.</td></tr>
+    <tr><td>Run files</td><td>Signal Discovery → <strong>Download everything</strong></td><td><code>SignalDiscoveryPage.jsx</code></td><td>The run's JSON (catalogue, tags, review). <strong>Open results from files</strong> re-opens them in another browser.</td></tr>
+  </tbody>
+</table></div>
+<p>The Excel export can also be read back by Model 1 as a notes source.</p>
+
+<!-- ============================================================ 6 -->
+<h2 id="deployment"><span class="num">6</span>Deployment</h2>
+<ol class="steps">
+  <li><strong>Project:</strong> import the GitHub repository into Vercel. Vercel detects Vite (<code>npm run build</code>, output <code>dist/</code>) and builds <code>api/signal-discovery/*.js</code> as functions.</li>
+  <li><strong>Variables:</strong> add the Vercel column of the table in <a href="#setup-env">3.3</a> under Settings → Environment Variables. Redeploy after any change.</li>
+  <li><strong>Auto-deploy:</strong> by default, Vercel deploys the production site from <code>main</code> on every push and builds a preview deployment for other branches and pull requests. Check the live settings under <strong>Settings → Git</strong> (production branch) and <strong>Settings → Environments</strong> (previews), and who has access under the team's <strong>Members</strong> page.</li>
+  <li><strong>Function time:</strong> <code>vercel.json</code> asks for <code>maxDuration: 300</code> seconds for the relay. The relay stops each AI call at 285 s so the browser gets a clear message. The project is on Vercel's <strong>Hobby</strong> (free) plan, where functions can run up to 300 s with Fluid Compute, Vercel's default for new projects. If a call is cut off earlier, check <strong>Settings → Functions</strong>. Hobby is meant for personal, non-commercial use, so check Vercel's terms if the tool moves into regular use at ARTiculate.</li>
+  <li><strong>Database:</strong> apply new migrations in Supabase <em>before</em> merging code that needs them. Vercel does not touch the database.</li>
+  <li><strong>Auth URLs:</strong> add the production URL in Supabase Authentication → URL Configuration.</li>
+</ol>
+<p class="label">Checking a deployment</p>
+<ol>
+  <li>Open the site; the sign-in screen appears (not the preview).</li>
+  <li>Sign in as a researcher; Review lists recordings.</li>
+  <li>Open Signal Discovery; step 1 shows <strong>Configured</strong> and the model name. If it says Not ready, check the <code>SOCLAAS_*</code> variables.</li>
+  <li>Run <strong>Sample notes (fake)</strong> on one recording and check it reaches the results.</li>
+  <li>Open <code>/user-guide/</code>; the build copies <code>docs/user-guide</code> there (see the note in <a href="#limitations">7</a> about shared guide assets).</li>
+</ol>
+
+<!-- ============================================================ 7 -->
+<h2 id="limitations"><span class="num">7</span>Known limitations and planned work</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Area</th><th scope="col">Limitation</th><th scope="col">Suggested next step</th></tr></thead>
+  <tbody>
+    <tr><td>AI service access</td><td>SOCLAAS is a free API provided by NUS, and this project's access <strong>expires on 28 January 2027</strong>. After that, new Model 1 runs will fail (step 1 may still show Configured, because the key is only tried when a run starts). Saved runs, the bundled example result, and everything in Model 2 keep working.</td><td>Before the expiry, either renew NUS access or move to another provider. The code expects an OpenAI-compatible <code>/chat/completions</code> API, so another provider may only need new <code>SOCLAAS_BASE_URL</code>, <code>SOCLAAS_API_KEY</code> and <code>SOCLAAS_MODEL</code> values, but this hasn't been tested.</td></tr>
+    <tr><td>Model 1 on Vercel</td><td>The real AI has not been tested end to end on Vercel. The grouping step is one AI call over all items and could exceed the 285-second limit on large runs.</td><td>Test with real data; if grouping times out, split it (for example group in batches, then merge).</td></tr>
+    <tr><td>Cleanup script</td><td><code>supabase/scripts/delete_old_assessments.sql</code> deletes <code>model2_usage</code> and <code>rubric_assessments</code> rows but not <code>model2_review_decisions</code>, which reference assessments. If any decision exists for a targeted assessment, the delete fails with a foreign-key error.</td><td>Delete matching decisions first (or refuse when they exist).</td></tr>
+    <tr><td>Researcher notes and scores</td><td>The screens no longer let researchers annotate or score, but the database still allows it (<code>sessions_insert_researcher</code>, note policies, <code>submit_rubric_assessment</code>), and <code>canAnnotate</code> in <code>AppShell</code> still includes researchers.</td><td>Migration to remove researcher write access; update <code>canAnnotate</code>.</td></tr>
+    <tr><td>Earlier browser runs</td><td>Old runs have no verified owner.</td><td>Use the explicit browser import or open a full JSON export under the correct account.</td></tr>
+    <tr><td>Resume</td><td>Resuming redoes grouping and signal writing, so wording can change.</td><td>Checkpoint the synthesis results too.</td></tr>
+    <tr><td>Recordings</td><td>No edit or delete for recordings.</td><td>Researcher edit screen and policy.</td></tr>
+    <tr><td>Scoring</td><td>No per-signal N/A or comments; submissions can't be corrected.</td><td>Add N/A, and a researcher-approved withdrawal.</td></tr>
+    <tr><td>Legacy code</td><td><code>model2/</code> (Python), the <code>MODEL2_LOCAL_TOKEN</code> proxy in <code>vite.config.js</code>, <code>recording_assignments</code> and the storage bucket are no longer used by the main flow. The bucket still holds older videos.</td><td>Remove the unused code; keep the bucket until its old videos are archived or deliberately deleted.</td></tr>
+    <tr><td>Guides on Vercel</td><td>The build copies only <code>docs/user-guide</code> to <code>dist/user-guide</code>. The guides now share <code>docs/assets/</code> (styles, script, logo), and the developer guide is in <code>docs/developer-guide</code>; neither is copied.</td><td>Extend <code>userGuidePlugin</code> in <code>vite.config.js</code> to copy <code>docs/assets</code> and <code>docs/developer-guide</code>.</td></tr>
+    <tr><td>Tests</td><td>Browser tests mock Supabase; RLS is only tested by the SQL scripts against a local database. Browser tests run in Chromium only, matching the supported browsers (Chrome and Edge).</td><td>Add a staging project and smoke tests.</td></tr>
+  </tbody>
+</table></div>
+<p>No <code>TODO</code> or <code>FIXME</code> comments were found in <code>src/</code>, <code>server/</code>, <code>api/</code> or <code>model1/src/</code>.</p>
+
+<!-- ============================================================ 8 -->
+<h2 id="workflow"><span class="num">8</span>Development workflow</h2>
+<p class="label">Branching</p>
+<ul>
+  <li>Branch from <code>main</code> for each change (for example <code>feature/…</code>, <code>fix/…</code>, <code>docs/…</code>) and open a pull request. Merging to <code>main</code> deploys.</li>
+  <li>If a change needs a migration, add a new file to <code>supabase/migrations/</code> (never edit an applied one) and apply it before merging.</li>
+</ul>
+<p class="label">Tests</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Command</th><th scope="col">What it runs</th><th scope="col">Needs</th></tr></thead>
+  <tbody>
+    <tr><td><code>npm test</code></td><td>Unit tests in <code>tests/*.test.js</code> (Node's test runner): Model 1 pipeline with a fake model, scoring maths, exports, relay, SOCLAAS client, review edits.</td><td>Nothing external</td></tr>
+    <tr><td><code>npm run test:ui</code></td><td>Browser tests in <code>tests/*.spec.js</code> (Playwright, Chromium). Starts Vite on port 4173 with Supabase blanked and mocks the backend per test.</td><td><code>npx playwright install chromium</code></td></tr>
+    <tr><td><code>npm run test:database</code></td><td>SQL checks in <code>tests/database/</code> (roles, shared saves, publishing, assessment roles) plus two-connection concurrency tests.</td><td><code>LOCAL_TEST_DATABASE_URL</code> pointing to a <strong>disposable</strong> database with all migrations applied</td></tr>
+    <tr><td><code>npm run build</code></td><td>Production build.</td><td>—</td></tr>
+  </tbody>
+</table></div>
+<p><strong>Linting:</strong> there is no linter or formatter configured (no ESLint or Prettier in <code>package.json</code>).</p>
+<p class="label">Where to check a change</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Change</th><th scope="col">What to run or check</th></tr></thead>
+  <tbody>
+    <tr><td>Notes, saving, autosave</td><td><code>annotation.spec.js</code>, <code>shared-save.spec.js</code>, <code>autosave.spec.js</code>, <code>tests/database/shared-save.sql</code></td></tr>
+    <tr><td>Roles, sign-in, People page</td><td><code>roles.spec.js</code>, <code>tests/database/roles.sql</code>, <code>npm run test:database</code></td></tr>
+    <tr><td>Model 1 logic (<code>model1/src</code>)</td><td><code>model1.test.js</code>, <code>signalDiscovery.test.js</code>, <code>reviewEdits.test.js</code>, <code>signalEdits.test.js</code></td></tr>
+    <tr><td>Signal Discovery page</td><td><code>background-runs.spec.js</code>, <code>hosted-signal-discovery.spec.js</code>, <code>review-rebuild.spec.js</code>, <code>signal-*.spec.js</code>, <code>example-result.spec.js</code>, <code>optional-context.spec.js</code></td></tr>
+    <tr><td>Relay or SOCLAAS client</td><td><code>cloudRelay.test.js</code>, <code>soclaas.test.js</code>; then a real run on a Vercel preview</td></tr>
+    <tr><td>Model 2 scoring and maths</td><td><code>rubricScoring.test.js</code>, <code>model2Result.test.js</code>, <code>scoring-integration.spec.js</code>, <code>previewDemoData.spec.js</code></td></tr>
+    <tr><td>Exports</td><td><code>export.test.js</code>, <code>scoreSheet.test.js</code>, <code>score-sheet.spec.js</code></td></tr>
+    <tr><td>Migrations / RLS</td><td>Matching <code>tests/database/*.sql</code> on a disposable database; then manual checks with each role (<a href="#manual-testing">B</a>)</td></tr>
+    <tr><td>User guide screenshots</td><td><code>APP_URL=http://localhost:5173 node docs/user-guide/capture/capture.mjs</code> (fake backend, no real data)</td></tr>
+    <tr><td>Diagrams in this guide</td><td>Edit <code>docs/diagrams/*.mmd</code>, then <code>node docs/diagrams/sync.mjs</code></td></tr>
+  </tbody>
+</table></div>
+
+<!-- ============================================================ A -->
+<h2 id="requirements"><span class="num">A</span>Appendix: Requirements</h2>
+
+<h3 id="scope"><span class="num">A.1</span>Product scope</h3>
+<p><strong>Target users:</strong> a small research team at ARTiculate studying communication skills in financial advice role-plays: facilitators who observe and score recordings, researchers who analyse the results, and an admin who manages accounts.</p>
+<p><strong>Value:</strong> turns experts' free-text observations into a short, evidence-linked checklist, then measures how closely new facilitators agree with experts when using it.</p>
+<p><strong>In scope:</strong> recordings by link, timestamped notes, AI-suggested signals with human review, immutable checklists, expert benchmark, agreement %, credibility decisions, role management, Excel/Word exports.</p>
+<p><strong>Out of scope:</strong> AI reading or scoring videos; automatic credibility decisions; storing video files; scoring the advisers in the videos; public sign-up for anyone outside the team (accounts start as new facilitator and need an admin to go further).</p>
+
+<h3 id="stories"><span class="num">A.2</span>User stories</h3>
+<p>Priority: <code>***</code> must have, <code>**</code> nice to have, <code>*</code> unlikely to have.</p>
+<p class="label">Implemented</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">ID</th><th scope="col">Priority</th><th scope="col">As a…</th><th scope="col">I want to…</th><th scope="col">So that…</th></tr></thead>
+  <tbody>
+    <tr><td>US01</td><td>***</td><td>new user</td><td>create an account with my email</td><td>I can join the study</td></tr>
+    <tr><td>US02</td><td>***</td><td>admin</td><td>change a person's role</td><td>they get the right screens</td></tr>
+    <tr><td>US03</td><td>***</td><td>researcher</td><td>add a recording by YouTube link</td><td>facilitators can watch it</td></tr>
+    <tr><td>US04</td><td>***</td><td>expert facilitator</td><td>add a note at the current video time</td><td>my observation is tied to a moment</td></tr>
+    <tr><td>US05</td><td>***</td><td>expert facilitator</td><td>have my notes saved automatically</td><td>I don't lose work</td></tr>
+    <tr><td>US06</td><td>**</td><td>expert facilitator</td><td>see my newest note first</td><td>I can check what I just wrote</td></tr>
+    <tr><td>US07</td><td>***</td><td>expert facilitator</td><td>mark my session complete</td><td>my notes are used by Model 1 and I can score</td></tr>
+    <tr><td>US08</td><td>***</td><td>facilitator</td><td>tick the checklist for a recording</td><td>my judgement is recorded</td></tr>
+    <tr><td>US09</td><td>***</td><td>researcher</td><td>read and filter everyone's notes</td><td>I can review the data</td></tr>
+    <tr><td>US10</td><td>**</td><td>researcher</td><td>export notes to Excel</td><td>I can analyse them elsewhere</td></tr>
+    <tr><td>US11</td><td>***</td><td>researcher</td><td>have AI suggest signals from expert notes</td><td>I don't code hundreds of notes by hand</td></tr>
+    <tr><td>US12</td><td>***</td><td>researcher</td><td>see the notes and quotes behind each signal</td><td>I can check the AI's reasoning</td></tr>
+    <tr><td>US13</td><td>***</td><td>researcher</td><td>review uncertain matches and rebuild</td><td>mistakes don't reach the checklist</td></tr>
+    <tr><td>US14</td><td>**</td><td>researcher</td><td>resume an interrupted run</td><td>finished notes aren't sent again</td></tr>
+    <tr><td>US15</td><td>***</td><td>researcher</td><td>choose signals and send them as a checklist</td><td>facilitators can score with it</td></tr>
+    <tr><td>US16</td><td>**</td><td>researcher</td><td>export the checklist to Word, Excel or PDF</td><td>it can be used offline</td></tr>
+    <tr><td>US17</td><td>***</td><td>researcher</td><td>build a benchmark from 2+ experts</td><td>new facilitators have a reference</td></tr>
+    <tr><td>US18</td><td>***</td><td>researcher</td><td>see a new facilitator's agreement %</td><td>I can judge their consistency</td></tr>
+    <tr><td>US19</td><td>***</td><td>researcher</td><td>record a credibility decision</td><td>the outcome is kept with its history</td></tr>
+    <tr><td>US20</td><td>**</td><td>researcher</td><td>add my own feature list as context</td><td>Model 1 can look for other behaviours</td></tr>
+    <tr><td>US21</td><td>**</td><td>developer</td><td>run the app without a backend</td><td>I can work on screens safely</td></tr>
+  </tbody>
+</table></div>
+<p class="label">Future</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">ID</th><th scope="col">Priority</th><th scope="col">As a…</th><th scope="col">I want to…</th><th scope="col">So that…</th></tr></thead>
+  <tbody>
+    <tr><td>US22</td><td>**</td><td>researcher</td><td>store Model 1 runs in the shared database</td><td>colleagues see them on any computer</td></tr>
+    <tr><td>US23</td><td>**</td><td>facilitator</td><td>mark a signal N/A or add a comment</td><td>I can say when a signal couldn't happen</td></tr>
+    <tr><td>US24</td><td>**</td><td>researcher</td><td>edit or retire a recording</td><td>mistakes can be fixed</td></tr>
+    <tr><td>US25</td><td>*</td><td>researcher</td><td>see chance-corrected agreement</td><td>results account for lucky matches</td></tr>
+    <tr><td>US26</td><td>*</td><td>admin</td><td>remove an account</td><td>people who leave lose access</td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="use-cases"><span class="num">A.3</span>Use cases</h3>
+<p>System: this tool. Actor named per use case.</p>
+
+<div class="usecase">
+<p><strong>UC01: Get the right role</strong> · Actor: new user, admin · Stories: US01, US02<br><strong>Goal:</strong> a person gets an account with the role they need.</p>
+<p><strong>MSS</strong></p>
+<ol><li>User creates an account.</li><li>System sends a confirmation email.</li><li>User confirms and signs in; System shows the new facilitator workspace.</li><li>Admin changes the user's role on People.</li><li>User reloads; System shows the screens for the new role.</li></ol>
+<p><strong>Extensions</strong><br>1a. Email already registered: System shows the Supabase error; use case ends.<br>4a. Admin tries to change their own role: System refuses ("Ask another admin").<br>4b. The admin was demoted a moment earlier: System refuses ("Only an admin can change roles").</p>
+</div>
+
+<div class="usecase">
+<p><strong>UC02: Add a recording</strong> · Actor: researcher · Story: US03<br><strong>Goal:</strong> a recording is available to facilitators.</p>
+<p><strong>MSS</strong></p>
+<ol><li>Researcher opens Review and the Add recording form.</li><li>Researcher enters ID, name and YouTube link.</li><li>System saves it as ready and lists it.</li></ol>
+<p><strong>Extensions</strong><br>2a. A field is empty or the link isn't YouTube: System shows an error; nothing is saved.<br>3a. The ID exists: System shows "That Recording ID already exists".</p>
+</div>
+
+<div class="usecase">
+<p><strong>UC03: Write and complete notes</strong> · Actor: expert facilitator · Stories: US04–US07<br><strong>Goal:</strong> a completed, saved set of notes for one recording.</p>
+<p><strong>MSS</strong></p>
+<ol><li>Expert opens a recording.</li><li>Expert plays the video and adds notes at moments that stand out.</li><li>System autosaves after each change and shows Saved.</li><li>Expert clicks Complete session.</li><li>System saves the status and unlocks Scoring.</li></ol>
+<p><strong>Extensions</strong><br>3a. Save fails: System shows Save failed and keeps the notes on screen; the next change or Save notes retries.<br>3b. The session was saved elsewhere: System shows Conflict detected; Expert reloads.<br>4a. A half-written note is open: System asks to add or cancel it first.</p>
+</div>
+
+<div class="usecase">
+<p><strong>UC04: Score a recording</strong> · Actor: facilitator · Story: US08<br><strong>Goal:</strong> one submitted checklist.</p>
+<p><strong>MSS</strong></p>
+<ol><li>Facilitator opens Scoring and chooses a rubric.</li><li>Facilitator ticks the signals seen and confirms every signal was assessed.</li><li>Facilitator submits; System stores it and shows it as submitted.</li></ol>
+<p><strong>Extensions</strong><br>1a. Expert hasn't completed and saved notes: Scoring stays locked (UC03).<br>1b. No rubric exists: System shows "No rubrics are available yet".<br>3a. Already submitted for this rubric: System refuses a second submission.</p>
+</div>
+
+<div class="usecase">
+<p><strong>UC05: Find signals</strong> · Actor: researcher · Stories: US11–US14<br><strong>Goal:</strong> a finished Model 1 run.</p>
+<p><strong>MSS</strong></p>
+<ol><li>Researcher opens Signal Discovery; System shows step 1 Configured.</li><li>Researcher chooses the context and notes.</li><li>Researcher clicks Find signals.</li><li>System tags each note, counts, groups and writes signals, showing progress.</li><li>System shows the results and Needs review.</li></ol>
+<p><strong>Extensions</strong><br>1a. Not ready: researcher fixes the configuration (<a href="#deployment">6</a>).<br>4a. Hosted tab closed or local server stopped: run is Interrupted; researcher clicks Resume and the use case continues at 4 with finished notes kept.<br>4b. AI error: run Failed; researcher resumes later.</p>
+</div>
+
+<div class="usecase">
+<p><strong>UC06: Review and send signals</strong> · Actor: researcher · Stories: US12, US13, US15, US16<br><strong>Goal:</strong> a published checklist.</p>
+<p><strong>MSS</strong></p>
+<ol><li>Researcher reviews flagged notes and marks them reviewed.</li><li>Researcher optionally rebuilds signals.</li><li>Researcher ticks signals to keep.</li><li>Researcher clicks Confirm &amp; send to Model 2.</li><li>System publishes the rubric and shows Sent to Model 2.</li></ol>
+<p><strong>Extensions</strong><br>5a. Publishing fails: selection stays editable; researcher retries.<br>5b. Same selection sent again: System returns the existing rubric.</p>
+</div>
+
+<div class="usecase">
+<p><strong>UC07: Evaluate a new facilitator</strong> · Actor: researcher · Stories: US17–US19<br><strong>Goal:</strong> an agreement % and a credibility decision.</p>
+<p><strong>MSS</strong></p>
+<ol><li>Researcher opens Facilitator Assessment, picks a recording and rubric.</li><li>Researcher adds 2+ expert assessments to the benchmark.</li><li>Researcher selects new-facilitator assessments and clicks Evaluate selected.</li><li>System shows score, expert score and agreement %.</li><li>Researcher sets the decision to Credible or Not credible; System saves it.</li></ol>
+<p><strong>Extensions</strong><br>3a. Fewer than 2 experts in the benchmark: Evaluate selected is disabled.<br>5a. Decision changed by someone else: System asks to refresh.</p>
+</div>
+
+<h3 id="nfr"><span class="num">A.4</span>Non-functional requirements</h3>
+<ol>
+  <li><strong>NFR01 (AI key):</strong> the SOCLAAS key must only exist in server environments and must never be sent to the browser or committed.</li>
+  <li><strong>NFR02 (Access control):</strong> every read and write of shared data must be enforced by RLS or a role-checking database function, not only by the UI.</li>
+  <li><strong>NFR03 (Relay access):</strong> the hosted AI relay must accept only signed-in researchers from the same site.</li>
+  <li><strong>NFR04 (Data privacy):</strong> only note text and the feature list leave the system (to SOCLAAS). Tests and screenshots must use invented data.</li>
+  <li><strong>NFR05 (Integrity):</strong> published rubrics, submitted assessments, usage and decisions must be immutable.</li>
+  <li><strong>NFR06 (Concurrency):</strong> a stale browser must never silently overwrite newer notes; role changes must keep at least one admin.</li>
+  <li><strong>NFR07 (Performance):</strong> each hosted AI call must finish within 285 seconds; lists must page past Supabase's row cap; batch actions are limited to 200 rows.</li>
+  <li><strong>NFR08 (Browsers):</strong> current desktop Google Chrome and Microsoft Edge. Both use the Chromium engine that the automated browser tests run in. Other browsers may work but are not tested.</li>
+  <li><strong>NFR09 (Accessibility):</strong> dialogs are keyboard accessible and keep focus; controls have accessible names.</li>
+</ol>
+
+<h3 id="glossary"><span class="num">A.5</span>Glossary</h3>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Term</th><th scope="col">Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>Agreement %</td><td>For one new facilitator: the share of benchmark experts who gave the same yes/no answer, averaged over all signals.</td></tr>
+    <tr><td>Anon key</td><td>Supabase's public key for browser clients. Safe to publish because RLS limits what it can do.</td></tr>
+    <tr><td>Benchmark</td><td>The expert assessments a researcher chooses as reference answers for one recording and rubric. Needs at least two experts.</td></tr>
+    <tr><td>Catalogue (feature catalogue)</td><td>The list of 102 communication behaviours from the research workbook that Model 1 matches notes against.</td></tr>
+    <tr><td>Credibility</td><td>A researcher's decision on an evaluation: pending, credible or not credible.</td></tr>
+    <tr><td>Evaluation</td><td>Comparing a new facilitator's assessment with the benchmark.</td></tr>
+    <tr><td>Facilitator</td><td>A person who watches recordings. New facilitators score; expert facilitators write notes and score.</td></tr>
+    <tr><td>Hosted mode / local mode</td><td>Whether Model 1 runs in the browser via the Vercel relay, or in the local dev server.</td></tr>
+    <tr><td>Importance score</td><td>The AI's 1–5 rating of how important a signal is. 4.5 or more is always included.</td></tr>
+    <tr><td>Migration</td><td>A SQL file that changes the database schema, applied in order.</td></tr>
+    <tr><td>Model 1 / Model 2</td><td>The two stages of this tool: Signal Discovery and Facilitator Assessment.</td></tr>
+    <tr><td>Preview mode</td><td>Running without Supabase; data stays in the browser and the role can be switched.</td></tr>
+    <tr><td>Relay</td><td>The Vercel functions that forward AI calls and hold the key.</td></tr>
+    <tr><td>RLS (row-level security)</td><td>Postgres rules that decide which rows each signed-in user may read or change.</td></tr>
+    <tr><td>RPC</td><td>Calling a Postgres function from the browser with <code>supabase.rpc</code>.</td></tr>
+    <tr><td>Rubric (checklist)</td><td>A fixed list of signals facilitators tick; stored in <code>scoring_rubrics</code>.</td></tr>
+    <tr><td>Run</td><td>One use of Find signals, with its results.</td></tr>
+    <tr><td>Session</td><td>One facilitator's notes on one recording; draft or completed.</td></tr>
+    <tr><td>Signal</td><td>One yes/no observable action on the checklist, for example "Restates the customer's concern in their own words".</td></tr>
+    <tr><td>SOCLAAS</td><td>The external AI chat API used by Model 1: a free API provided by NUS (National University of Singapore). This project's access expires on 28 January 2027.</td></tr>
+    <tr><td>Tag</td><td>Model 1's link between one note and one catalogue feature, with quoted evidence.</td></tr>
+    <tr><td>VEO (Video Enhanced Observation)</td><td>The research method this tool is based on: observers watch video and annotate moments.</td></tr>
+  </tbody>
+</table></div>
+
+<!-- ============================================================ B -->
+<h2 id="manual-testing"><span class="num">B</span>Appendix: Manual testing</h2>
+<div class="callout note">
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 9v5M10 6v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Set-up</div>
+<p>Use only invented data. For tests T1–T6, use <strong>preview mode</strong> (<code>VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= npm run dev</code>) and switch roles with <strong>Preview as</strong>. Tests T7–T9 need a disposable Supabase project with the four test accounts from <a href="#setup-accounts">3.6</a>. Note the commit, browser and result for each test.</p></div>
+
+<p class="label">T1 · Expert notes and the unlock rule</p>
+<ol>
+  <li><strong>Setup:</strong> Preview as Expert facilitator; open a demo recording; select a local sample video.</li>
+  <li>Add two notes at different times. <strong>Expect:</strong> newest note on top; badge goes Unsaved changes → Saved without clicking Save notes; Scoring tab greyed out.</li>
+  <li>Click Complete session. <strong>Expect:</strong> Completed and Saved; Scoring opens.</li>
+  <li>Edit a note. <strong>Expect:</strong> Scoring locks briefly, then opens again once Saved.</li>
+  <li>Click Add note at current time and leave it half-written. <strong>Expect:</strong> Scoring locked until you add or cancel it.</li>
+</ol>
+
+<p class="label">T2 · New facilitator scoring</p>
+<ol>
+  <li><strong>Setup:</strong> a rubric exists (send one in T4 first, or use the Model 2 demo data).</li>
+  <li>Preview as New facilitator. <strong>Expect:</strong> only the Scoring tab.</li>
+  <li>Tick some signals, leave "I assessed every signal" unticked. <strong>Expect:</strong> Submit disabled. Tick it and submit. <strong>Expect:</strong> "Scores submitted"; the checklist is locked.</li>
+</ol>
+
+<p class="label">T3 · Model 1 example result (no AI key)</p>
+<ol>
+  <li>Preview as Researcher → Signal Discovery. Open <strong>Example result — 52 synthetic notes</strong>.</li>
+  <li><strong>Expect:</strong> categories and signals; opening a signal shows source notes with quotes highlighted; Needs review lists flagged notes.</li>
+</ol>
+
+<p class="label">T4 · Full Model 1 → Model 2 run (needs SOCLAAS settings)</p>
+<ol>
+  <li>Step 3: choose <strong>Sample notes (fake)</strong>, one recording (for example FAKE-TA-004). Click Find signals. <strong>Expect:</strong> stages Reading notes → Counting → Grouping → Writing signals; then results.</li>
+  <li>Mark a flagged note reviewed; click Rebuild signals. <strong>Expect:</strong> a new run; the original is kept.</li>
+  <li>Untick one signal; click Confirm &amp; send to Model 2. <strong>Expect:</strong> ✓ Sent to Model 2; signals with importance ≥ 4.5 can't be unticked.</li>
+  <li>As Expert, complete notes and score with the new rubric (T1, T2). <strong>Expect:</strong> the rubric appears in the Rubric drop-down.</li>
+</ol>
+
+<p class="label">T5 · Resuming an interrupted run</p>
+<ol>
+  <li><strong>Local:</strong> start a run on sample notes; after a few notes, stop the dev server (Ctrl+C) and start it again. <strong>Expect:</strong> the run shows Interrupted. Click Resume. <strong>Expect:</strong> the note counter continues from where it stopped (finished notes aren't re-sent).</li>
+  <li><strong>Hosted</strong> (Vercel preview): start a run, then close the tab (the browser warns first). Reopen Signal Discovery, open the run, click Resume. <strong>Expect:</strong> same as above.</li>
+</ol>
+
+<p class="label">T6 · The 2-expert benchmark rule</p>
+<ol>
+  <li>Preview as Researcher → Facilitator Assessment → <strong>Load demo data</strong> (recording <code>TA-DEMO-001</code>).</li>
+  <li>Add only one expert to the benchmark. <strong>Expect:</strong> "At least two expert assessments are needed to evaluate"; Evaluate selected disabled.</li>
+  <li>Add a second expert. Select a new facilitator and Evaluate selected. <strong>Expect:</strong> "Evaluation saved"; agreement % matches a hand calculation (<a href="#impl-model2">5.5</a>).</li>
+  <li>Set the decision to Credible. <strong>Expect:</strong> "Credibility decision saved" and "Reviewed by".</li>
+</ol>
+
+<p class="label">T7 · Role enforcement in the database (shared)</p>
+<ol>
+  <li>Sign in as the new facilitator. In the browser console, try to insert a note with <code>supabase.from('notes').insert(…)</code>. <strong>Expect:</strong> an RLS error.</li>
+  <li>Sign in as admin. <strong>Expect:</strong> only People; Review data isn't reachable. Try to change your own role. <strong>Expect:</strong> "You cannot change your own role".</li>
+  <li>Change the test account to expert facilitator; that person reloads. <strong>Expect:</strong> Annotation tab appears.</li>
+</ol>
+
+<p class="label">T8 · Conflict detection (shared)</p>
+<ol>
+  <li>Open the same recording as the same expert in two browsers. Add a note in each.</li>
+  <li><strong>Expect:</strong> the second save shows Conflict detected, and no note is lost silently.</li>
+</ol>
+
+<p class="label">T9 · Relay protection (hosted)</p>
+<ol>
+  <li>Signed in as an expert facilitator on the Vercel site, request <code>/api/signal-discovery/status</code> with your access token. <strong>Expect:</strong> 403 "available to researchers only".</li>
+  <li>Without a token. <strong>Expect:</strong> 401.</li>
+</ol>
+
+<footer>
+  <p>Developer guide for an internship project built for ARTiculate. The tool is a work in progress. Diagram sources are in <code>docs/diagrams/</code>.</p>
+</footer>
+</div>
+</main>
+</div>
+
+<a class="to-top" href="#top" aria-label="Back to top">↑ Back to top</a>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot, full size" hidden>
+  <button type="button" id="lightbox-close">Close ✕</button>
+  <img id="lightbox-img" alt="">
+  <p id="lightbox-caption"></p>
+</div>
+<script src="../assets/guide.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+  if (window.mermaid) {
+    window.mermaid.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'strict', fontFamily: 'inherit' });
+    window.mermaid.run({ querySelector: '.mermaid' }).then(function () { window.dispatchEvent(new Event('resize')); });
+  }
+</script>
+</body>
+</html>
