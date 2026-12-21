@@ -113,7 +113,7 @@
   <li><strong>Libraries:</strong> <a href="https://react.dev/">React 18</a> and <a href="https://vitejs.dev/">Vite 5</a> (frontend and dev server), <a href="https://supabase.com/docs/reference/javascript">supabase-js</a> (auth and database), <a href="https://sheetjs.com/">SheetJS xlsx</a> (Excel import and export), <a href="https://docx.js.org/">docx</a> (Word checklists), <a href="https://playwright.dev/">Playwright</a> (browser tests), <a href="https://node-postgres.com/">pg</a> (database tests), and <a href="https://mermaid.js.org/">Mermaid</a> (diagrams in this guide). Versions are in <code>package.json</code>.</li>
   <li><strong>Research method:</strong> the VEO (Video Enhanced Observation) approach described in an IELTS research report.</li>
   <li><strong>Research workbook:</strong> the feature catalogue is extracted from <code>Trusted_Advisor_Combined_With_Labelling_Guide.xlsx</code> (not in the repository).</li>
-  <li><strong>AI service:</strong> SOCLAAS, an OpenAI-compatible chat API, provides the language model used by Model 1.</li>
+  <li><strong>AI service:</strong> SOCLAAS, a free OpenAI-compatible chat API provided by NUS (National University of Singapore), provides the language model used by Model 1. Access for this project expires on 28 January 2027 (see <a href="#limitations">7</a>).</li>
   <li><strong>Guide structure:</strong> this guide follows the conventions of the <a href="https://ay2627s1-cs2103t-w12-1.github.io/tp/DeveloperGuide.html">TrackCall Developer Guide</a> (CS2103T), adapted to a web app.</li>
   <li><strong>AI-assisted development:</strong> parts of the code, tests and documentation were written with the help of an AI coding assistant. Its output was reviewed and checked with the automated tests in <a href="#workflow">8</a>; the people working on the project remain responsible for it.</li>
 </ul>
@@ -126,7 +126,7 @@
   <li><strong>Node.js 22 or newer</strong> and npm (the README requires 22).</li>
   <li><strong>Git</strong> and access to the GitHub repository.</li>
   <li>For shared mode: a <strong>Supabase project</strong> (free tier is enough for testing) with access to its SQL editor.</li>
-  <li>For running Model 1: a <strong>SOCLAAS API key</strong> and base URL. Ask the project owner for access.</li>
+  <li>For running Model 1: a <strong>SOCLAAS API key</strong> and base URL. SOCLAAS is a free API provided by NUS (National University of Singapore); this project's access expires on <strong>28 January 2027</strong>. Ask the project owner for access.</li>
   <li>Optional: a local PostgreSQL 16 database for the SQL tests in <code>tests/database/</code>.</li>
 </ul>
 
@@ -248,7 +248,7 @@ flowchart TB
     <tr><td>Supabase Postgres</td><td>All shared data. Row-level security (RLS) and database functions decide what each role may read and write.</td></tr>
     <tr><td>Local AI bridge (<code>server/</code>)</td><td>Vite middleware used by <code>npm run dev</code> / <code>npm run preview</code>. Holds the SOCLAAS key and runs Model 1 as a background job, saving checkpoints to disk.</td></tr>
     <tr><td>Vercel relay (<code>api/signal-discovery/</code>)</td><td>Two serverless functions. Hold the SOCLAAS key, check the caller is a signed-in researcher, and forward one AI request per call.</td></tr>
-    <tr><td>SOCLAAS</td><td>External AI chat API (OpenAI-style <code>/chat/completions</code>). Receives note text and the feature list; returns JSON.</td></tr>
+    <tr><td>SOCLAAS</td><td>External AI chat API (OpenAI-style <code>/chat/completions</code>), provided free by NUS until 28 January 2027. Receives note text and the feature list; returns JSON.</td></tr>
   </tbody>
 </table></div>
 <p class="label">Where the AI key lives, and why</p>
@@ -858,6 +858,7 @@ sequenceDiagram
 <div class="table-wrap"><table>
   <thead><tr><th scope="col">Area</th><th scope="col">Limitation</th><th scope="col">Suggested next step</th></tr></thead>
   <tbody>
+    <tr><td>AI service access</td><td>SOCLAAS is a free API provided by NUS, and this project's access <strong>expires on 28 January 2027</strong>. After that, new Model 1 runs will fail (step 1 may still show Configured, because the key is only tried when a run starts). Saved runs, the bundled example result, and everything in Model 2 keep working.</td><td>Before the expiry, either renew NUS access or move to another provider. The code expects an OpenAI-compatible <code>/chat/completions</code> API, so another provider may only need new <code>SOCLAAS_BASE_URL</code>, <code>SOCLAAS_API_KEY</code> and <code>SOCLAAS_MODEL</code> values, but this hasn't been tested.</td></tr>
     <tr><td>Model 1 on Vercel</td><td>The real AI has not been tested end to end on Vercel. The grouping step is one AI call over all items and could exceed the 285-second limit on large runs.</td><td>Test with real data; if grouping times out, split it (for example group in batches, then merge).</td></tr>
     <tr><td>Cleanup script</td><td><code>supabase/scripts/delete_old_assessments.sql</code> deletes <code>model2_usage</code> and <code>rubric_assessments</code> rows but not <code>model2_review_decisions</code>, which reference assessments. If any decision exists for a targeted assessment, the delete fails with a foreign-key error.</td><td>Delete matching decisions first (or refuse when they exist).</td></tr>
     <tr><td>Researcher notes and scores</td><td>The screens no longer let researchers annotate or score, but the database still allows it (<code>sessions_insert_researcher</code>, note policies, <code>submit_rubric_assessment</code>), and <code>canAnnotate</code> in <code>AppShell</code> still includes researchers.</td><td>Migration to remove researcher write access; update <code>canAnnotate</code>.</td></tr>
@@ -1045,7 +1046,7 @@ sequenceDiagram
     <tr><td>Run</td><td>One use of Find signals, with its results.</td></tr>
     <tr><td>Session</td><td>One facilitator's notes on one recording; draft or completed.</td></tr>
     <tr><td>Signal</td><td>One yes/no observable action on the checklist, for example "Restates the customer's concern in their own words".</td></tr>
-    <tr><td>SOCLAAS</td><td>The external AI chat API used by Model 1.</td></tr>
+    <tr><td>SOCLAAS</td><td>The external AI chat API used by Model 1: a free API provided by NUS (National University of Singapore). This project's access expires on 28 January 2027.</td></tr>
     <tr><td>Tag</td><td>Model 1's link between one note and one catalogue feature, with quoted evidence.</td></tr>
     <tr><td>VEO (Video Enhanced Observation)</td><td>The research method this tool is based on: observers watch video and annotate moments.</td></tr>
   </tbody>
