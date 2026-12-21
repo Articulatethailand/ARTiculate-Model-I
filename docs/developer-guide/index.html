@@ -222,7 +222,7 @@ npx playwright install chromium   # only needed for browser tests</code></pre>
 <figure class="diagram">
 <pre class="mermaid" data-diagram="architecture">
 flowchart TB
-  B["&lt;b&gt;Browser&lt;/b&gt;&lt;br/&gt;React app (src/)&lt;br/&gt;runs stored in localStorage"]
+  B["&lt;b&gt;Browser&lt;/b&gt;&lt;br/&gt;React app (src/)&lt;br/&gt;private runs saved to Supabase"]
   subgraph SB["Supabase"]
     AUTH["Auth&lt;br/&gt;accounts, sessions"]
     DB[("Postgres&lt;br/&gt;tables, RLS, RPC functions")]
@@ -264,7 +264,7 @@ flowchart TB
   <tbody>
     <tr><td>Who runs the steps</td><td>The dev server (background job)</td><td>The researcher's browser tab</td></tr>
     <tr><td>Can the tab close?</td><td>Yes; the job continues while the server runs</td><td>No; closing it pauses the run (the page warns before leaving)</td></tr>
-    <tr><td>Where progress is saved</td><td><code>model1/output/signal-discovery-jobs/&lt;run&gt;.json</code> (git-ignored) and the browser</td><td>The browser's <code>localStorage</code></td></tr>
+    <tr><td>Where progress is saved</td><td><code>model1/output/signal-discovery-jobs/&lt;run&gt;.json</code> (git-ignored) and Supabase when signed in</td><td>Supabase under the signed-in researcher’s account</td></tr>
     <tr><td>Time limit per AI call</td><td>10 minutes (client timeout)</td><td>285 seconds (function limit is 300)</td></tr>
   </tbody>
 </table></div>
@@ -295,7 +295,7 @@ flowchart TD
     <tr><td><code>src/main.jsx</code></td><td>Entry point. <code>App</code>, <code>AuthScreen</code>, <code>AppShell</code>, <code>PeoplePage</code>, <code>FacilitatorPage</code>, <code>AnnotationWorkspace</code>, <code>ResearcherDashboard</code>, <code>ResearcherRecordingManager</code>, dialogs, YouTube player.</td></tr>
     <tr><td><code>src/styles.css</code></td><td>App styles.</td></tr>
     <tr><td><code>src/lib/</code></td><td><code>supabaseClient.js</code> (client; <code>supabaseConfigured</code> decides preview mode), <code>annotationData.js</code> (note sorting, Excel export), <code>rubricScoring.js</code> (Model 2 maths), <code>scoringStore.js</code> (Model 2 data access), <code>reviewDecisions.js</code>, <code>signalRubric.js</code>, <code>fetchAllRows.js</code> (pages past Supabase's row cap), preview helpers.</td></tr>
-    <tr><td><code>src/signalDiscovery/</code></td><td><code>SignalDiscoveryPage.jsx</code> (steps 1–4, runs, results, review), <code>runner.js</code> (starts/resumes runs in either mode), <code>runStore.js</code> (runs in <code>localStorage</code>), <code>mode.js</code>, <code>signalClient.js</code>, <code>ContextStep.jsx</code>, checklist exports (<code>scoreSheet*.js</code>).</td></tr>
+    <tr><td><code>src/signalDiscovery/</code></td><td><code>SignalDiscoveryPage.jsx</code> (steps 1–4, runs, results, review), <code>runner.js</code> (starts/resumes runs in either mode), <code>cloudRuns.js</code> (signed-in runs), <code>runStore.js</code> (preview and legacy imports), <code>mode.js</code>, <code>signalClient.js</code>, <code>ContextStep.jsx</code>, checklist exports (<code>scoreSheet*.js</code>).</td></tr>
     <tr><td><code>src/facilitatorAssessment/</code></td><td><code>FacilitatorAssessmentPage.jsx</code> (benchmark, evaluation, decisions), <code>RubricScoringPanel.jsx</code> (the facilitator's Scoring tab).</td></tr>
     <tr><td><code>model1/</code></td><td>Model 1 engine (<code>src/</code>), the feature catalogue (<code>catalogue/</code>), CLI (<code>cli.js</code>), sample data.</td></tr>
     <tr><td><code>server/</code>, <code>api/</code></td><td>Local AI bridge and Vercel relay (<a href="#server">4.6</a>).</td></tr>
@@ -439,6 +439,7 @@ erDiagram
     <tr><td><code>model2_usage</code></td><td>Marks an assessment as benchmark or evaluation</td><td><code>kind</code>, <code>expert_ids</code> (benchmark used), <code>created_at</code> (evaluation version)</td><td>At most one row per assessment.</td></tr>
     <tr><td><code>model2_review_decisions</code></td><td>Credibility decision history</td><td><code>evaluation_created_at</code>, <code>decision</code> (<code>pending</code>/<code>credible</code>/<code>not_credible</code>), <code>reviewed_by</code>, <code>reviewed_at</code></td><td>Append-only; the newest row for an evaluation is the current decision.</td></tr>
     <tr><td><code>signal_discovery_contexts</code></td><td>An imported feature list for Model 1</td><td><code>name</code>, <code>features</code> (JSON, ids <code>F001</code>…)</td><td>Immutable versions.</td></tr>
+    <tr><td><code>signal_discovery_runs</code></td><td>Private Model 1 runs and decisions</td><td><code>owner_id</code>, <code>id</code>, <code>revision</code>, <code>summary</code>, <code>payload</code></td><td>Apply <code>20261221000000_signal_discovery_runs.sql</code> before deploying.</td></tr>
   </tbody>
 </table></div>
 <p>Storage bucket <code>trusted-advisor-videos</code> (private) also exists from the earlier upload design. The current recording form only accepts YouTube links, so the app no longer uses the bucket, but it still holds older uploaded videos. Don't delete it or its policies without first deciding what happens to those videos.</p>
@@ -457,6 +458,7 @@ erDiagram
     <tr><td><code>model2_usage</code></td><td>—</td><td>—</td><td>R; I via <code>record_model2_usage</code></td><td>—</td></tr>
     <tr><td><code>model2_review_decisions</code></td><td>—</td><td>—</td><td>R; I via <code>record_model2_review</code></td><td>—</td></tr>
     <tr><td><code>signal_discovery_contexts</code></td><td>—</td><td>—</td><td>R; I via <code>save_signal_discovery_context</code></td><td>—</td></tr>
+    <tr><td><code>signal_discovery_runs</code></td><td>—</td><td>—</td><td>Read, insert, update and delete own rows only</td><td>—</td></tr>
     <tr><td><code>recording_assignments</code> (legacy)</td><td>R own</td><td>R own</td><td>R all</td><td>—</td></tr>
     <tr><td>Storage <code>trusted-advisor-videos</code></td><td>R ready</td><td>R ready</td><td>R, I, U, D</td><td>—</td></tr>
   </tbody>
@@ -643,8 +645,8 @@ sequenceDiagram
 </figure>
 <p class="label">How runs are tracked and resumed</p>
 <ul>
-  <li>Each run has an id (timestamp + random suffix) and is saved in <code>localStorage</code> (index key <code>signal-discovery-runs</code>, up to the 10 most recent). Locally, the server also keeps a checkpoint file per run.</li>
-  <li>Every tagged note is saved immediately (<code>persist()</code> after each change).</li>
+  <li>Signed-in researchers save runs in <code>signal_discovery_runs</code>. A revision identifier prevents stale writes across devices. Only unsigned preview saves runs in browser storage.</li>
+  <li>Each tagged note queues a checkpoint. While a write is pending, the latest snapshot includes all subsequent tags. Resume uses the last successful save.</li>
   <li><strong>Resume</strong> re-tags only notes without a saved tag. Grouping and signal writing always run again, so categories and signal wording can change.</li>
   <li>A run cannot be resumed with a different model; the page asks for a new run.</li>
 </ul>
@@ -699,7 +701,7 @@ stateDiagram-v2
   <thead><tr><th scope="col">Item</th><th scope="col">After sending</th></tr></thead>
   <tbody>
     <tr><td>The stored rubric</td><td>Immutable. Sending the same selection again returns the same rubric; a changed selection creates a new rubric.</td></tr>
-    <tr><td>The selection on the run</td><td>Stays editable in the browser.</td></tr>
+    <tr><td>The selection on the run</td><td>Saved with the private run and remains editable.</td></tr>
     <tr><td>Assessments already submitted</td><td>Unchanged; they stay tied to their rubric version.</td></tr>
   </tbody>
 </table></div>
@@ -862,7 +864,7 @@ sequenceDiagram
     <tr><td>Model 1 on Vercel</td><td>The real AI has not been tested end to end on Vercel. The grouping step is one AI call over all items and could exceed the 285-second limit on large runs.</td><td>Test with real data; if grouping times out, split it (for example group in batches, then merge).</td></tr>
     <tr><td>Cleanup script</td><td><code>supabase/scripts/delete_old_assessments.sql</code> deletes <code>model2_usage</code> and <code>rubric_assessments</code> rows but not <code>model2_review_decisions</code>, which reference assessments. If any decision exists for a targeted assessment, the delete fails with a foreign-key error.</td><td>Delete matching decisions first (or refuse when they exist).</td></tr>
     <tr><td>Researcher notes and scores</td><td>The screens no longer let researchers annotate or score, but the database still allows it (<code>sessions_insert_researcher</code>, note policies, <code>submit_rubric_assessment</code>), and <code>canAnnotate</code> in <code>AppShell</code> still includes researchers.</td><td>Migration to remove researcher write access; update <code>canAnnotate</code>.</td></tr>
-    <tr><td>Runs live in one browser</td><td>Model 1 runs, review decisions and selections are in <code>localStorage</code> (10 most recent). Another computer can't see them without exporting files.</td><td>Store runs in Supabase.</td></tr>
+    <tr><td>Earlier browser runs</td><td>Old runs have no verified owner.</td><td>Use the explicit browser import or open a full JSON export under the correct account.</td></tr>
     <tr><td>Resume</td><td>Resuming redoes grouping and signal writing, so wording can change.</td><td>Checkpoint the synthesis results too.</td></tr>
     <tr><td>Recordings</td><td>No edit or delete for recordings.</td><td>Researcher edit screen and policy.</td></tr>
     <tr><td>Scoring</td><td>No per-signal N/A or comments; submissions can't be corrected.</td><td>Add N/A, and a researcher-approved withdrawal.</td></tr>

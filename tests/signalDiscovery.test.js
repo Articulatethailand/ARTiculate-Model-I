@@ -159,6 +159,31 @@ function newRun(id) {
   return { id, source: 'app', label: 'test', status: 'running', created_at: '2026-12-14T00:00:00Z', config: { model: 'fake', synthesisModel: 'fake', dataStatus: 'Test.', catalogue: { label: 'c', sha256: 'c' }, annotations: { sha256: 'a' } }, note_ids: notes.map((n) => n.note_id), tags: {} }
 }
 
+test('hosted runner checkpoints in the account store and waits for the initial save before tagging', async () => {
+  const { createRunner } = await import('../src/signalDiscovery/runner.js')
+  const client = fakeOllama()
+  const snapshots = []
+  let release
+  const firstWrite = new Promise(resolve => { release = resolve })
+  const runner = createRunner({
+    owner: 'researcher',
+    saveRun: run => snapshots.push(structuredClone(run)),
+    flush: () => firstWrite,
+  }, () => client)
+  const result = new Promise(resolve => runner.subscribe(progress => {
+    if (!runner.activeRunId() && ['done', 'failed'].includes(progress.stage)) resolve(progress.stage)
+  }))
+  const started = runner.startRun({ run: newRun('cloud'), notes, catalogue })
+  assert.deepEqual(snapshots[0].file_notes, notes)
+  assert.equal(client.calls.length, 0)
+  release()
+  await started
+  assert.equal(await result, 'done')
+  assert.ok(snapshots.some(snapshot => Object.keys(snapshot.tags).length === 1))
+  assert.equal(snapshots.at(-1).status, 'done')
+  assert.equal(snapshots.at(-1).output.provenance.notes_analysed, notes.length)
+})
+
 test('a background run saves each tag without the note text and finishes with the model 2 output', async () => {
   const storage = memoryStorage()
   const run = await startRun({ run: newRun('r1'), notes, catalogue, storage, client: fakeOllama() })
@@ -233,6 +258,7 @@ test('a rebuild after review goes straight to the signals without reading the no
   // tags as the page sends them after review: every note already read, one changed by a person
   const tags = Object.fromEntries(notes.map((note) => [note.note_id, { note_id: note.note_id, recording_id: note.recording_id, facilitator_id: note.facilitator_id, timestamp_seconds: note.timestamp_seconds, relevant: true, new_behaviour: '', features: [{ feature_id: 'G010', evidence: note.text.slice(0, 8), evidence_verified: true, confidence: 'medium', doubt: 'Could be another feature.' }] }]))
   tags.n1 = { ...tags.n1, reviewed: { at: '2026-12-15T00:00:00Z' }, features: [{ ...tags.n1.features[0], confidence: null, doubt: '', reviewed: { decision: 'changed', from: 'G020' } }] }
+  tags.n3.features[0].confidence = 'low'
   const run = { ...newRun('rebuilt'), tags, config: { ...newRun('rebuilt').config, reviewedFrom: { run_id: 'r-before', label: 'before', notes_reviewed: 1, changes: 1 } } }
   jobs.start({ run, notes, catalogue })
   while (jobs.get('rebuilt').run.status === 'running') await new Promise((resolve) => setTimeout(resolve, 5))
@@ -240,8 +266,10 @@ test('a rebuild after review goes straight to the signals without reading the no
   assert.equal(done.status, 'done')
   assert.equal(client.calls.filter((content) => content.startsWith('Facilitator note')).length, 0)
   assert.deepEqual(done.output.provenance.reviewed_from, { run_id: 'r-before', label: 'before', notes_reviewed: 1, changes: 1 })
-  // the reviewed note is no longer flagged, the other two still are
-  assert.deepEqual(done.review.map((item) => item.note_id).sort(), ['n2', 'n3'])
+  // Only the low-confidence match needs review. The medium-confidence doubt is preserved.
+  assert.deepEqual(done.review.map((item) => item.note_id), ['n3'])
+  assert.equal(done.tags.n2.features[0].doubt, 'Could be another feature.')
+  assert.equal(done.output.review_summary.notes_flagged, 1)
 })
 
 test('an interrupted server job is shown as resumable after restart', () => {

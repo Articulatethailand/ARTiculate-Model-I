@@ -20,8 +20,11 @@ import { loadAppSessions } from './appData.js'
 import { builtInCatalogue, readSavedCatalogue, sha256Hex } from './catalogueSource.js'
 // the feature list ships with the app, read as text so its hash matches the file
 import builtInCatalogueText from '../../model1/catalogue/feature_catalogue.json?raw'
-import { deleteRun, listRuns, modelLabel, newRunId, readRun, saveRun, summariseRun } from './runStore.js'
-import { activeRunId, deleteServerRun, startRun, stopRun, subscribe } from './runner.js'
+import { supabase } from '../lib/supabaseClient.js'
+import * as browserRuns from './runStore.js'
+import { modelLabel, newRunId, summariseRun } from './runStore.js'
+import { createCloudRuns } from './cloudRuns.js'
+import { createRunner } from './runner.js'
 import { importRunFiles } from './importRun.js'
 import ContextStep from './ContextStep.jsx'
 import { combineContext } from './optionalContext.js'
@@ -34,7 +37,7 @@ const SAMPLE_GOLD = goldByNote(sampleAnnotations)
 const SAMPLE_RECORDINGS = [...new Set(SAMPLE_NOTES.map((note) => note.recording_id))].sort()
 const EXAMPLE_PREFS_KEY = 'signal-discovery-example-preferences-v1'
 
-function readExamplePreferences() {
+function readPreviewPreferences() {
   try {
     const value = JSON.parse(window.localStorage.getItem(EXAMPLE_PREFS_KEY) || '{}')
     return {
@@ -48,7 +51,7 @@ function readExamplePreferences() {
   } catch { return { excluded_signal_ids: [], reviewed_note_ids: [], review_edits: {}, signal_edits: {}, rubric_publication: null, selection_confirmation: null } }
 }
 
-function saveExamplePreferences(value) {
+function savePreviewPreferences(value) {
   try { window.localStorage.setItem(EXAMPLE_PREFS_KEY, JSON.stringify(value)); return true } catch { return false }
 }
 
@@ -188,7 +191,7 @@ function RunCard({ canRun, blockers, prepared, live, running, onRun, onStop }) {
         <div className="sd-progress-top"><strong>{stageLabels[live.stage] || 'Working'}</strong><span>{counting ? `${live.done} of ${live.total} notes` : live.message}</span></div>
         <div className="sd-bar"><span style={{ width: `${counting ? percent : 100}%` }} className={counting ? '' : 'sd-bar-pulse'} /></div>
         {live.lastTag && <p className="sd-muted">Last note: {live.lastTag.recording_id} at {formatTime(live.lastTag.timestamp_seconds)} {'->'} {live.lastTag.features?.map((f) => f.feature_id).join(', ') || (live.lastTag.relevant === false ? 'off-topic' : 'nothing found')}</p>}
-        <p className="sd-help">{isHosted() ? 'Keep this tab open until the run finishes. If the tab closes, open the run and resume it; notes already analysed are kept.' : 'You can close this tab or use another app. Keep the local server running and this computer awake; return here to check progress.'}</p>
+        <p className="sd-help">{isHosted() ? 'Keep this tab open until the run finishes. If interrupted, resume from the last saved note.' : 'You can close this tab or use another app. Keep the local server running and this computer awake; return here to check progress.'}</p>
         <button className="button button-secondary" type="button" onClick={onStop}>Stop</button>
       </div>
       : <>
@@ -295,6 +298,11 @@ function SignalRow({ signal, originalSignal, run, notesById, facilitatorLabels, 
               ? <><div className="sd-note-meta"><strong>{note.recording_id}</strong><span>{formatTime(note.timestamp_seconds)}</span><span>{facilitatorLabels.get(note.facilitator_id) || `Facilitator ${shortId(note.facilitator_id)}`}</span></div><p><Highlighted text={note.text} quotes={quotesByNote[id] || []} /></p></>
               : <p className="sd-muted">Note {shortId(id)} is not available here (it may have been deleted or came from another dataset).</p>}
             <NoteMatches featureIds={(run.tags?.[id]?.features || []).map((found) => found.feature_id)} newBehaviour={run.tags?.[id]?.new_behaviour} catalogueById={catalogueById} />
+            {(run.tags?.[id]?.features || []).filter((match) =>
+              match.confidence === 'medium' && match.doubt && !match.reviewed &&
+              signal.source_feature_ids?.includes(match.feature_id) &&
+              !doubts.get(id)?.some((reason) => reason.kind === 'doubt' && reason.feature_id === match.feature_id)
+            ).map((match) => <p key={match.feature_id} className="sd-muted">{match.feature_id} (medium confidence) — {match.doubt}</p>)}
             {doubts.has(id) && <ul className="sd-doubts">{doubts.get(id).map((reason) => <li key={reason.text}>{reason.text}</li>)}</ul>}
           </div>
         })}
@@ -506,7 +514,7 @@ function Results({ run, previewMode, interrupted, notesById, facilitatorLabels, 
       if (staleIds.length) throw new Error('Discard outdated signal edits before confirming.')
       const confirmation = confirmSelection(output, selectedIds)
       const rubric = await signalRubricFromSelection(confirmation.catalogue, run.id, { createdAt: run.created_at || confirmation.confirmed_at })
-      onValidateSelection(confirmation)
+      await onValidateSelection(confirmation)
       const rubricId = await publishSignalRubric(previewMode, rubric)
       if (!rubricId) throw new Error('The rubric service returned no ID.')
       onRubricPublished(confirmation, { rubric_id: rubricId, version: rubric.version, name: rubric.name, storage: previewMode ? 'preview' : 'supabase' })
@@ -556,7 +564,7 @@ function Results({ run, previewMode, interrupted, notesById, facilitatorLabels, 
       </div>
       <div className="dashboard-actions">
         {(status === 'stopped' || status === 'failed' || status === 'interrupted') && <button className="button button-primary" type="button" disabled={!canResume || locked} onClick={onResume}>Resume</button>}
-        {output && <button className="button button-secondary" type="button" onClick={() => download(`signal_discovery_run_${run.id}.json`, { signal_catalogue: output, feature_catalogue: run.catalogue_snapshot || null, model_signal_catalogue: modelOutput, signal_edits: run.signal_edits || {}, for_model_2: confirmed, tags: Object.values(run.tags || {}), totals: run.totals || null, run_log: run.runLog || null, evaluation: run.evaluation || null, reviewed_from: run.config?.reviewedFrom || null, review_changes: run.review_changes || null })}>Download everything</button>}
+        {output && <button className="button button-secondary" type="button" onClick={() => download(`signal_discovery_run_${run.id}.json`, { signal_catalogue: output, feature_catalogue: run.catalogue_snapshot || null, model_signal_catalogue: modelOutput, signal_edits: run.signal_edits || {}, excluded_signal_ids: run.excluded_signal_ids || [], reviewed_note_ids: run.reviewed_note_ids || [], review_edits: run.review_edits || {}, for_model_2: confirmed, tags: Object.values(run.tags || {}), totals: run.totals || null, run_log: run.runLog || null, evaluation: run.evaluation || null, reviewed_from: run.config?.reviewedFrom || null, review_changes: run.review_changes || null })}>Download everything</button>}
         {onDelete && <button className="button button-secondary" type="button" disabled={locked} onClick={onDelete}>Delete</button>}
       </div>
     </div>
@@ -625,7 +633,16 @@ function Results({ run, previewMode, interrupted, notesById, facilitatorLabels, 
   </section>
 }
 
-export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
+export default function SignalDiscoveryPage({ workspace, previewMode = false, onModel2 }) {
+  // Keep in-flight work alive while navigating between researcher pages.
+  const cloud = previewMode ? null : (workspace.cloud ||= createCloudRuns(supabase, workspace.owner))
+  const { listRuns, readRun, saveRun, deleteRun } = cloud || browserRuns
+  const { subscribe, startRun, stopRun, activeRunId, deleteServerRun } = (workspace.runner ||= createRunner(cloud || browserRuns, signalClient))
+  const readExamplePreferences = cloud?.readExamplePreferences || readPreviewPreferences
+  const saveExamplePreferences = cloud?.saveExamplePreferences || savePreviewPreferences
+  const [sync, setSync] = useState(() => cloud?.status() || { ready: true })
+  const [opening, setOpening] = useState(false)
+  const [legacy, setLegacy] = useState(() => cloud ? browserRuns.listRuns() : [])
   const [api, setApi] = useState({ status: 'checking', model: '', error: '' })
   const [sessionsState, setSessionsState] = useState({ loading: true, error: '', sessions: [] })
   const [source, setSource] = useState('app')
@@ -653,7 +670,8 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   const [inputError, setInputError] = useState('')
   const [runs, setRuns] = useState(() => listRuns())
   const [examplePreferences, setExamplePreferences] = useState(readExamplePreferences)
-  const [selectedRunId, setSelectedRunId] = useState(() => listRuns()[0]?.id || bundledExample.id)
+  const [selectedRunId, setSelectedRunId] = useState(() => listRuns()[0]?.id || (cloud ? null : bundledExample.id))
+  const [launching, setLaunching] = useState(false)
   const [live, setLive] = useState({ stage: 'idle', done: 0, total: 0 })
   const [runVersion, setRunVersion] = useState(0)
   const openInput = useRef(null)
@@ -680,11 +698,32 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
     return () => { active = false }
   }, [previewMode])
 
-  // follow the runner, and refresh the saved runs whenever it reports progress
-  useEffect(() => subscribe((state) => { setLive(state); setRuns(listRuns()); setRunVersion((n) => n + 1) }), [])
+  useEffect(() => {
+    if (!cloud) return
+    const refresh = () => {
+      const state = cloud.status()
+      setSync(state)
+      if (state.ready) {
+        setRuns(listRuns())
+        setExamplePreferences(readExamplePreferences())
+        setSelectedRunId(id => id || listRuns()[0]?.id || bundledExample.id)
+        setRunVersion(n => n + 1)
+      }
+    }
+    const unsubscribe = cloud.subscribe(refresh)
+    cloud.load()
+    refresh()
+    return unsubscribe
+  }, [cloud])
+
+  useEffect(() => {
+    if (!sync.ready) return
+    return subscribe((state) => { setLive(state); setRuns(listRuns()); setRunVersion((n) => n + 1) })
+  }, [sync.ready, subscribe])
 
   // A lock set in another tab must be reflected before further editing here.
   useEffect(() => {
+    if (cloud) return
     const changed = (event) => {
       if (!event.key || event.key === EXAMPLE_PREFS_KEY) setExamplePreferences(readExamplePreferences())
       if (!event.key || event.key.startsWith('signal-discovery-run')) { setRuns(listRuns()); setRunVersion((n) => n + 1) }
@@ -715,8 +754,8 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   const exampleRun = useMemo(() => ({ ...withExampleInterpretations(bundledExample), ...examplePreferences }), [examplePreferences])
   const selectedRun = useMemo(() => selectedRunId === bundledExample.id ? exampleRun : selectedRunId ? readRun(selectedRunId) : null, [selectedRunId, runVersion, exampleRun])
   const displayedRuns = [...runs.filter((run) => run.id !== bundledExample.id), summariseRun(exampleRun)]
-  const running = Boolean(activeRunId())
-  const interrupted = Boolean(selectedRun && selectedRun.status === 'running' && activeRunId() !== selectedRun.id)
+  const running = launching || Boolean(activeRunId())
+  const interrupted = Boolean(!launching && selectedRun && selectedRun.status === 'running' && activeRunId() !== selectedRun.id)
 
   // every note the results might point to: the app's notes, the uploaded file and any opened tags
   const notesById = useMemo(() => {
@@ -730,6 +769,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
   const catalogueById = useMemo(() => new Map((selectedRun?.catalogue_snapshot?.features || catalogue?.features || []).map((feature) => [feature.id, feature])), [selectedRun, catalogue])
 
   const blockers = [
+    (!sync.ready || sync.error) && 'Connect to Supabase and finish saving changes before running.',
     api.status !== 'ready' && 'Set up the AI connection (step 1).',
     includeMaster && !catalogue && 'Load the master feature list (step 2).',
     !includeMaster && !optionalContext && 'Include the master context or select an imported context (step 2).',
@@ -797,7 +837,10 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
 
   function launch(run, notes, runCatalogue = run.catalogue_snapshot || catalogue) {
     setSelectedRunId(run.id)
-    startRun({ run, notes, catalogue: runCatalogue }).then(() => { setRuns(listRuns()); setRunVersion((n) => n + 1) })
+    setLaunching(true)
+    startRun({ run, notes, catalogue: runCatalogue })
+      .catch(error => setInputError(error.message))
+      .finally(() => { setLaunching(false); setRuns(listRuns()); setRunVersion(n => n + 1) })
   }
 
   async function onRun() {
@@ -841,7 +884,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
       file_notes: fromFile ? notes : undefined,
       tags: {},
     }
-    try { saveRun(run) } catch (error) { setInputError(error.message); return }
+    try { if (!cloud) saveRun(run) } catch (error) { setInputError(error.message); return }
     setVersionDraft(null)
     setRuns(listRuns())
     launch(run, notes)
@@ -899,6 +942,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
 
   const rebuildBlocker = [
     api.status !== 'ready' && 'Set up the AI connection (step 1) to rebuild.',
+    sync.error && 'Resolve the Supabase save error before rebuilding.',
     running && 'Wait for the current run to finish before rebuilding.',
     !(selectedRun?.catalogue_snapshot || catalogue) && 'Load the feature list (step 2) to rebuild.',
   ].filter(Boolean)[0] || ''
@@ -945,7 +989,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
       review_changes: changes,
       tags: withoutText,
     }
-    saveRun(run)
+    if (!cloud) saveRun(run)
     setRuns(listRuns())
     launch(run, notes)
   }
@@ -973,7 +1017,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
 
   function signalEditTarget() {
     const current = selectedRun.bundled ? readExamplePreferences() : readRun(selectedRun.id)
-    if (!current) throw new Error('This run is no longer available in the browser.')
+    if (!current) throw new Error('This run is no longer available.')
     const source = selectedRun.bundled ? { ...withExampleInterpretations(bundledExample), ...current } : current
     const output = withObservationEvidence(source.output, source.tags || {})
     if (!output) throw new Error('This run has no signals to edit.')
@@ -1011,7 +1055,8 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
     saveSignalEditPreferences(current, signalEdits)
   }
 
-  function onValidateSelection(confirmation) {
+  async function onValidateSelection(confirmation) {
+    if (cloud) await cloud.checkCurrent(selectedRun.bundled ? 'example-preferences' : selectedRun.id)
     if (selectedRun.bundled) {
       const preferences = readExamplePreferences()
       const latest = { ...withExampleInterpretations(bundledExample), ...preferences }
@@ -1021,7 +1066,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
       return
     }
     const run = readRun(selectedRun.id)
-    if (!run) throw new Error('This run is no longer available in the browser.')
+    if (!run) throw new Error('This run is no longer available.')
     const { catalogue: latestOutput, staleIds } = applySignalEdits(withObservationEvidence(run.output, run.tags || {}), run.signal_edits || {})
     if (staleIds.length) throw new Error('Some signal edits are outdated. Review them before confirming.')
     if (!latestOutput || !confirmedSelection(latestOutput, selectedIdsFor(latestOutput, run.excluded_signal_ids), confirmation)) throw new Error('The run or selection changed. Reload and check it before confirming.')
@@ -1029,7 +1074,7 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
 
   function onRubricPublished(confirmation, publication) {
     const current = selectedRun.bundled ? readExamplePreferences() : readRun(selectedRun.id)
-    if (!current) throw new Error('The rubric was saved, but this run is no longer available in the browser')
+    if (!current) throw new Error('The rubric was saved, but this run is no longer available')
     // Preserve edits made while the request was in flight; only the sent
     // snapshot and its publication metadata are updated.
     const next = { ...current, selection_confirmation: confirmation, rubric_publication: { ...publication, confirmed_at: confirmation.confirmed_at } }
@@ -1042,15 +1087,41 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
     }
   }
 
-  async function onDelete() {
-    if (!window.confirm('Delete this run from this computer and browser? This cannot be undone.')) return
+  async function chooseRun(id) {
+    setOpening(true)
     try {
-      if (selectedRun.source !== 'imported') await deleteServerRun(selectedRun.id)
+      if (cloud && id !== bundledExample.id) await cloud.open(id)
+      setSelectedRunId(id)
+    } catch (error) { setInputError(error.message) }
+    finally { setOpening(false) }
+  }
+
+  async function onDelete() {
+    const location = cloud ? 'Supabase on all your devices' : 'this computer and browser'
+    if (!window.confirm(`Delete this run from ${location}? This cannot be undone.`)) return
+    try {
+      if (!cloud && selectedRun.source !== 'imported') await deleteServerRun(selectedRun.id)
+      await deleteRun(selectedRun.id)
+      if (cloud && selectedRun.cloud_owner_id === cloud.owner) {
+        try { await deleteServerRun(selectedRun.id) }
+        catch { setInputError('Deleted from Supabase. The local server checkpoint could not be removed.') }
+      }
     } catch (error) { setInputError(`Could not delete the saved run: ${error.message}`); return }
-    deleteRun(selectedRun.id)
     const remaining = listRuns()
+    setSelectedRunId(null)
     setRuns(remaining)
-    setSelectedRunId(remaining[0]?.id || bundledExample.id)
+    await chooseRun(remaining[0]?.id || bundledExample.id)
+  }
+
+  async function importLegacy(id) {
+    const run = browserRuns.readRun(id)
+    if (!run || run.id !== id) { setInputError('The browser copy is no longer available.'); return }
+    if (!window.confirm('Copy this run, including its original notes and review history, into your private Supabase account? Only import your own work.')) return
+    try {
+      await cloud.migrate(run)
+      setLegacy(entries => entries.filter(entry => entry.id !== id))
+      setSelectedRunId(id)
+    } catch (error) { setInputError(error.message) }
   }
 
   async function onOpenFiles(event) {
@@ -1085,19 +1156,28 @@ export default function SignalDiscoveryPage({ previewMode = false, onModel2 }) {
 
     <section className="sd-runs">
       <div className="dashboard-toolbar">
-        <div><h2>Runs</h2></div>
+        <div><h2>Runs</h2>
+          {cloud && <p className="sd-muted" role="status">{sync.error ? 'Supabase needs attention' : !sync.ready ? 'Loading from Supabase…' : sync.saving ? 'Saving to Supabase…' : 'Private to your account · Saved in Supabase'}</p>}
+        </div>
         <div className="dashboard-actions">
           <input ref={openInput} className="visually-hidden" type="file" multiple accept=".json,.jsonl" onChange={onOpenFiles} />
-          <button className="button button-secondary" type="button" onClick={() => openInput.current?.click()}>Open results from files</button>
+          <button className="button button-secondary" type="button" disabled={!sync.ready || !!sync.error} onClick={() => openInput.current?.click()}>Open results from files</button>
         </div>
       </div>
-      <div className="sd-run-list">{displayedRuns.map((entry) => <button key={entry.id} type="button" className={entry.id === selectedRunId ? 'sd-run active' : 'sd-run'} onClick={() => setSelectedRunId(entry.id)}>
+      {sync.error && <div role="alert" className="upload-error">{sync.ready ? 'Changes are not saved. Keep this tab open.' : 'Could not load your analyses.'} {sync.error} <button type="button" className="button button-secondary" onClick={cloud.retry}>Retry</button></div>}
+      {sync.ready && legacy.some(entry => !runs.some(run => run.id === entry.id)) && <details>
+        <summary>Import older runs from this browser</summary>
+        <p className="sd-help">Choose your own runs to copy to Supabase. Existing browser copies are preserved.</p>
+        {legacy.filter(entry => !runs.some(run => run.id === entry.id)).map(entry =>
+          <button key={entry.id} type="button" className="button button-secondary" disabled={!!sync.error || sync.saving} onClick={() => importLegacy(entry.id)}>Import {entry.label} · {new Date(entry.created_at).toLocaleString()}</button>)}
+      </details>}
+      <div className="sd-run-list">{displayedRuns.map((entry) => <button key={entry.id} type="button" className={entry.id === selectedRunId ? 'sd-run active' : 'sd-run'} disabled={!sync.ready || opening} onClick={() => chooseRun(entry.id)}>
           <strong>{entry.label}</strong>
           <span>{new Date(entry.created_at).toLocaleString()}</span>
           <span><StatusBadge status={entry.status === 'running' && activeRunId() !== entry.id ? 'interrupted' : entry.source === 'imported' ? 'imported' : entry.status} />{entry.signal_count ? ` ${entry.selected_count ?? entry.signal_count} of ${entry.signal_count} signals for Model 2` : ''}</span>
         </button>)}</div>
     </section>
 
-    {selectedRun && <Results key={selectedRun.id} run={selectedRun} previewMode={previewMode} interrupted={interrupted} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} onResume={onResume} onDelete={selectedRun.bundled ? null : onDelete} canResume={!running && api.status === 'ready'} onSelectionChange={onSelectionChange} onValidateSelection={onValidateSelection} onRubricPublished={onRubricPublished} onSignalEditChange={onSignalEditChange} onDiscardStaleSignalEdits={onDiscardStaleSignalEdits} onReviewedChange={onReviewedChange} onEditChange={onEditChange} onRebuild={onRebuild} rebuildBlocker={rebuildBlocker} onPrepareVersion={onPrepareVersion} running={running} onModel2={onModel2} />}
+    {sync.ready && selectedRun && <Results key={selectedRun.id} run={selectedRun} previewMode={previewMode} interrupted={interrupted} notesById={notesById} facilitatorLabels={facilitatorLabels} catalogueById={catalogueById} onResume={onResume} onDelete={selectedRun.bundled ? null : onDelete} canResume={!sync.error && !running && api.status === 'ready'} onSelectionChange={onSelectionChange} onValidateSelection={onValidateSelection} onRubricPublished={onRubricPublished} onSignalEditChange={onSignalEditChange} onDiscardStaleSignalEdits={onDiscardStaleSignalEdits} onReviewedChange={onReviewedChange} onEditChange={onEditChange} onRebuild={onRebuild} rebuildBlocker={rebuildBlocker} onPrepareVersion={onPrepareVersion} running={running} onModel2={onModel2} />}
   </>
 }

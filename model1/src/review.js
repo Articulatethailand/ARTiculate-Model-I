@@ -52,8 +52,12 @@ export function findReviewItems(results, checks = {}, features = new Map()) {
       for (const tag of result.features || []) {
         // a match a person kept, changed or added is settled
         if (tag.reviewed) continue
-        if (tag.doubt) reasons.push({ kind: 'doubt', feature_id: tag.feature_id, text: `Unsure about ${nameOf(features, tag.feature_id)}: ${tag.doubt}` })
-        else if (tag.confidence && tag.confidence !== 'high') reasons.push({ kind: 'doubt', feature_id: tag.feature_id, text: `The model had ${tag.confidence} confidence in ${nameOf(features, tag.feature_id)}.` })
+        // A medium-confidence match keeps its explanation without requiring review.
+        // Evidence verification and all other review checks still apply.
+        if (tag.confidence !== 'medium') {
+          if (tag.doubt) reasons.push({ kind: 'doubt', feature_id: tag.feature_id, text: `Unsure about ${nameOf(features, tag.feature_id)}: ${tag.doubt}` })
+          else if (tag.confidence && tag.confidence !== 'high') reasons.push({ kind: 'doubt', feature_id: tag.feature_id, text: `The model had ${tag.confidence} confidence in ${nameOf(features, tag.feature_id)}.` })
+        }
         if (tag.evidence_verified === false) reasons.push({ kind: 'quote', feature_id: tag.feature_id, text: `The quote given for ${nameOf(features, tag.feature_id)} ("${tag.evidence}") is not in the note, so this tag was left out of the counts.` })
       }
       const possible = result.possible_features || []

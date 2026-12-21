@@ -1,5 +1,4 @@
-// saved signal discovery runs, kept in this browser so results survive a reload
-// and an interrupted run can carry on where it stopped
+// Browser persistence is only for local preview and explicit import of pre-Supabase runs.
 import { selectedIdsFor } from '../../model1/src/selection.js'
 
 const INDEX_KEY = 'signal-discovery-runs'

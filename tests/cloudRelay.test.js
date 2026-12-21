@@ -74,7 +74,15 @@ test('an AI step that exceeds the hosting limit returns a clear, resumable error
   const backend = fakeBackend()
   const slow = { calls: backend.calls, fetchImpl: async (url, options) => {
     if (!String(url).endsWith('/chat/completions')) return backend.fetchImpl(url, options)
-    await new Promise((resolve, reject) => options.signal.addEventListener('abort', () => reject(options.signal.reason), { once: true }))
+    // Unlike a real request, a bare Promise does not keep Node alive while the
+    // relay waits for AbortSignal.timeout. Bound the mock request independently.
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Mock request never aborted')), 1000)
+      options.signal.addEventListener('abort', () => {
+        clearTimeout(timer)
+        reject(options.signal.reason)
+      }, { once: true })
+    })
   } }
   const result = await call('chat', { body: chatBody, backend: slow, callLimitMs: 20 })
   assert.equal(result.status, 504)
