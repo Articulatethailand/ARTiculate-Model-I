@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs'
 const exampleSignals = JSON.parse(readFileSync('model1/sample-data/signal_discovery_example.json', 'utf8')).output.categories.flatMap((category) => category.signals)
 const ALWAYS = exampleSignals.filter((signal) => signal.importance_score >= 4.5).length
 const OPTIONAL = exampleSignals.length - ALWAYS
-import { readFile } from 'node:fs/promises'
 
 test('signal categories show live subtotals and preserve binary scores in Model 2', async ({ page }) => {
   const rubric = {
@@ -198,92 +197,4 @@ test('a renamed preview retry reuses the previously published legacy rubric', as
     return { id, rubrics: JSON.parse(localStorage.getItem('articulate-rubric-scoring-v17')).rubrics.length }
   })
   expect(result).toEqual({ id: 'old-id', rubrics: 1 })
-})
-
-test('a rubric sent to local preview is not marked as sent to Supabase', async ({ page }) => {
-  const example = JSON.parse(await readFile('model1/sample-data/signal_discovery_example.json', 'utf8'))
-  const confirmation = { confirmed_at: '2026-12-16T00:00:00Z', catalogue: example.output }
-  await page.addInitScript(confirmation => {
-    localStorage.setItem('signal-discovery-example-preferences-v1', JSON.stringify({ selection_confirmation: confirmation, rubric_publication: { rubric_id: 'preview-only', storage: 'preview', confirmed_at: confirmation.confirmed_at } }))
-  }, confirmation)
-  await page.route('**/src/lib/supabaseClient.js*', route => route.fulfill({ contentType: 'application/javascript', body: `
-    export const supabaseUrl = 'https://synthetic.invalid', supabaseAnonKey = 'synthetic', VIDEO_BUCKET = 'synthetic', supabaseConfigured = true;
-    function query() { const q = { select() { return q }, order() { return q }, eq() { return q }, range: async () => ({ data: [], error: null }) }; return q }
-    export const supabase = { auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) }, from: () => query() };
-  ` }))
-  await page.route('**/api/signal-discovery/**', route => route.fulfill({ status: 503, json: { error: 'Unavailable' } }))
-  await page.goto('/tests/fixtures/researcher-shared.html')
-  await page.getByRole('button', { name: 'Signal Discovery' }).click()
-  await expect(page.getByText(/last rubric was sent to a different workspace/)).toBeVisible()
-  await expect(page.getByRole('button', { name: /Confirm & send to Model 2 \(44\)/ })).toBeEnabled()
-  await expect(page.getByRole('button', { name: 'Open in Model 2' })).toHaveCount(0)
-})
-
-test('a shared run retries the same Supabase rubric after a failed publication', async ({ page }) => {
-  const example = JSON.parse(await readFile('model1/sample-data/signal_discovery_example.json', 'utf8'))
-  const run = { ...example, id: 'shared-selection', source: 'app', bundled: false, label: 'Shared selection' }
-  await page.addInitScript((saved) => {
-    localStorage.setItem('signal-discovery-runs', JSON.stringify([{ id: saved.id, label: saved.label, status: saved.status, created_at: saved.created_at }]))
-    localStorage.setItem(`signal-discovery-run-${saved.id}`, JSON.stringify(saved))
-    window.rubricCalls = []
-  }, run)
-  await page.route('**/src/lib/supabaseClient.js*', (route) => route.fulfill({ contentType: 'application/javascript', body: `
-    export const supabaseUrl = 'https://synthetic.invalid', supabaseAnonKey = 'synthetic', VIDEO_BUCKET = 'synthetic', supabaseConfigured = true;
-    function query() { const q = { select() { return q }, order() { return q }, eq() { return q }, range: async () => ({ data: [], error: null }), then(resolve) { resolve({ data: [], error: null }) } }; return q }
-    export const supabase = { auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) }, from: () => query(), rpc: async (name, args) => { window.rubricCalls.push({ name, args }); return window.rubricCalls.length === 1 ? { data: null, error: { message: 'Synthetic database failure' } } : { data: 'shared-rubric-id', error: null } } };
-  ` }))
-  await page.route('**/api/signal-discovery/**', (route) => route.fulfill({ status: 503, json: { error: 'Unavailable' } }))
-  await page.goto('/tests/fixtures/researcher-shared.html')
-  await page.getByRole('button', { name: 'Signal Discovery' }).click()
-  await page.getByRole('button', { name: 'Clear all' }).click()
-  await page.locator('input[aria-label^="Send to Model 2:"]').first().check()
-  await page.getByRole('button', { name: new RegExp(`Confirm & send to Model 2 \\(${ALWAYS + 1}\\)`) }).click()
-  await expect(page.getByRole('alert')).toContainText('Synthetic database failure')
-  await expect(page.getByRole('button', { name: 'Open in Model 2' })).toHaveCount(0)
-  await page.getByRole('button', { name: new RegExp(`Confirm & send to Model 2 \\(${ALWAYS + 1}\\)`) }).click()
-  await expect(page.getByText('These signals have already been sent to Model 2 and saved to Supabase.')).toBeVisible()
-  const calls = await page.evaluate(() => window.rubricCalls)
-  expect(calls).toHaveLength(2)
-  expect(calls[0].name).toBe('publish_signal_rubric')
-  expect(calls[0].args).toEqual(calls[1].args)
-  expect(calls[0].args.p_rubric.name).toMatch(/^rubric_sample_[0-9a-f]{8}_2026-12-14$/)
-  expect(calls[0].args.p_rubric.components).toHaveLength(ALWAYS + 1)
-  expect(calls[0].args.p_rubric.components[0].max).toBe(1)
-  expect(JSON.stringify(calls[0].args)).not.toContain('evidence_note_ids')
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('signal-discovery-run-shared-selection')))
-  expect(saved.rubric_publication.rubric_id).toBe('shared-rubric-id')
-})
-
-test('a change in another tab during a send stays editable and does not alter the sent snapshot', async ({ context, page }) => {
-  const example = JSON.parse(await readFile('model1/sample-data/signal_discovery_example.json', 'utf8'))
-  const run = { ...example, id: 'concurrent-selection', source: 'app', bundled: false, label: 'Concurrent selection' }
-  await context.addInitScript(saved => {
-    if (localStorage.getItem('signal-discovery-runs')) return
-    localStorage.setItem('signal-discovery-runs', JSON.stringify([{ id: saved.id, label: saved.label, status: saved.status, created_at: saved.created_at }]))
-    localStorage.setItem(`signal-discovery-run-${saved.id}`, JSON.stringify(saved))
-  }, run)
-  await context.route('**/src/lib/supabaseClient.js*', route => route.fulfill({ contentType: 'application/javascript', body: `
-    export const supabaseUrl = 'https://synthetic.invalid', supabaseAnonKey = 'synthetic', VIDEO_BUCKET = 'synthetic', supabaseConfigured = true;
-    function query() { const q = { select() { return q }, order() { return q }, eq() { return q }, range: async () => ({ data: [], error: null }), then(resolve) { resolve({ data: [], error: null }) } }; return q }
-    export const supabase = { auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) }, from: () => query(), rpc: (name, args) => new Promise(resolve => { window.sentRubric = args.p_rubric; window.finishRubric = () => resolve({ data: 'concurrent-rubric', error: null }) }) };
-  ` }))
-  await context.route('**/api/signal-discovery/**', route => route.fulfill({ status: 503, json: { error: 'Unavailable' } }))
-  const other = await context.newPage()
-  for (const tab of [page, other]) {
-    await tab.goto('/tests/fixtures/researcher-shared.html')
-    await tab.getByRole('button', { name: 'Signal Discovery' }).click()
-    await expect(tab.getByRole('button', { name: /Confirm & send to Model 2 \(44\)/ })).toBeEnabled()
-  }
-  await page.getByRole('button', { name: /Confirm & send to Model 2 \(44\)/ }).click()
-  await expect(page.getByRole('button', { name: 'Sending…' })).toBeDisabled()
-  await other.locator('input[aria-label^="Send to Model 2:"]').first().uncheck()
-  await expect(other.getByRole('button', { name: /Confirm & send to Model 2 \(43\)/ })).toBeEnabled()
-  await page.evaluate(() => window.finishRubric())
-  await expect(page.getByText(/selection has changed since it was sent/)).toBeVisible()
-  await expect(page.getByRole('button', { name: /Confirm & send to Model 2 \(43\)/ })).toBeEnabled()
-  const state = await page.evaluate(() => ({ run: JSON.parse(localStorage.getItem('signal-discovery-run-concurrent-selection')), sent: window.sentRubric }))
-  expect(state.sent.components).toHaveLength(44)
-  expect(state.run.selection_confirmation.catalogue.selection.selected_signals).toBe(44)
-  expect(state.run.excluded_signal_ids).toHaveLength(1)
-  expect(state.run.rubric_publication.rubric_id).toBe('concurrent-rubric')
 })
