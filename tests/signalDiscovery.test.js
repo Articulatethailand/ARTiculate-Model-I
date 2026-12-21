@@ -159,6 +159,31 @@ function newRun(id) {
   return { id, source: 'app', label: 'test', status: 'running', created_at: '2026-12-14T00:00:00Z', config: { model: 'fake', synthesisModel: 'fake', dataStatus: 'Test.', catalogue: { label: 'c', sha256: 'c' }, annotations: { sha256: 'a' } }, note_ids: notes.map((n) => n.note_id), tags: {} }
 }
 
+test('hosted runner checkpoints in the account store and waits for the initial save before tagging', async () => {
+  const { createRunner } = await import('../src/signalDiscovery/runner.js')
+  const client = fakeOllama()
+  const snapshots = []
+  let release
+  const firstWrite = new Promise(resolve => { release = resolve })
+  const runner = createRunner({
+    owner: 'researcher',
+    saveRun: run => snapshots.push(structuredClone(run)),
+    flush: () => firstWrite,
+  }, () => client)
+  const result = new Promise(resolve => runner.subscribe(progress => {
+    if (!runner.activeRunId() && ['done', 'failed'].includes(progress.stage)) resolve(progress.stage)
+  }))
+  const started = runner.startRun({ run: newRun('cloud'), notes, catalogue })
+  assert.deepEqual(snapshots[0].file_notes, notes)
+  assert.equal(client.calls.length, 0)
+  release()
+  await started
+  assert.equal(await result, 'done')
+  assert.ok(snapshots.some(snapshot => Object.keys(snapshot.tags).length === 1))
+  assert.equal(snapshots.at(-1).status, 'done')
+  assert.equal(snapshots.at(-1).output.provenance.notes_analysed, notes.length)
+})
+
 test('a background run saves each tag without the note text and finishes with the model 2 output', async () => {
   const storage = memoryStorage()
   const run = await startRun({ run: newRun('r1'), notes, catalogue, storage, client: fakeOllama() })

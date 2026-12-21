@@ -463,12 +463,24 @@ function App() {
 
   const user = previewMode ? { id: 'preview-facilitator', email: 'preview.facilitator@example.test' } : auth.user
   const profile = previewMode ? { display_name: 'Preview', role: previewRole, email: user.email } : auth.profile
-  return <AppShell user={user} profile={profile} previewMode={previewMode} onSignOut={signOut} onPreviewRoleChange={setPreviewRole} />
+  return <AppShell key={user.id} user={user} profile={profile} previewMode={previewMode} onSignOut={signOut} onPreviewRoleChange={setPreviewRole} />
 }
 
 function AppShell({ user, profile, previewMode, onSignOut, onPreviewRoleChange }) {
   const [page, setPage] = useState(homePageFor(profile.role))
   const isResearcher = profile.role === 'researcher'
+  const discovery = useMemo(() => ({ owner: previewMode ? null : user.id }), [previewMode, user.id, isResearcher])
+  useEffect(() => {
+    const warn = event => {
+      const status = discovery.cloud?.status()
+      if (status?.saving || (status?.ready && status.error)) { event.preventDefault(); event.returnValue = '' }
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => {
+      window.removeEventListener('beforeunload', warn)
+      discovery.runner?.dispose()
+    }
+  }, [discovery])
   const isAdmin = profile.role === 'admin'
   // Expert facilitators and researchers annotate; new facilitators only score. The database enforces the same rule.
   const canAnnotate = profile.role === 'expert_facilitator' || isResearcher
@@ -484,6 +496,8 @@ function AppShell({ user, profile, previewMode, onSignOut, onPreviewRoleChange }
   }
 
   function requestSignOut() {
+    const status = discovery.cloud?.status()
+    if ((status?.saving || (status?.ready && status.error)) && !window.confirm('Some analysis changes have not reached Supabase. Sign out anyway?')) return
     if (leaveGuardRef.current()) onSignOut()
   }
   function changePreviewRole(role) {
@@ -491,7 +505,7 @@ function AppShell({ user, profile, previewMode, onSignOut, onPreviewRoleChange }
     onPreviewRoleChange(role)
     setPage(homePageFor(role))
   }
-  return <div className="app-shell"><header className="topbar"><BrandLockup />{isResearcher && <nav className="topnav" aria-label="Researcher navigation"><button className={page === 'research' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('research')}>Review</button><button className={page === 'discovery' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('discovery')}>Signal Discovery</button>{model2Local && <button className={page === 'assessment' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('assessment')}>Facilitator Assessment</button>}</nav>}<div className="topbar-account">{previewMode ? <label className="preview-role-switch"><span>Preview as</span><select value={profile.role} onChange={(event) => changePreviewRole(event.target.value)} aria-label="Preview as">{ROLES.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}</select></label> : <><span className="account-name">{profile.display_name || profile.email || user.email}</span><span className="role-pill">{ROLE_LABELS[profile.role] || profile.role}</span><button className="logout-button" type="button" onClick={requestSignOut}>Sign out</button></>}</div></header><main className="page-shell">{isAdmin ? <PeoplePage user={user} previewMode={previewMode} /> : <>{isResearcher && model2Local && page === 'assessment' && <div><React.Suspense fallback={<div className="queue-empty">Loading assessments…</div>}><FacilitatorAssessmentPage previewMode={previewMode} previewRecordings={previewMode ? readPreviewRecordings() : []} preferredRubricId={model2RubricId} /></React.Suspense></div>}{page === 'assessment' && isResearcher && model2Local ? null : page === 'discovery' && isResearcher ? <React.Suspense fallback={<div className="queue-empty"><h3>Loading Signal Discovery…</h3></div>}><SignalDiscoveryPage previewMode={previewMode} onModel2={({ rubricId }) => { if (leaveGuardRef.current()) { setModel2RubricId(rubricId); setPage('assessment') } }} /></React.Suspense> : page === 'research' && isResearcher ? <ResearcherDashboard previewMode={previewMode} /> : <FacilitatorPage key={profile.role} user={user} profile={profile} previewMode={previewMode} canAnnotate={canAnnotate} registerLeaveGuard={registerLeaveGuard} />}</>}</main></div>
+  return <div className="app-shell"><header className="topbar"><BrandLockup />{isResearcher && <nav className="topnav" aria-label="Researcher navigation"><button className={page === 'research' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('research')}>Review</button><button className={page === 'discovery' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('discovery')}>Signal Discovery</button>{model2Local && <button className={page === 'assessment' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('assessment')}>Facilitator Assessment</button>}</nav>}<div className="topbar-account">{previewMode ? <label className="preview-role-switch"><span>Preview as</span><select value={profile.role} onChange={(event) => changePreviewRole(event.target.value)} aria-label="Preview as">{ROLES.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}</select></label> : <><span className="account-name">{profile.display_name || profile.email || user.email}</span><span className="role-pill">{ROLE_LABELS[profile.role] || profile.role}</span><button className="logout-button" type="button" onClick={requestSignOut}>Sign out</button></>}</div></header><main className="page-shell">{isAdmin ? <PeoplePage user={user} previewMode={previewMode} /> : <>{isResearcher && model2Local && page === 'assessment' && <div><React.Suspense fallback={<div className="queue-empty">Loading assessments…</div>}><FacilitatorAssessmentPage previewMode={previewMode} previewRecordings={previewMode ? readPreviewRecordings() : []} preferredRubricId={model2RubricId} /></React.Suspense></div>}{page === 'assessment' && isResearcher && model2Local ? null : page === 'discovery' && isResearcher ? <React.Suspense fallback={<div className="queue-empty"><h3>Loading Signal Discovery…</h3></div>}><SignalDiscoveryPage key={user.id} workspace={discovery} previewMode={previewMode} onModel2={({ rubricId }) => { if (leaveGuardRef.current()) { setModel2RubricId(rubricId); setPage('assessment') } }} /></React.Suspense> : page === 'research' && isResearcher ? <ResearcherDashboard previewMode={previewMode} /> : <FacilitatorPage key={profile.role} user={user} profile={profile} previewMode={previewMode} canAnnotate={canAnnotate} registerLeaveGuard={registerLeaveGuard} />}</>}</main></div>
 }
 
 function FacilitatorPage({ user, profile, previewMode, registerLeaveGuard, canAnnotate = true }) {

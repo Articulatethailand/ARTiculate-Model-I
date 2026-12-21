@@ -516,7 +516,7 @@
 
 <div class="callout warning">
   <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 1 18h18L10 2z" fill="currentColor"/><path d="M10 8v4M10 14.5v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Keep this browser tab open while Find signals runs</div>
-  <p>The run happens inside your browser tab. If you close the tab or the browser, the run stops; if the computer sleeps, it may stop too. Notes already read are kept, and you can <a href="#sd-resume">resume</a>. The browser asks you to confirm if you try to close the tab during a run.</p>
+  <p>The run happens inside your browser tab. If you close the tab or the browser, the run stops; if the computer sleeps, it may stop too. Saved tags are kept, and you can <a href="#sd-resume">resume</a>. The browser asks you to confirm if you try to close the tab during a run.</p>
 </div>
 <div class="callout note">
   <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 9v5M10 6v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>How long does it take?</div>
@@ -529,17 +529,17 @@
 
 <h4 id="sd-resume">If the run stops part-way: Resume</h4>
 <ol class="steps">
-  <li>Open <span class="ui">Signal Discovery</span> in the same browser on the same computer.</li>
+  <li>Open <span class="ui">Signal Discovery</span> with the same researcher account.</li>
   <li>Under <strong>Runs</strong>, click the run. Its status is <strong>Interrupted</strong>, <strong>Stopped</strong> or <strong>Failed</strong>, with a line such as <strong>4 of 12 notes were read before this run stopped.</strong></li>
-  <li>Click <span class="ui">Resume</span>. Notes that were already read are not sent to the AI again. The run must be resumed in the same browser, because that is where its progress is saved.</li>
+  <li>Click <span class="ui">Resume</span>. The app reuses the note tags already saved to Supabase.</li>
 </ol>
 <figure>
   <a class="shot" href="images/sd-interrupted.png"><img src="images/sd-interrupted.png" width="1318" height="185" alt="An interrupted run showing the status Interrupted, the line 4 of 12 notes were read before this run stopped, and Resume and Delete buttons." loading="lazy"></a>
   <figcaption>Signed in as a researcher: a run that stopped when its tab was closed, shown as Interrupted with a Resume button (sample data).</figcaption>
 </figure>
 <div class="callout note">
-  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 9v5M10 6v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Runs are saved in this browser only</div>
-  <p>The list of runs lives in the browser you used. Another researcher, another browser or another computer will not see it. To share a run, click <span class="ui">Download everything</span> and send the file; the other person opens it with <span class="ui">Open results from files</span>. The checklist you send to Model 2 <em>is</em> shared with everyone.</p>
+  <div class="callout-title"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 9v5M10 6v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Your runs are private to your account</div>
+  <p>Sign in with the same researcher account on any device to see saved runs. Wait for <strong>Saved in Supabase</strong> before closing the tab. To bring over a run from an earlier version, choose <strong>Import older runs from this browser</strong> on the original device. To share a run, click <span class="ui">Download everything</span> and send the file; the other person opens it with <span class="ui">Open results from files</span>. The checklist you send to Model 2 <em>is</em> shared with everyone.</p>
 </div>
 
 <h4 id="sd-results">Read the results</h4>
@@ -765,10 +765,10 @@
 <p>No. A submitted checklist is final for that recording and checklist, and the app has no way to edit or delete it. If you made a mistake, tell a researcher so they can leave it out of the benchmark or evaluation.</p>
 
 <h3 id="faq-close-tab">What if I close the tab during Find signals?</h3>
-<p>The run stops and shows as <strong>Interrupted</strong>. Open Signal Discovery again in the same browser, click the run and click <span class="ui">Resume</span>. Notes already read are kept. See <a href="#sd-resume">Resume</a>.</p>
+<p>The run stops and shows as <strong>Interrupted</strong>. Open Signal Discovery again with the same account, click the run and click <span class="ui">Resume</span>. Saved tags are kept. See <a href="#sd-resume">Resume</a>.</p>
 
 <h3 id="faq-other-researcher">My colleague can't see my Signal Discovery run. Why?</h3>
-<p>Runs are saved in the browser that ran them. Send them the file from <span class="ui">Download everything</span>; they open it with <span class="ui">Open results from files</span>. Checklists sent to Model 2 are shared automatically.</p>
+<p>Only the researcher who saved a run can see it in Supabase. Send them the file from <span class="ui">Download everything</span>; they open it with <span class="ui">Open results from files</span>. Checklists sent to Model 2 are shared automatically.</p>
 
 <h3 id="faq-role">I signed up but can only score. How do I write notes?</h3>
 <p>New accounts are new facilitators, who only score. Ask an admin to make you an expert facilitator, then refresh the page.</p>
@@ -865,7 +865,7 @@
     <tr id="g-theme"><td>Theme (category)</td><td>A group of related signals, such as "Active Listening". The AI suggests up to 7 per run.</td></tr>
     <tr id="g-importance"><td>Importance score</td><td>The AI's suggested rating of how much a signal matters, from 1 (low) to 5 (high). Signals at 4.5 or above are always included in the checklist.</td></tr>
     <tr id="g-checklist"><td>Rubric (checklist)</td><td>The list of signals facilitators tick for a recording. Sent from Signal Discovery by a researcher, named like <code>rubric_1a2b3c4d_2026-12-18</code>, and fixed once sent.</td></tr>
-    <tr id="g-run"><td>Run</td><td>One use of <strong>Find signals</strong> on a set of notes, with its results. Saved in your browser.</td></tr>
+    <tr id="g-run"><td>Run</td><td>One use of <strong>Find signals</strong> on a set of notes, with its results. Saved in your researcher account.</td></tr>
     <tr id="g-benchmark"><td>Benchmark</td><td>The expert checklists a researcher chooses as the reference answers for one recording and one checklist. Needs checklists from at least two different experts before anyone can be evaluated.</td></tr>
     <tr id="g-agreement"><td>Agreement %</td><td>For each signal, the share of benchmark experts who gave the same answer as the new facilitator, averaged over all signals. It measures agreement with the experts, not the adviser's skill.</td></tr>
     <tr id="g-credibility"><td>Credibility</td><td>A decision a researcher records for each evaluated new facilitator: Pending review (the starting value), Credible or Not credible. The app never sets it automatically.</td></tr>
